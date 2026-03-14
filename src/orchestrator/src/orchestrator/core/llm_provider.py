@@ -42,7 +42,7 @@ def get_llm(provider: str, api_key: str, model: str):
         return ChatGoogleGenerativeAI(api_key=api_key, model=model, streaming=True)
     elif provider == "groq":
         return ChatGroq(api_key=api_key, model=model, streaming=True)
-    elif provider == "ollama":
+    elif provider == "ollama" or provider == "ollama_chat":
         # For Ollama, assume local setup, API key not needed
         return ChatOllama(model=model, streaming=True)
     else:
