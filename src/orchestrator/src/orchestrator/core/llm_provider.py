@@ -3,9 +3,10 @@ from langchain_anthropic import ChatAnthropic
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_groq import ChatGroq
 from langchain_ollama import ChatOllama
-from langgraph.prebuilt import create_react_agent
+#from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent
 # from langchain.schema import SystemMessage
-from langchain.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate
 
 
 def create_agent(provider: str, api_key: str, model: str, agent_name: str, system_prompt: str):
@@ -18,9 +19,9 @@ def create_agent(provider: str, api_key: str, model: str, agent_name: str, syste
         ("system", system_prompt),
     ])
 
-    agent = create_react_agent(
+    agent = create_agent(
         llm,
-        prompt=prompt,
+        system_prompt=prompt,
         name=agent_name,
         tools=[],  # we can add search, RAG, etc. later
         debug=True,

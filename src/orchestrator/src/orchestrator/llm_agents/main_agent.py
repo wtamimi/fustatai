@@ -5,7 +5,8 @@ from src.orchestrator.llm_agents.main_agent_prompt import get_system_prompt
 from src.orchestrator.llm_agents.sub_agent import get_sub_agent
 
 from langgraph_supervisor import create_supervisor
-from langgraph.prebuilt import create_react_agent
+#from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent
 
 from src.orchestrator.core.llm_provider import get_llm
 #from src.orchestrator.core.memory_service import get_checkpointer
@@ -35,7 +36,7 @@ async def get_main_agent(dbOrchestrator: DbOrchestrator, checkpointer):
             subAgents,
             model=AGENT_MODEL,
             supervisor_name=agent_name,
-            prompt=get_system_prompt(dbOrchestrator),
+            system_prompt=get_system_prompt(dbOrchestrator),
             output_mode="full_history"
         )
 
@@ -47,10 +48,10 @@ async def get_main_agent(dbOrchestrator: DbOrchestrator, checkpointer):
         return graph
 
 
-    agent = create_react_agent(
+    agent = create_agent(
         model=AGENT_MODEL,
         name=agent_name,
-        prompt=get_system_prompt(dbOrchestrator),
+        system_prompt=get_system_prompt(dbOrchestrator),
         checkpointer=checkpointer
     )
     

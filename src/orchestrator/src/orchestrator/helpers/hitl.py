@@ -2,7 +2,8 @@ from typing import Callable
 from langchain_core.tools import BaseTool, tool as create_tool
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
-from langgraph.prebuilt.interrupt import HumanInterruptConfig, HumanInterrupt
+#from langgraph.prebuilt.interrupt import HumanInterruptConfig, HumanInterrupt
+from langchain.agents.middleware.human_in_the_loop import HITLRequest as HumanInterrupt, InterruptOnConfig as HumanInterruptConfig
 
 # tools
 
