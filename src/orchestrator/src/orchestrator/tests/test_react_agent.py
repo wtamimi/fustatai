@@ -1,7 +1,8 @@
 from langchain_openai import ChatOpenAI
 
 from langgraph_supervisor import create_supervisor
-from langgraph.prebuilt import create_react_agent
+#from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent as create_react_agent
 
 import os
 from dotenv import load_dotenv
@@ -12,7 +13,8 @@ from typing import Callable
 from langchain_core.tools import BaseTool, tool as create_tool
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
-from langgraph.prebuilt.interrupt import HumanInterruptConfig, HumanInterrupt
+#from langgraph.prebuilt.interrupt import HumanInterruptConfig, HumanInterrupt
+from langchain.agents.middleware.human_in_the_loop import HITLRequest as HumanInterrupt, InterruptOnConfig as HumanInterruptConfig
 
 from langgraph.graph import StateGraph, MessagesState, END, START
 
@@ -115,7 +117,7 @@ def multiply(a: float, b: float) -> float:
 
 # Create specialized agents
 
-# graph = create_react_agent(
+# graph = create_agent(
 #     model=model,
 #     tools=[add_human_in_the_loop(add), add_human_in_the_loop(multiply)],
 #     name="math_expert",
@@ -131,7 +133,7 @@ workflow = create_supervisor(
     model=model,
     tools=[add_human_in_the_loop(add), add_human_in_the_loop(multiply)],
     name="math_expert",
-    prompt="You are a math expert. Always use one tool at a time.",
+    system_prompt="You are a math expert. Always use one tool at a time.",
     output_mode="full_history"
 )
 

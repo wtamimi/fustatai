@@ -1,7 +1,8 @@
 from langchain_openai import ChatOpenAI
 
 from langgraph_supervisor import create_supervisor
-from langgraph.prebuilt import create_react_agent
+#from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent as create_react_agent
 
 import os
 from dotenv import load_dotenv
@@ -12,7 +13,8 @@ from typing import Callable
 from langchain_core.tools import BaseTool, tool as create_tool
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
-from langgraph.prebuilt.interrupt import HumanInterruptConfig, HumanInterrupt
+#from langgraph.prebuilt.interrupt import HumanInterruptConfig, HumanInterrupt
+from langchain.agents.middleware.human_in_the_loop import HITLRequest as HumanInterrupt, InterruptOnConfig as HumanInterruptConfig
 
 # import sqlite3
 # from langgraph.checkpoint.sqlite import SqliteSaver
@@ -109,25 +111,25 @@ def web_search(query: str) -> str:
 
 # Create specialized agents
 
-math_agent = create_react_agent(
+math_agent = create_agent(
     model=model,
     tools=[add_human_in_the_loop(add), add_human_in_the_loop(multiply)],
     name="math_expert",
-    prompt="You are a math expert. Always use one tool at a time.",
+    system_prompt="You are a math expert. Always use one tool at a time.",
 )
 
-research_agent = create_react_agent(
+research_agent = create_agent(
     model=model,
     tools=[add_human_in_the_loop(web_search)],
     name="research_expert",
-    prompt="You are a world class researcher with access to web search. Do not do any math.",
+    system_prompt="You are a world class researcher with access to web search. Do not do any math.",
 )
 
 # Create supervisor workflow
 workflow = create_supervisor(
     [research_agent, math_agent],
     model=model,
-    prompt=(
+    system_prompt=(
         "You are a team supervisor managing a research expert and a math expert. "
         "For current events, use research_agent. "
         "For math problems, use math_agent."
