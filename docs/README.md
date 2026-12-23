@@ -10,6 +10,8 @@ To help you get started with FustatAI, we'll cover a few important topics:
 
 - First steps after installation
 
+    - How to use FustatAI, with walkthroughs: [User Guide](./user-guide/README.md)
+
     - Watch our Builder tutorials and Developer series at our [YouTube Channel](https://www.youtube.com/@fustatai-eg)
 
 - An overview of FustatAI features

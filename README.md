@@ -20,6 +20,8 @@ FustatAI is a sandbox environment for curiosity — to explore how AI agents and
 
 Follow our getting started guide [here](./docs/README.md).
 
+To learn how to use the app, with two step-by-step walkthroughs (a market research deep agent, and a proposal team built with an orchestrator), read the [user guide](./docs/user-guide/README.md).
+
 ## Features
 
 ![FustatAI Architecture Diagram](./docs/assets/overview.png)
