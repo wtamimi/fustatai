@@ -129,7 +129,7 @@ export function AgentsTab({ orchestrator, onUpdate, onDirtyChange }: AgentsTabPr
                         <AlertDialogHeader>
                           <AlertDialogTitle>Remove Agent</AlertDialogTitle>
                           <AlertDialogDescription>
-                            Are you sure you want to remove "{agent.name}" from this orchestrator?
+                            Are you sure you want to remove &quot;{agent.name}&quot; from this orchestrator?
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

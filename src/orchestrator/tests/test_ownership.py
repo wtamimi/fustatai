@@ -56,3 +56,21 @@ async def test_deep_agent_links(client, user, api_key):
 
     # A worker that a deep agent uses can't be deleted.
     assert (await client.delete(f"/agents/{worker['id']}", headers=headers)).status_code == 409
+
+
+async def test_orchestrator_saves_designer_layout_and_skills(client, user, api_key):
+    headers, _ = user
+    worker = await make_agent(client, headers, api_key["id"], name="Designer Worker")
+    skill = (await client.post("/skills/", headers=headers, json={"name": "house-rules", "description": "Rules"})).json()
+    layout = {"nodes": {"root": {"x": 10, "y": 20}, f"agent:{worker['id']}": {"x": 30, "y": 200}}}
+    body = {"name": "Canvas", "description": "d", "instructions": "i", "api_key_id": api_key["id"],
+            "agents": [{"agent_id": worker["id"]}], "skills": [{"skill_id": skill["id"]}], "layout": layout}
+    created = (await client.post("/orchestrators/", headers=headers, json=body)).json()
+    assert created["layout"] == layout
+    assert created["skills"][0]["skill"]["name"] == "house-rules"
+
+    moved = layout | {"nodes": {**layout["nodes"], "root": {"x": 99, "y": 1}}}
+    updated = (await client.put(f"/orchestrators/{created['id']}", headers=headers, json=body | {"layout": moved, "skills": []})).json()
+    assert updated["layout"]["nodes"]["root"] == {"x": 99, "y": 1}
+    assert updated["skills"] == []
+    assert [a["agent_id"] for a in updated["agents"]] == [worker["id"]]
