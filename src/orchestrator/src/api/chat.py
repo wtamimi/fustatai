@@ -1,427 +1,296 @@
-# main.py
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, Request
-from pydantic import BaseModel
-from typing import List, Dict, Any, Optional#, AsyncGenerator
-import asyncio
+"""A LangGraph Platform compatible chat API, so any LangGraph SDK client (and the Hub) can talk
+to a published agent or orchestrator by its id (the assistant_id).
+
+Threads are stored per user in runtime.thread; their messages and state live in the Postgres
+checkpointer.
+"""
 import importlib.metadata
+import logging
 import uuid
 from datetime import datetime, timezone
-import json
+from typing import Any, Dict, List, Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-from src.core.database import get_db
+from langchain_core.messages import HumanMessage
 from langgraph.types import Command
-from src.orchestrator.helpers.utils import convert_message_to_serializable, create_metadata, LangChainMessageEncoder
-from src.orchestrator.runtime_service import get_agent
-from src.orchestrator.core.lite_memory.sqlite_cp import get_saver
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.api.deps import CurrentUser
+from src.core.database import async_session, get_db
+from src.crud.thread import create_thread, delete_thread, get_thread, search_threads, update_thread
+from src.models.thread import Thread
+from src.models.user import User
+from src.orchestrator.core.checkpointer import get_saver
+from src.orchestrator.helpers.utils import message_text, serialize_message, sse, to_jsonable
+from src.orchestrator.runtime_service import AssistantNotFound, assistant_exists, get_agent
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/chat", tags=["Chat"])
-
-
-##################
-# Info endpoint
-##################
-
-def get_langgraph_version() -> str:
-    """Get the installed version of langgraph"""
-    try:
-        return importlib.metadata.version("langgraph")
-    except importlib.metadata.PackageNotFoundError:
-        return "0.0.0"  # Fallback version
 
 
 @router.get("/info")
 async def get_info() -> Dict[str, Any]:
-    """
-    Returns information about the server configuration.
-    This endpoint is called by the agent-chat-ui to determine capabilities.
-    """
-    print(">>> Info API call")
+    """Server capabilities, read by the LangGraph SDK and the Hub."""
+    try:
+        version = importlib.metadata.version("langgraph")
+    except importlib.metadata.PackageNotFoundError:
+        version = "0.0.0"
     return {
-        "version": "0.3.1",  # Your API adapter version
-        "langgraph_py_version": get_langgraph_version(),
-        "flags": {
-            "assistants": True,    # You're using assistants
-            "crons": False,        # Not using cron jobs
-            "langsmith": True,     # Assuming you're using LangSmith
-            "langsmith_tracing_replicas": True  # If using LangSmith replicas
-        },
-        "host": {
-            "kind": "self-hosted",  # Important: indicates on-prem deployment
-            "project_id": None,
-            "host_revision_id": None,
-            "revision_id": None,
-            "tenant_id": None
-        }
+        "version": "2.0.0",
+        "langgraph_py_version": version,
+        "flags": {"assistants": True, "crons": False, "langsmith": True},
+        "host": {"kind": "self-hosted", "project_id": None, "host_revision_id": None, "revision_id": None, "tenant_id": None},
     }
 
 
 ##################
-# Threads endpoint
+# Threads
 ##################
-
-# In-memory storage for threads (replace with persistent storage in production)
-threads_store = {}
-# In-memory storage for tracking threads with agent Ids
-kv_store = {}
 
 class ThreadCreateRequest(BaseModel):
     thread_id: Optional[str] = None
-    metadata: Optional[Dict[str, Any]] = {}
-    config: Optional[Dict[str, Any]] = {}
+    metadata: Optional[Dict[str, Any]] = None
     if_exists: Optional[str] = "raise"
-    ttl: Optional[Dict[str, Any]] = None
-    supersteps: Optional[List[Dict[str, Any]]] = None
-
-class ThreadResponse(BaseModel):
-    thread_id: str
-    created_at: str
-    updated_at: str
-    metadata: Dict[str, Any]
-    status: str
-    config: Dict[str, Any]
-    values: Optional[Any] = None
-    interrupts: Optional[Any] = None
-
-@router.post("/threads", response_model=ThreadResponse)
-async def create_thread(request: ThreadCreateRequest):
-    """
-    Creates a new thread with the provided metadata and config.
-    Returns the thread object with generated ID and timestamps.
-    """
-    print(">>> Create Thread API call")
-    print(f">>> Params: {request}")
-    # Generate a unique thread ID
-    thread_id = str(uuid.uuid4())
-    print(f">>> Thread Id: {thread_id}")
-    # Get current timestamp in ISO format with timezone
-    current_time = datetime.now(timezone.utc).isoformat()
-    
-    # Create the thread object
-    thread = {
-        "thread_id": thread_id,
-        "created_at": current_time,
-        "updated_at": current_time,
-        "metadata": request.metadata or {},
-        "status": "idle",
-        "config": request.config or {},
-        "values": None
-    }
-    
-    # Store the thread
-    threads_store[thread_id] = thread
-    
-    return thread
 
 
-# a GET endpoint to retrieve a thread by ID
-@router.get("/threads/{thread_id}", response_model=ThreadResponse)
-async def get_thread(thread_id: str):
-    """Retrieve a thread by its ID"""
-    print(">>> Get Thread API call")
-    if thread_id not in threads_store:
-        raise HTTPException(status_code=404, detail="Thread not found")
-    return threads_store[thread_id]
+class ThreadSearchRequest(BaseModel):
+    metadata: Optional[Dict[str, Any]] = None
+    status: Optional[str] = None
+    limit: int = 10
+    offset: int = 0
 
-
-# a DELETE endpoint to remove a thread
-@router.delete("/threads/{thread_id}")
-async def delete_thread(thread_id: str):
-    """Delete a thread by its ID"""
-    print(">>> Delete Thread API call")
-    if thread_id not in threads_store:
-        raise HTTPException(status_code=404, detail="Thread not found")
-    del threads_store[thread_id]
-    return {"status": "deleted", "thread_id": thread_id}
-
-
-##################
-# History endpoint
-##################
 
 class HistoryRequest(BaseModel):
     limit: Optional[int] = 1000
-
-class CheckpointResponse(BaseModel):
-    values: Dict[str, Any]
-    next: List[str]
-    tasks: List[Dict[str, Any]]
-    metadata: Dict[str, Any]
-    created_at: str
-    checkpoint: Dict[str, str]
-    parent_checkpoint: Dict[str, str]
-    interrupts: List[Any]
-    checkpoint_id: str
-    parent_checkpoint_id: Optional[str]
-
-class ThreadStateSearch(BaseModel):
-    limit: Optional[int] = 10
     before: Optional[Dict[str, Any]] = None
-    metadata: Optional[Dict[str, Any]] = None
     checkpoint: Optional[Dict[str, Any]] = None
 
 
-@router.post("/threads/{thread_id}/history", response_model=List[CheckpointResponse])
-async def get_thread_history(
-    thread_id: str, 
-    request: HistoryRequest, 
-    db: AsyncSession = Depends(get_db),
-    checkpointer = Depends(get_saver)):
-    """
-    Returns the full graph execution history for a specific thread.
-    The history is ordered from most recent to oldest checkpoint.
-    """
-#    print(">>> Get History API call")
-#    print(f">>> Params: {request}")
-#    print(f">>> Thread Id: {thread_id}")
+def thread_response(thread: Thread, values: Any = None) -> dict:
+    if values is None and thread.title:
+        # Enough for the history list to show a title without loading the whole conversation.
+        values = {"messages": [{"type": "human", "id": f"title-{thread.thread_id}", "content": thread.title}]}
+    return {
+        "thread_id": thread.thread_id,
+        "created_at": thread.created_at.isoformat() if thread.created_at else None,
+        "updated_at": thread.updated_at.isoformat() if thread.updated_at else None,
+        "metadata": thread.metadata_ or {},
+        "status": thread.status,
+        "config": {},
+        "values": values,
+        "interrupts": {},
+    }
 
-    if thread_id not in kv_store:
-        raise HTTPException(status_code=404, detail="Thread not found")
-    
-    assistantId = kv_store.get(thread_id)
 
-    if not assistantId:
-        raise HTTPException(status_code=404, detail="Agent not found")
+async def _owned_thread(db: AsyncSession, thread_id: str, user: User) -> Thread:
+    thread = await get_thread(db, thread_id, user.id)
+    if not thread:
+        raise HTTPException(status_code=404, detail=f"Thread {thread_id} not found")
+    return thread
 
+
+@router.post("/threads")
+async def create_thread_endpoint(body: ThreadCreateRequest, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
+    thread_id = body.thread_id or str(uuid.uuid4())
+    existing = await get_thread(db, thread_id, user.id)
+    if existing:
+        if body.if_exists == "do_nothing":
+            return thread_response(existing)
+        raise HTTPException(status_code=409, detail="Thread already exists")
+    thread = await create_thread(db, thread_id, user.id, body.metadata)
+    return thread_response(thread)
+
+
+@router.post("/threads/search")
+async def search_threads_endpoint(body: ThreadSearchRequest, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
+    threads = await search_threads(db, user.id, body.metadata, body.status, min(body.limit, 1000), body.offset)
+    return [thread_response(t) for t in threads]
+
+
+@router.get("/threads/{thread_id}")
+async def get_thread_endpoint(thread_id: str, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
+    return thread_response(await _owned_thread(db, thread_id, user))
+
+
+@router.delete("/threads/{thread_id}")
+async def delete_thread_endpoint(thread_id: str, db: AsyncSession = Depends(get_db), user: User = CurrentUser, checkpointer=Depends(get_saver)):
+    thread = await _owned_thread(db, thread_id, user)
+    await checkpointer.adelete_thread(thread_id)
+    await delete_thread(db, thread)
+    return {"status": "deleted", "thread_id": thread_id}
+
+
+def _snapshot_response(snapshot, thread_id: str) -> dict:
+    configurable = (snapshot.config or {}).get("configurable", {})
+    parent = (snapshot.parent_config or {}).get("configurable", {}) if snapshot.parent_config else {}
+    return to_jsonable({
+        "values": snapshot.values,
+        "next": list(snapshot.next or []),
+        "tasks": [
+            {"id": t.id, "name": t.name, "path": list(getattr(t, "path", []) or []), "error": t.error,
+             "interrupts": t.interrupts, "state": t.state, "result": t.result}
+            for t in snapshot.tasks
+        ],
+        "metadata": snapshot.metadata or {},
+        "created_at": snapshot.created_at or datetime.now(timezone.utc).isoformat(),
+        "checkpoint": {"checkpoint_id": configurable.get("checkpoint_id"), "thread_id": thread_id,
+                       "checkpoint_ns": configurable.get("checkpoint_ns", "")},
+        "parent_checkpoint": {"checkpoint_id": parent.get("checkpoint_id"), "thread_id": thread_id,
+                              "checkpoint_ns": parent.get("checkpoint_ns", "")} if parent else None,
+        "interrupts": list(snapshot.interrupts or []),
+        "checkpoint_id": configurable.get("checkpoint_id"),
+        "parent_checkpoint_id": parent.get("checkpoint_id"),
+    })
+
+
+async def _thread_graph(db: AsyncSession, thread: Thread, user: User, checkpointer):
+    if not thread.assistant_id:
+        return None
     try:
+        return await get_agent(db, thread.assistant_id, user.id, checkpointer)
+    except AssistantNotFound:
+        raise HTTPException(status_code=404, detail="The agent for this thread no longer exists")
 
-        # Get the history using LangGraph's get_state_history
-        config = {"configurable": {"thread_id": thread_id}}
-        
-        agent = await get_compiled_graph(db, assistantId, checkpointer)
 
-        # Get history and convert generator to list
-        history = [cp async for cp in agent.aget_state_history(config)]
-        
-        # Format the response
-        formatted_history = []
+@router.post("/threads/{thread_id}/history")
+async def get_thread_history(thread_id: str, body: HistoryRequest, db: AsyncSession = Depends(get_db),
+                             user: User = CurrentUser, checkpointer=Depends(get_saver)):
+    """Checkpoints of a thread, most recent first."""
+    thread = await _owned_thread(db, thread_id, user)
+    graph = await _thread_graph(db, thread, user, checkpointer)
+    if graph is None:
+        return []
+    config = {"configurable": {"thread_id": thread_id}}
+    history = []
+    async for snapshot in graph.aget_state_history(config, limit=body.limit or 1000):
+        history.append(_snapshot_response(snapshot, thread_id))
+    return history
 
-        for checkpoint in history:
-            formatted_checkpoint = {
-                "values": checkpoint.values,
-                "next": list(checkpoint.next) if checkpoint.next else [],
-                "tasks": _format_tasks(checkpoint.tasks),
-                "metadata": checkpoint.metadata,
-                "created_at": checkpoint.created_at if checkpoint.created_at else str(datetime.now(timezone.utc).isoformat()),
-                "checkpoint": {
-                    "checkpoint_id": checkpoint.config.get("configurable", {}).get("checkpoint_id"),
-                    "thread_id": checkpoint.config.get("configurable", {}).get("thread_id") or thread_id,
-                    "checkpoint_ns": checkpoint.config.get("configurable", {}).get("checkpoint_ns") or ""
-                },
-                "parent_checkpoint": {
-                    "checkpoint_id": checkpoint.parent_config.get("configurable", {}).get("checkpoint_id") if checkpoint.parent_config else "",
-                    "thread_id": checkpoint.parent_config.get("configurable", {}).get("thread_id") if checkpoint.parent_config else thread_id,
-                    "checkpoint_ns": checkpoint.parent_config.get("configurable", {}).get("checkpoint_ns") if checkpoint.parent_config else ""
-                },
-                "interrupts": checkpoint.interrupts if checkpoint.interrupts else [],
-                "checkpoint_id": checkpoint.config.get("configurable", {}).get("checkpoint_id"),
-                "parent_checkpoint_id": checkpoint.parent_config.get("configurable", {}).get("checkpoint_id") if checkpoint.parent_config else ""
-            }
-            formatted_history.append(formatted_checkpoint)
 
-        return formatted_history
-    
-    except ValueError as e:
-        if "thread not found" in str(e).lower():
-            raise HTTPException(status_code=404, detail=f"Thread {thread_id} not found")
-        print(f">>> Value Error: {str(e)}")
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        print(f">>> Exception: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
-
-def _format_tasks(tasks) -> List[Dict[str, Any]]:
-    """Format PregelTask objects into serializable dictionaries"""
-    formatted_tasks = []
-
-    for task in tasks:
-        formatted_task = {
-            "id": task.id,
-            "name": task.name,
-            "path": list(task.path) if hasattr(task, 'path') and task.path else [],
-            "error": task.error,
-            "interrupts": task.interrupts,
-            "state": task.state,
-            "result": task.result
-        }
-        # Remove the non-existent 'checkpoint' reference
-        formatted_tasks.append(formatted_task)
-        
-    return formatted_tasks
+@router.get("/threads/{thread_id}/state")
+async def get_thread_state(thread_id: str, db: AsyncSession = Depends(get_db), user: User = CurrentUser, checkpointer=Depends(get_saver)):
+    thread = await _owned_thread(db, thread_id, user)
+    graph = await _thread_graph(db, thread, user, checkpointer)
+    if graph is None:
+        return {"values": {}, "next": [], "tasks": [], "metadata": {}, "checkpoint": None, "interrupts": []}
+    snapshot = await graph.aget_state({"configurable": {"thread_id": thread_id}})
+    return _snapshot_response(snapshot, thread_id)
 
 
 ##################
-# Stream endpoint
+# Runs
 ##################
 
-# Request and Response Models
 class RunCreateStateful(BaseModel):
     assistant_id: str
-    checkpoint: Optional[Dict[str, Any]] = None
     input: Optional[Any] = None
     command: Optional[Dict[str, Any]] = None
     metadata: Optional[Dict[str, Any]] = None
     config: Optional[Dict[str, Any]] = None
     context: Optional[Dict[str, Any]] = None
-    stream_mode: Optional[List[str]] = ["values", "messages-tuple", "custom"]
+    stream_mode: Optional[List[str] | str] = None
     stream_subgraphs: Optional[bool] = False
     stream_resumable: Optional[bool] = False
     on_disconnect: Optional[str] = "cancel"
-    interrupt_before: Optional[List[str]] = None
-    interrupt_after: Optional[List[str]] = None
+    if_not_exists: Optional[str] = None
+    checkpoint: Optional[Dict[str, Any]] = None
+    checkpoint_id: Optional[str] = None
+    interrupt_before: Optional[Any] = None
+    interrupt_after: Optional[Any] = None
 
 
-from langchain_core.messages import ToolMessage
+def _stream_modes(requested) -> set[str]:
+    if requested is None:
+        return {"values"}
+    modes = {requested} if isinstance(requested, str) else set(requested)
+    return modes or {"values"}
+
+
+def _is_top_level(metadata: dict) -> bool:
+    """True for model calls of the graph itself, false for nested runs (sub-agents)."""
+    namespace = (metadata or {}).get("langgraph_checkpoint_ns", "")
+    return "|" not in namespace
+
+
+def _first_human_text(input_data: Any) -> str | None:
+    if isinstance(input_data, dict):
+        for message in input_data.get("messages") or []:
+            if (isinstance(message, HumanMessage) or (isinstance(message, dict) and message.get("type") in ("human", "user"))
+                    or (isinstance(message, dict) and message.get("role") == "user")):
+                text = message_text(message).strip()
+                if text:
+                    return text[:255]
+    return None
 
 
 @router.post("/threads/{thread_id}/runs/stream")
-async def stream_run(
-    thread_id: str, 
-    request: RunCreateStateful,
-    background_tasks: BackgroundTasks,
-    http_request: Request,
-    db: AsyncSession = Depends(get_db),
-    checkpointer = Depends(get_saver)
-):
-    """
-    Stream real-time updates with full LangGraph API compatibility.
-    """
+async def stream_run(thread_id: str, request: RunCreateStateful, http_request: Request,
+                     db: AsyncSession = Depends(get_db), user: User = CurrentUser, checkpointer=Depends(get_saver)):
+    """Stream a run with LangGraph API compatible server-sent events."""
+    thread = await get_thread(db, thread_id, user.id)
+    if not thread:
+        if request.if_not_exists == "create":
+            thread = await create_thread(db, thread_id, user.id, {})
+        else:
+            raise HTTPException(status_code=404, detail=f"Thread {thread_id} not found")
+    if not await assistant_exists(db, request.assistant_id, user.id):
+        raise HTTPException(status_code=404, detail="Assistant not found")
 
-#    print(">>> Run Stream API call")
-#    print(f">>> Thread Id: {thread_id}")
-#    print(f">>> Request: {request}")
+    metadata = {**(thread.metadata_ or {}), "assistant_id": request.assistant_id, "graph_id": request.assistant_id}
+    changes: dict[str, Any] = {"assistant_id": request.assistant_id, "metadata_": metadata, "status": "busy"}
+    title = _first_human_text(request.input)
+    if title and not thread.title:
+        changes["title"] = title
+    await update_thread(db, thread, **changes)
 
-    if thread_id not in threads_store:
-        raise HTTPException(status_code=404, detail=f"Thread {thread_id} not found")
-    
-    if thread_id not in kv_store:
-        kv_store[thread_id] = request.assistant_id
-        
-    # Generate run ID
+    graph = await get_agent(db, request.assistant_id, user.id, checkpointer)
     run_id = str(uuid.uuid4())
-    
-    # Prepare configuration
-    config = {
-        "configurable": {
-            "thread_id": thread_id #,
-#                "assistant_id": request.assistant_id,
-        }
-    }
+    modes = _stream_modes(request.stream_mode)
+    wants_messages = bool(modes & {"messages", "messages-tuple"})
+    config = {"configurable": {"thread_id": thread_id}, "run_id": run_id, "metadata": {"owner": user.username}}
+    graph_input = Command(**request.command) if request.command else (request.input or {})
+    graph_modes = ["values", "updates", "custom"] + (["messages"] if wants_messages else [])
+    owner_id = user.id
 
-    # Get request headers for metadata
-    headers = dict(http_request.headers)
-        
     async def event_generator():
-#            try:
-            # Send metadata event
-            # Yield metadata event first
-            metadata_event = {
-                "run_id": run_id,
-                "attempt": 1
-            }
-            yield f"event: metadata\ndata: {json.dumps(metadata_event)}\nid: 0\n\n"
+        event_id = 0
+        yield sse("metadata", {"run_id": run_id, "attempt": 1}, event_id)
+        status = "idle"
+        try:
+            async for mode, chunk in graph.astream(graph_input, config=config, stream_mode=graph_modes):
+                event_id += 1
+                if mode == "messages":
+                    message, meta = chunk
+                    if _is_top_level(meta):
+                        yield sse("messages", [serialize_message(message), {**meta, "run_id": run_id, "thread_id": thread_id,
+                                                                            "assistant_id": request.assistant_id}], event_id)
+                elif mode == "values" and "values" in modes:
+                    yield sse("values", chunk, event_id)
+                elif mode == "updates":
+                    if isinstance(chunk, dict) and "__interrupt__" in chunk:
+                        status = "interrupted"
+                        if "values" in modes:
+                            yield sse("values", {"__interrupt__": chunk["__interrupt__"]}, event_id)
+                    if "updates" in modes:
+                        yield sse("updates", chunk, event_id)
+                elif mode == "custom" and "custom" in modes:
+                    yield sse("custom", chunk, event_id)
+        except Exception as error:  # report the failure to the client instead of dropping the stream
+            logger.exception("Run %s failed", run_id)
+            status = "error"
+            yield sse("error", {"error": type(error).__name__, "message": str(error)}, event_id + 1)
+        finally:
+            # The request's session may be closed by now, so use a fresh one.
+            async with async_session() as session:
+                stored = await get_thread(session, thread_id, owner_id)
+                if stored:
+                    await update_thread(session, stored, status=status)
 
-            # Get the compiled graph
-            graph = await get_compiled_graph(db, request.assistant_id, checkpointer)
-
-            event_id = 1
-            
-            # Handle different input types
-            input_data = request.input or {}
-            if request.command:
-                #input_data = {"command": request.command}
-                input_data = create_command_from_request(request.command)
-#            print(f">>> Input Data: {input_data}")
-
-            # Execute with streaming
-            async for event in graph.astream(
-                input_data,
-                config=config,
-                stream_mode=["values", "messages", "custom"]
-            ):
-#                print("STREAM EVENT--------")
-#                print(event_id)
-#                print(event)
-#                print("--------")
-
-                # Handle different stream modes
-                if "messages-tuple" in request.stream_mode and 'messages' in event:
-                    if isinstance(event, tuple) and len(event) == 2 :
-                        message_chunk = event[1]
-                        
-                        # Convert message to serializable format
-                        serialized_message = convert_message_to_serializable(message_chunk)
-                        
-                        # Create LangGraph-style metadata
-                        langgraph_metadata = create_metadata(
-                            run_id=run_id,
-                            thread_id=thread_id,
-                            assistant_id=request.assistant_id,
-                            headers=headers,
-                            message=serialized_message[1]
-                        )
-                        
-                        # For messages-tuple, we need to send both message and metadata
-                        messages_event = {
-                            "event": "messages",
-                            "data": [
-                                serialized_message[0],
-                                langgraph_metadata
-                            ]
-                        }
-                        yield f"event: {messages_event['event']}\ndata: {json.dumps(messages_event['data'], cls=LangChainMessageEncoder)}\nid: {event_id}\n\n"
-                        event_id += 1
-
-
-                # Handle values mode (complete state)
-                if "values" in request.stream_mode and 'values' in event:
-                    values_event = {
-                        "event": "values",
-                        "data": event[1]
-                    }
-                    yield f"event: {values_event['event']}\ndata: {json.dumps(values_event['data'], cls=LangChainMessageEncoder)}\nid: {event_id}\n\n"
-                    event_id += 1
-                
-                # Small delay to prevent overwhelming the client
-                await asyncio.sleep(0.01)
-
-    # Handle disconnection
-    if request.on_disconnect == "cancel":
-        background_tasks.add_task(cancel_run, run_id)
-    
     return StreamingResponse(
         event_generator(),
         media_type="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "Connection": "keep-alive",
-            "Access-Control-Allow-Origin": "*"
-        }
+        headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no",
+                 "Content-Location": f"/threads/{thread_id}/runs/{run_id}"},
     )
-    
-
-async def get_compiled_graph(db: AsyncSession, assistant_id: str, checkpointer):
-    """
-    Retrieve the compiled LangGraph for the given assistant ID.
-    In a real implementation, this would fetch from your graph registry.
-    """
-    return await get_agent(db, assistant_id, checkpointer)
-
-
-# Create Command object directly from the request command dict
-def create_command_from_request(command_dict: Dict[str, Any]) -> Command:
-    """
-    Create a LangGraph Command object directly from the request command dictionary
-    """
-    # Simply pass the entire command dictionary to Command constructor
-    # LangGraph's Command class will handle the field mapping internally
-    return Command(**command_dict)
-
-
-async def cancel_run(run_id: str):
-    """
-    Cancel a running execution based on run_id.
-    """
-    pass
-

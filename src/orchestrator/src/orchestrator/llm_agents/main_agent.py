@@ -1,58 +1,68 @@
-from src.models.orchestrator import Orchestrator as DbOrchestrator
-from src.models.api_key import ApiKey as DbApiKey
+"""Orchestrators: a supervisor agent whose tools are its sub-agents.
 
-from src.orchestrator.llm_agents.main_agent_prompt import get_system_prompt
-from src.orchestrator.llm_agents.sub_agent import get_sub_agent
-
-from langgraph_supervisor import create_supervisor
-#from langgraph.prebuilt import create_react_agent
+This replaces langgraph-supervisor (no longer maintained) with the pattern LangChain now
+recommends: each sub-agent is wrapped as a tool and called with the delegated task.
+"""
 from langchain.agents import create_agent
+from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.runnables import RunnableConfig
+from langchain_core.tools import StructuredTool
+from pydantic import BaseModel, Field
 
-from src.orchestrator.core.llm_provider import get_llm
-#from src.orchestrator.core.memory_service import get_checkpointer
+from src.models.orchestrator import Orchestrator as DbOrchestrator
+from src.orchestrator.core.llm_provider import get_llm_for
+from src.orchestrator.core.skills_service import skills_middleware_for_standard_agent
+from src.orchestrator.llm_agents.deep_agent import get_deep_agent
+from src.orchestrator.llm_agents.main_agent_prompt import get_system_prompt
+from src.orchestrator.llm_agents.sub_agent import agent_graph_name, get_sub_agent
 
 
-async def get_main_agent(dbOrchestrator: DbOrchestrator, checkpointer):
+class DelegateInput(BaseModel):
+    task: str = Field(description="The complete task for this agent, with every detail it needs. "
+                                  "It does not see the rest of the conversation.")
 
-    apiref: DbApiKey = dbOrchestrator.api_key
 
-    AGENT_MODEL = get_llm(
-        provider = apiref.provider_name.lower(),
-        model = apiref.model_name.lower(), 
-        api_key = apiref.secret_key
+def final_text(messages) -> str:
+    for message in reversed(messages or []):
+        if isinstance(message, AIMessage) and message.text:
+            return message.text
+    return "The agent finished without a written answer."
+
+
+def sub_agent_tool(db_agent, graph) -> StructuredTool:
+    name = f"ask_{agent_graph_name(db_agent.name)}".lower()[:64]
+
+    async def delegate(task: str, config: RunnableConfig = None) -> str:
+        result = await graph.ainvoke({"messages": [HumanMessage(content=task)]}, config)
+        return final_text(result.get("messages"))
+
+    description = (db_agent.description or db_agent.role or db_agent.name).strip()
+    return StructuredTool.from_function(
+        coroutine=delegate,
+        name=name,
+        description=f"Delegate a task to the agent '{db_agent.name}'. {description}",
+        args_schema=DelegateInput,
     )
 
-    agent_name = str(dbOrchestrator.name).replace(' ', '_')
 
-    if dbOrchestrator.agents:
-        subAgents = []
+async def get_main_agent(db_orchestrator: DbOrchestrator, checkpointer=None):
+    model = get_llm_for(db_orchestrator.api_key)
+    tools = []
+    for link in db_orchestrator.agents or []:
+        agent = link.agent
+        if agent.agent_type == "deep":
+            graph = await get_deep_agent(agent)
+        else:
+            graph = await get_sub_agent(agent)
+        tools.append(sub_agent_tool(agent, graph))
 
-        for subAgent in dbOrchestrator.agents:
-            sub_agent = await get_sub_agent(subAgent.agent)
-            subAgents.append(sub_agent)
+    middleware, skill_tools = skills_middleware_for_standard_agent(db_orchestrator.skills or [])
 
-        # Create supervisor workflow
-        workflow = create_supervisor(
-            subAgents,
-            model=AGENT_MODEL,
-            supervisor_name=agent_name,
-            system_prompt=get_system_prompt(dbOrchestrator),
-            output_mode="full_history"
-        )
-
-        # Compile and run
-        graph = workflow.compile(
-            checkpointer=checkpointer
-        )
-
-        return graph
-
-
-    agent = create_agent(
-        model=AGENT_MODEL,
-        name=agent_name,
-        system_prompt=get_system_prompt(dbOrchestrator),
-        checkpointer=checkpointer
+    return create_agent(
+        model=model,
+        name=agent_graph_name(db_orchestrator.name),
+        system_prompt=get_system_prompt(db_orchestrator),
+        tools=[*tools, *skill_tools],
+        middleware=middleware,
+        checkpointer=checkpointer,
     )
-    
-    return agent

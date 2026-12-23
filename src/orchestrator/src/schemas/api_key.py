@@ -1,25 +1,53 @@
-from pydantic import BaseModel
 from uuid import UUID
-from typing import Optional
-#from src.schemas.model_definition import ModelDefinition
+from pydantic import BaseModel, Field, model_validator
+from src.schemas.common import OrmModel
+
+SUPPORTED_PROVIDERS = ["openai", "anthropic", "google", "gemini", "groq", "ollama"]
+
+
+def mask_secret(secret: str | None) -> str:
+    if not secret:
+        return ""
+    if len(secret) <= 8:
+        return "••••"
+    return f"{secret[:3]}••••{secret[-4:]}"
+
 
 class ApiKeyBase(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=100)
     provider_name: str
     model_name: str
-    base_url: Optional[str] = None
-    secret_key: str
-    #model_definition_id: UUID
+    base_url: str | None = None
+
 
 class ApiKeyCreate(ApiKeyBase):
-    pass
+    secret_key: str = ""
+
 
 class ApiKeyUpdate(ApiKeyBase):
-    pass
+    # Leave empty to keep the stored secret.
+    secret_key: str | None = None
 
-class ApiKey(ApiKeyBase):
+
+class ApiKey(ApiKeyBase, OrmModel):
+    """Never carries the secret itself, only a masked hint."""
     id: UUID
-    #model_definition: ModelDefinition
+    secret_key_hint: str = ""
 
-    class Config:
-        from_attributes = True
+    @model_validator(mode="before")
+    @classmethod
+    def _mask(cls, data):
+        if not isinstance(data, dict):
+            data = {
+                "id": data.id,
+                "name": data.name,
+                "provider_name": data.provider_name,
+                "model_name": data.model_name,
+                "base_url": data.base_url,
+                "secret_key_hint": mask_secret(getattr(data, "secret_key", "")),
+            }
+        else:
+            data = {k: v for k, v in data.items() if k != "secret_key"} | {
+                "secret_key_hint": data.get("secret_key_hint") or mask_secret(data.get("secret_key"))
+            }
+        return data

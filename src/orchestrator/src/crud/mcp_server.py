@@ -1,41 +1,43 @@
-from sqlalchemy.future import select
-from sqlalchemy import update, delete
+from uuid import UUID
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from src.models.mcp_server import McpServer
-from src.core.database import async_session
 
-async def create_mcp_server(mcp_server: dict):
-    async with async_session() as session:
-        db_mcp_server = McpServer(**mcp_server)
-        session.add(db_mcp_server)
-        await session.commit()
-        await session.refresh(db_mcp_server)
-        return db_mcp_server
 
-async def get_mcp_server(server_id: str):
-    async with async_session() as session:
-        result = await session.execute(
-            select(McpServer).filter(McpServer.id == server_id))
-        return result.scalar_one_or_none()
+async def create_mcp_server(db: AsyncSession, data: dict, owner_id: UUID, actor: str):
+    db_obj = McpServer(**data, owner_id=owner_id, created_by=actor, modified_by=actor)
+    db.add(db_obj)
+    await db.commit()
+    await db.refresh(db_obj)
+    return db_obj
 
-async def get_all_mcp_servers():
-    async with async_session() as session:
-        result = await session.execute(select(McpServer))
-        return result.scalars().all()
 
-async def update_mcp_server(server_id: str, mcp_server: dict):
-    async with async_session() as session:
-        await session.execute(
-            update(McpServer)
-            .where(McpServer.id == server_id)
-            .values(**mcp_server)
-        )
-        await session.commit()
-        return await get_mcp_server(server_id)
+async def get_mcp_server(db: AsyncSession, server_id: UUID, owner_id: UUID):
+    result = await db.execute(select(McpServer).where(McpServer.id == server_id, McpServer.owner_id == owner_id))
+    return result.scalar_one_or_none()
 
-async def delete_mcp_server(server_id: str):
-    async with async_session() as session:
-        await session.execute(
-            delete(McpServer).where(McpServer.id == server_id)
-        )
-        await session.commit()
-        return True
+
+async def get_all_mcp_servers(db: AsyncSession, owner_id: UUID):
+    result = await db.execute(select(McpServer).where(McpServer.owner_id == owner_id).order_by(McpServer.name))
+    return result.scalars().all()
+
+
+async def update_mcp_server(db: AsyncSession, server_id: UUID, data: dict, owner_id: UUID, actor: str):
+    db_obj = await get_mcp_server(db, server_id, owner_id)
+    if not db_obj:
+        return None
+    for field, value in data.items():
+        setattr(db_obj, field, value)
+    db_obj.modified_by = actor
+    await db.commit()
+    await db.refresh(db_obj)
+    return db_obj
+
+
+async def delete_mcp_server(db: AsyncSession, server_id: UUID, owner_id: UUID) -> bool:
+    db_obj = await get_mcp_server(db, server_id, owner_id)
+    if not db_obj:
+        return False
+    await db.delete(db_obj)
+    await db.commit()
+    return True

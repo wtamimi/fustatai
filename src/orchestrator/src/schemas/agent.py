@@ -1,42 +1,90 @@
-from pydantic import BaseModel
-from typing import List, Optional
+from typing import Any, List, Literal, Optional
 from uuid import UUID
+from pydantic import BaseModel, Field
 from src.schemas.api_key import ApiKey
+from src.schemas.common import OrmModel
 from src.schemas.mcp_server import McpServer
+from src.schemas.skill import SkillSummary
+
+AgentType = Literal["standard", "deep"]
+
 
 class AgentMcpServerBase(BaseModel):
     mcp_server_id: UUID
 
-class AgentMcpServer(AgentMcpServerBase):
+
+class AgentMcpServer(AgentMcpServerBase, OrmModel):
     mcp_server: McpServer
-    
-    class Config:
-        from_attributes = True
+
+
+class AgentSkillBase(BaseModel):
+    skill_id: UUID
+
+
+class AgentSkill(AgentSkillBase, OrmModel):
+    skill: SkillSummary
+
+
+class AgentSubAgentBase(BaseModel):
+    sub_agent_id: UUID
+
+
+class SubAgentSummary(OrmModel):
+    id: UUID
+    name: str
+    description: Optional[str] = None
+    agent_type: AgentType = "standard"
+
+
+class AgentSubAgent(AgentSubAgentBase, OrmModel):
+    sub_agent: SubAgentSummary
+
 
 class AgentBase(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=150)
     description: Optional[str] = None
     role: str
     task: str
     instructions: str
-    publish_as_app: bool = False  # New field with default
-    app_type: str = "Productivity"  # New field with default
+    publish_as_app: bool = False
+    app_type: str = "Productivity"
+    agent_type: AgentType = "standard"
+    settings: dict[str, Any] = Field(default_factory=dict)
     api_key_id: UUID
     mcp_servers: List[AgentMcpServerBase] = []
+    skills: List[AgentSkillBase] = []
+    sub_agents: List[AgentSubAgentBase] = []
+
 
 class AgentCreate(AgentBase):
     pass
 
+
 class AgentUpdate(AgentBase):
     pass
 
-class Agent(AgentBase):
+
+class Agent(AgentBase, OrmModel):
     id: UUID
     api_key: ApiKey
     mcp_servers: List[AgentMcpServer] = []
+    skills: List[AgentSkill] = []
+    sub_agents: List[AgentSubAgent] = []
 
-    class Config:
-        from_attributes = True
 
 class AgentGenerate(BaseModel):
-    user_prompt: str
+    user_prompt: str = Field(min_length=3)
+    api_key_id: UUID
+
+
+class AgentDraft(BaseModel):
+    """An AI-written draft for the agent form. Nothing is saved until the user submits the form."""
+    name: str
+    description: str
+    role: str
+    task: str
+    instructions: str
+    agent_type: AgentType = "standard"
+    mcp_server_ids: List[UUID] = []
+    skill_ids: List[UUID] = []
+    sub_agent_ids: List[UUID] = []

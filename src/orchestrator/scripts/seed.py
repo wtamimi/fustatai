@@ -1,104 +1,167 @@
-import sys
-import os
+"""Reset the shared demo account and fill it with sample data.
 
-# Append root directory (the one containing `src`) to sys.path
+    uv run scripts/seed.py
+
+The demo user is created by the migrations. This script deletes everything the demo user owns
+and recreates the samples, so it also works as a reset. Other users are never touched.
+
+Environment:
+    OPENAI_API_KEY        optional; used for the sample OpenAI connection
+    SEED_FILESYSTEM_PATH  folder the sample File System MCP server may read (default ./data/fileserver)
+"""
+import asyncio
+import os
+import sys
+from datetime import date
+from pathlib import Path
+from uuid import UUID
+
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-import asyncio
-from datetime import date
-from uuid6 import uuid7
+from sqlalchemy import delete, select  # noqa: E402
 
-from sqlalchemy import text
-from src.core.database import engine, async_session
-from src.models.version import Version
-from src.models.api_key import ApiKey
-from src.models.mcp_server import McpServer
+from src.core.config import DEMO_USER_ID  # noqa: E402
+from src.core.database import async_session  # noqa: E402
+from src.models.agent import Agent, AgentMcpServer, AgentSubAgent  # noqa: E402
+from src.models.api_key import ApiKey  # noqa: E402
+from src.models.mcp_server import McpServer  # noqa: E402
+from src.models.orchestrator import Orchestrator, OrchestratorSubAgent  # noqa: E402
+from src.models.skill import AgentSkill, OrchestratorSkill, Skill  # noqa: E402
+from src.models.thread import Thread  # noqa: E402
+from src.models.user import User  # noqa: E402
+from src.models.version import Version  # noqa: E402
+
+DEMO = UUID(DEMO_USER_ID)
+ROOT = Path(__file__).resolve().parents[1]
+
+VERSIONS = [
+    ("0.0.0", date(2025, 6, 28), "Setup project structure"),
+    ("0.0.1", date(2025, 7, 26), "Initial MVP"),
+    ("1.0.0", date(2026, 7, 24), "LangChain and LangGraph 1.x"),
+    ("2.0.0", date(2026, 12, 23), "One web app, users, skills, deep agents and the designer"),
+]
+
+SKILLS = [
+    {
+        "name": "meeting-notes",
+        "description": "Turn a meeting transcript or rough notes into decisions, action items and open questions. Use when the user shares meeting notes.",
+        "content": """# Meeting notes
+
+1. Read the whole transcript before writing anything.
+2. List the **decisions** that were made, one line each.
+3. List the **action items** as `owner: task (due date)`. Write "owner unclear" when nobody was named.
+4. List **open questions** that still need an answer.
+5. Keep it short. Use the layout in `template.md`.
+""",
+        "files": {"template.md": "## Decisions\n- ...\n\n## Action items\n- owner: task (due date)\n\n## Open questions\n- ...\n"},
+    },
+    {
+        "name": "executive-summary",
+        "description": "Write a one-page executive summary of a long document or research findings. Use when the user asks for a summary for leadership.",
+        "content": """# Executive summary
+
+- Open with the single most important finding in one sentence.
+- Follow with three to five supporting points, each with a number or fact.
+- End with the decision or next step the reader should take.
+- No jargon, no more than 250 words.
+""",
+        "files": {},
+    },
+]
+
 
 async def seed():
     async with async_session() as session:
-        # Clear existing data (optional for dev)
-        await seed_version(session)
-        await seed_apikey(session)
-        await seed_mcpserver(session)
-
+        await seed_versions(session)
+        demo = await session.get(User, DEMO)
+        if demo is None:
+            raise SystemExit("The demo user is missing. Run `uv run alembic upgrade head` first.")
+        await reset_demo(session)
+        await seed_demo(session)
         await session.commit()
-        print("✅ Database seeded successfully.")
+    print("Demo account reset and seeded.")
 
-async def seed_mcpserver(session):
-    #await session.execute(text("DELETE FROM config.mcp_server"))
 
-    # MCP Servers seed
-    mcp_servers = [
-        McpServer(
-            id=uuid7(),
-            name="File System",
-            description="File server for MCP services",
-            config_json={
-                "command": "/usr/bin/npx",
-                "args": [
-                    "-y", 
-                    "@modelcontextprotocol/server-filesystem", 
-                    "/home/wtamimi/fileserver"
-                    ]  
-                },
-            )
-        ]
+async def seed_versions(session):
+    existing = set((await session.execute(select(Version.version_number))).scalars().all())
+    for number, released, description in VERSIONS:
+        if number not in existing:
+            session.add(Version(version_number=number, release_date=released, release_description=description))
 
-    for key in mcp_servers:
-        session.add(key)
 
-async def seed_apikey(session):
-    #await session.execute(text("DELETE FROM config.api_key"))
+async def reset_demo(session):
+    agent_ids = select(Agent.id).where(Agent.owner_id == DEMO)
+    orch_ids = select(Orchestrator.id).where(Orchestrator.owner_id == DEMO)
+    await session.execute(delete(Thread).where(Thread.owner_id == DEMO))
+    await session.execute(delete(OrchestratorSubAgent).where(OrchestratorSubAgent.orchestrator_id.in_(orch_ids)))
+    await session.execute(delete(OrchestratorSkill).where(OrchestratorSkill.orchestrator_id.in_(orch_ids)))
+    await session.execute(delete(Orchestrator).where(Orchestrator.owner_id == DEMO))
+    await session.execute(delete(AgentSubAgent).where(AgentSubAgent.agent_id.in_(agent_ids)))
+    await session.execute(delete(AgentMcpServer).where(AgentMcpServer.agent_id.in_(agent_ids)))
+    await session.execute(delete(AgentSkill).where(AgentSkill.agent_id.in_(agent_ids)))
+    await session.execute(delete(Agent).where(Agent.owner_id == DEMO))
+    await session.execute(delete(Skill).where(Skill.owner_id == DEMO))
+    await session.execute(delete(McpServer).where(McpServer.owner_id == DEMO))
+    await session.execute(delete(ApiKey).where(ApiKey.owner_id == DEMO))
+    await session.flush()
 
-    # API keys seed
-    api_keys = [
-            ApiKey(
-                id=uuid7(),
-                name="OpenAI Dev Key",
-                provider_name="OpenAI",
-                model_name="gpt-4o",
-                base_url="https://api.openai.com/v1/",
-                secret_key="secret-123",
-            ),
-            ApiKey(
-                id=uuid7(),
-                name="Groq Dev Key",
-                provider_name="Groq",
-                model_name="llama-3.3-70b-versatile",
-                base_url="https://api.groq.com/openai/v1",
-                secret_key="gsk_xxx",
-            )
-        ]
 
-    for key in api_keys:
-        session.add(key)
-    
-    #await session.flush()  # to ensure IDs are persisted before FK insert
+def owned(model, **fields):
+    return model(owner_id=DEMO, created_by="seed", modified_by="seed", **fields)
 
-    #return api_keys
 
-async def seed_version(session):
-    #await session.execute(text("DELETE FROM public.version"))
+async def seed_demo(session):
+    openai_key = owned(ApiKey, name="OpenAI", provider_name="openai", model_name="gpt-5-mini",
+                       base_url=None, secret_key=os.getenv("OPENAI_API_KEY", "add-your-key"))
+    ollama = owned(ApiKey, name="Local Ollama", provider_name="ollama", model_name="llama3.2",
+                   base_url="http://localhost:11434", secret_key="not-needed")
+    session.add_all([openai_key, ollama])
 
-    # app version table
-    versions = [
-            Version(
-                id=uuid7(),
-                version_number="0.0.0",
-                release_date=date(2025, 6, 28),
-                release_description="Setup project structure"
-            ),
-            Version(
-                id=uuid7(),
-                version_number="0.0.1",
-                release_date=date(2025, 7, 26),
-                release_description="Initial MVP"
-            )
-        ]
+    folder = Path(os.getenv("SEED_FILESYSTEM_PATH", ROOT / "data" / "fileserver")).resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "welcome.txt").write_text("Welcome to FustatAI. This file is served by the sample File System MCP server.\n")
+    files = owned(McpServer, name="File System", description="Reads and writes files in the demo folder",
+                  transport="stdio", mode="supervised",
+                  config_json={"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", str(folder)]})
+    session.add(files)
 
-    for v in versions:
-        session.add(v)
+    skills = [owned(Skill, **data) for data in SKILLS]
+    session.add_all(skills)
+    await session.flush()
+
+    note_taker = owned(Agent, name="Note Taker", description="Turns meeting notes into decisions and action items",
+                       role="Meeting assistant", task="Summarize meetings", agent_type="standard",
+                       instructions="Use the meeting-notes skill. Ask for the notes if none were shared.",
+                       publish_as_app=True, app_type="Productivity", api_key_id=openai_key.id)
+    file_clerk = owned(Agent, name="File Clerk", description="Reads and saves files in the demo folder",
+                       role="File assistant", task="Read, list and save files", agent_type="standard",
+                       instructions="Only touch files in the demo folder. Confirm what you changed.",
+                       publish_as_app=False, app_type="Productivity", api_key_id=openai_key.id)
+    researcher = owned(Agent, name="Research Analyst", description="Plans multi-step research and writes a report",
+                       role="Research analyst", task="Research a question and write a short report", agent_type="deep",
+                       instructions="Plan with your todo list, keep notes in files, and finish with an executive summary.",
+                       publish_as_app=True, app_type="Research", api_key_id=openai_key.id)
+    session.add_all([note_taker, file_clerk, researcher])
+    await session.flush()
+    session.add_all([
+        AgentSkill(agent_id=note_taker.id, skill_id=skills[0].id),
+        AgentMcpServer(agent_id=file_clerk.id, mcp_server_id=files.id),
+        AgentSkill(agent_id=researcher.id, skill_id=skills[1].id),
+        AgentSubAgent(agent_id=researcher.id, sub_agent_id=file_clerk.id),
+    ])
+
+    office = owned(Orchestrator, name="Office Manager", description="Routes office work to the right agent",
+                   instructions="Send meeting notes to the Note Taker and file work to the File Clerk.",
+                   publish_as_app=True, app_type="Productivity", api_key_id=openai_key.id,
+                   layout={"nodes": {"root": {"x": 300, "y": 40}}})
+    session.add(office)
+    await session.flush()
+    session.add_all([
+        OrchestratorSubAgent(orchestrator_id=office.id, agent_id=note_taker.id),
+        OrchestratorSubAgent(orchestrator_id=office.id, agent_id=file_clerk.id),
+        OrchestratorSkill(orchestrator_id=office.id, skill_id=skills[1].id),
+    ])
+
 
 if __name__ == "__main__":
     asyncio.run(seed())
-

@@ -1,22 +1,27 @@
-from pydantic import BaseModel
-from typing import Dict, Any, Optional
+from typing import Any, Literal
 from uuid import UUID
+from pydantic import BaseModel, Field
+from src.schemas.common import OrmModel
+
+Transport = Literal["stdio", "streamable_http", "http", "sse", "websocket"]
+Mode = Literal["autonomous", "supervised"]
+
 
 class McpServerBase(BaseModel):
-    name: str
-    description: Optional[str] = None  # New field
-    transport: str = "stdio"  # New field with default
-    mode: str = "autonomous"  # New field with default
-    config_json: Dict[str, Any]
+    name: str = Field(min_length=1, max_length=100)
+    description: str | None = None
+    transport: Transport = "stdio"
+    mode: Mode = "autonomous"
+    config_json: dict[str, Any]
+
 
 class McpServerCreate(McpServerBase):
     pass
 
+
 class McpServerUpdate(McpServerBase):
     pass
 
-class McpServer(McpServerBase):
-    id: UUID
 
-    class Config:
-        from_attributes = True
+class McpServer(McpServerBase, OrmModel):
+    id: UUID

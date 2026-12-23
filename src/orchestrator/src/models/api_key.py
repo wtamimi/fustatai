@@ -1,11 +1,16 @@
-from sqlalchemy import Column, String #, ForeignKey
-from src.models.base import BaseModel
+from sqlalchemy import Column, String, UniqueConstraint
+from src.models.base import OwnedModel
 
-class ApiKey(BaseModel):
+
+class ApiKey(OwnedModel):
+    """An LLM connection: provider, model, secret key and optional base URL."""
     __tablename__ = 'api_key'
-    __table_args__ = {'schema': 'config'}
-    
-    name = Column(String(100), nullable=False, unique=True)
+    __table_args__ = (
+        UniqueConstraint('owner_id', 'name', name='uq_api_key_owner_name'),
+        {'schema': 'config'},
+    )
+
+    name = Column(String(100), nullable=False)
     provider_name = Column(String(100), nullable=False)
     model_name = Column(String(100), nullable=False)
     base_url = Column(String(255), nullable=True)

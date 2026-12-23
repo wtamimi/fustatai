@@ -5,14 +5,7 @@ from sqlalchemy import pool
 
 from alembic import context
 
-#import asyncio
-#from sqlalchemy.ext.asyncio import create_async_engine
-import os
-from dotenv import load_dotenv
-#import sys
-
-# Load environment variables
-load_dotenv(override=True)
+from src.core.config import settings
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -40,16 +33,13 @@ target_metadata = Base.metadata
 # ... etc.
 from sqlalchemy.engine import URL
 
-DATABASE_URL = (
-    f"postgresql+psycopg2://{os.getenv('DB_USER')}:{os.getenv('DB_PASSWORD')}"
-    f"@{os.getenv('DB_HOST')}:{os.getenv('DB_PORT')}/{os.getenv('DB_NAME')}"
-)
-config.set_main_option("sqlalchemy.url", str(DATABASE_URL))
-print(DATABASE_URL)
+# psycopg (v3) driver; the password is never printed.
+config.set_main_option("sqlalchemy.url", settings.sync_database_url.replace("%", "%%"))
 
 import sqlalchemy as sa
 def create_schema_if_not_exists(connection):
-    connection.execute(sa.text("CREATE SCHEMA IF NOT EXISTS config"))
+    for schema in ("config", "agents", "auth", "runtime"):
+        connection.execute(sa.text(f"CREATE SCHEMA IF NOT EXISTS {schema}"))
 
 
 def run_migrations_offline() -> None:

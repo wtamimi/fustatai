@@ -1,46 +1,46 @@
-from fastapi import FastAPI, Depends
-from fastapi.middleware.cors import CORSMiddleware
-from src.api import version, api_key, mcp_server, agent, orchestrator, apps, chat
-
-# Async SQLite injection
+import logging
 from contextlib import asynccontextmanager
-from src.orchestrator.core.lite_memory.sqlite_cp import DB_PATH, set_saver, clear_saver, get_saver#, saver, get_saver #init_saver, shutdown_saver
-from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from src.api import agent, api_key, apps, auth, chat, mcp_server, orchestrator, skill, version
+from src.core.config import settings
+from src.orchestrator.core.checkpointer import open_checkpointer
+
+logging.basicConfig(level=logging.INFO)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    async with AsyncSqliteSaver.from_conn_string(DB_PATH) as cp:
-        set_saver(cp)         # assign once
+    async with open_checkpointer():
         yield
-    clear_saver()             # reset on shutdown
 
 
-app = FastAPI(title="FustatAI - Orchestration Service", lifespan=lifespan)
+app = FastAPI(title="FustatAI - Orchestration Service", version="2.0.0", lifespan=lifespan)
 
-origins = [
-    # add production domains here when ready
-    "http://localhost:3000",  # your frontend domain
-    "http://127.0.0.1:3000",
-    "*"
-]
-
+# The web app proxies API calls server-side, so browsers only need the web app's own origin.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,       # or ["*"] for all origins (no credentials)
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],         # GET, POST, PUT, DELETE, etc.
-    allow_headers=["*"],         # includes Content-Type, Authorization, etc.
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 url_prefix = "/api/v1"
 
 app.include_router(version.router)
+app.include_router(version.router, prefix=url_prefix)
+app.include_router(auth.router, prefix=url_prefix)
 app.include_router(api_key.router, prefix=url_prefix)
 app.include_router(mcp_server.router, prefix=url_prefix)
+app.include_router(skill.router, prefix=url_prefix)
 app.include_router(agent.router, prefix=url_prefix)
 app.include_router(orchestrator.router, prefix=url_prefix)
 app.include_router(apps.router, prefix=url_prefix)
 app.include_router(chat.router, prefix=url_prefix)
+
 
 @app.get("/")
 def health_check():

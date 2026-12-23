@@ -1,107 +1,104 @@
 from uuid import UUID
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
-from sqlalchemy import delete, update
-from src.models.agent import Agent, AgentMcpServer
+from src.crud.common import OwnershipError, ensure_owned
+from src.models.agent import AGENT_TYPE_DEEP, Agent, AgentMcpServer, AgentSubAgent
+from src.models.api_key import ApiKey
+from src.models.mcp_server import McpServer
+from src.models.skill import AgentSkill, Skill
 
-async def create_agent(db: AsyncSession, agent_data: dict):
-    # Extract MCP servers separately
-    mcp_servers = agent_data.pop('mcp_servers', [])
-    
-    # Create agent
-    db_agent = Agent(**agent_data)
+
+def agent_load_options(depth: int = 1):
+    """Eager-load everything the API and the runtime read from an agent."""
+    options = [
+        selectinload(Agent.api_key),
+        selectinload(Agent.mcp_servers).selectinload(AgentMcpServer.mcp_server),
+        selectinload(Agent.skills).selectinload(AgentSkill.skill),
+    ]
+    sub = selectinload(Agent.sub_agents).selectinload(AgentSubAgent.sub_agent)
+    if depth > 0:
+        options.append(sub.options(*agent_load_options(depth - 1)))
+    else:
+        options.append(sub)
+    return options
+
+
+async def _validate_links(db: AsyncSession, data: dict, owner_id: UUID, agent_id: UUID | None = None):
+    await ensure_owned(db, ApiKey, [data.get("api_key_id")], owner_id, "LLM connection")
+    await ensure_owned(db, McpServer, [m["mcp_server_id"] for m in data.get("mcp_servers", [])], owner_id, "MCP server")
+    await ensure_owned(db, Skill, [s["skill_id"] for s in data.get("skills", [])], owner_id, "skill")
+    sub_ids = [s["sub_agent_id"] for s in data.get("sub_agents", [])]
+    await ensure_owned(db, Agent, sub_ids, owner_id, "sub-agent")
+    if agent_id is not None and agent_id in {UUID(str(s)) for s in sub_ids}:
+        raise OwnershipError("An agent can't be its own sub-agent")
+    if sub_ids:
+        # Sub-agents run inside the deep agent's task tool, so they must be standard agents.
+        result = await db.execute(select(Agent.name).where(Agent.id.in_(sub_ids), Agent.agent_type == AGENT_TYPE_DEEP))
+        nested = result.scalars().all()
+        if nested:
+            raise OwnershipError(f"Deep agents can't be used as sub-agents: {', '.join(nested)}")
+
+
+def _set_links(agent_id: UUID, data: dict) -> list:
+    links = []
+    links += [AgentMcpServer(agent_id=agent_id, mcp_server_id=m["mcp_server_id"]) for m in data.get("mcp_servers", [])]
+    links += [AgentSkill(agent_id=agent_id, skill_id=s["skill_id"]) for s in data.get("skills", [])]
+    if data.get("agent_type") == AGENT_TYPE_DEEP:
+        links += [AgentSubAgent(agent_id=agent_id, sub_agent_id=s["sub_agent_id"]) for s in data.get("sub_agents", [])]
+    return links
+
+
+def _columns(data: dict) -> dict:
+    return {k: v for k, v in data.items() if k not in ("mcp_servers", "skills", "sub_agents")}
+
+
+async def create_agent(db: AsyncSession, data: dict, owner_id: UUID, actor: str):
+    await _validate_links(db, data, owner_id)
+    db_agent = Agent(**_columns(data), owner_id=owner_id, created_by=actor, modified_by=actor)
     db.add(db_agent)
-    await db.flush()  # Get the agent ID
-    
-    # Add MCP server associations
-    for mcp in mcp_servers:
-        assoc = AgentMcpServer(
-            agent_id=db_agent.id,
-            mcp_server_id=mcp['mcp_server_id']
-        )
-        db.add(assoc)
-    
+    await db.flush()
+    db.add_all(_set_links(db_agent.id, data))
     await db.commit()
-    
-    # Re-fetch the agent with relationships loaded to prevent DetachedInstanceError
+    return await get_agent(db, db_agent.id, owner_id)
+
+
+async def get_agent(db: AsyncSession, agent_id: UUID | str, owner_id: UUID):
     result = await db.execute(
-        select(Agent)
-        .options(
-            selectinload(Agent.api_key),
-            selectinload(Agent.mcp_servers).selectinload(AgentMcpServer.mcp_server)
-        )
-        .filter(Agent.id == db_agent.id)
+        select(Agent).options(*agent_load_options()).where(Agent.id == UUID(str(agent_id)), Agent.owner_id == owner_id)
     )
     return result.scalar_one_or_none()
 
-async def get_agent(db: AsyncSession, agent_id: str):
-    result = await db.execute(
-        select(Agent)
-        .options(
-            selectinload(Agent.api_key),
-            selectinload(Agent.mcp_servers).selectinload(AgentMcpServer.mcp_server)
-        )
-        .filter(Agent.id == agent_id)
-    )
-    return result.scalar_one_or_none()
 
-async def get_all_agents(db: AsyncSession):
+async def get_all_agents(db: AsyncSession, owner_id: UUID):
     result = await db.execute(
-        select(Agent)
-        .options(
-            selectinload(Agent.api_key),
-            selectinload(Agent.mcp_servers).selectinload(AgentMcpServer.mcp_server)
-        ).order_by(Agent.modified_at.desc())
+        select(Agent).options(*agent_load_options(0)).where(Agent.owner_id == owner_id).order_by(Agent.modified_at.desc())
     )
     return result.scalars().all()
 
-async def update_agent(db: AsyncSession, agent_id: str, agent_data: dict):
-    agent_uuid = UUID(agent_id)
 
-    # Extract MCP servers separately
-    mcp_servers = agent_data.pop('mcp_servers', [])
-
-    # Update agent
-    await db.execute(
-        update(Agent)
-        .where(Agent.id == agent_uuid)
-        .values(**agent_data)
-    )
-
-    # Clear existing associations
-    await db.execute(
-        delete(AgentMcpServer)
-        .where(AgentMcpServer.agent_id == agent_uuid)
-    )
+async def update_agent(db: AsyncSession, agent_id: UUID | str, data: dict, owner_id: UUID, actor: str):
+    agent_uuid = UUID(str(agent_id))
+    db_agent = await db.scalar(select(Agent).where(Agent.id == agent_uuid, Agent.owner_id == owner_id))
+    if not db_agent:
+        return None
+    await _validate_links(db, data, owner_id, agent_uuid)
+    for field, value in _columns(data).items():
+        setattr(db_agent, field, value)
+    db_agent.modified_by = actor
+    for model in (AgentMcpServer, AgentSkill, AgentSubAgent):
+        await db.execute(delete(model).where(model.agent_id == agent_uuid))
     await db.flush()
-
-    # Update MCP servers
-    if mcp_servers:
-        # Add new associations
-        for mcp in mcp_servers:
-            assoc = AgentMcpServer(
-                agent_id=agent_uuid,
-                mcp_server_id=mcp['mcp_server_id']
-            )
-            db.add(assoc)
-
+    db.add_all(_set_links(agent_uuid, data))
     await db.commit()
+    db.expunge_all()
+    return await get_agent(db, agent_uuid, owner_id)
 
-    # Re-fetch the agent with relationships loaded
-    result = await db.execute(
-        select(Agent)
-        .options(
-            selectinload(Agent.api_key),
-            selectinload(Agent.mcp_servers).selectinload(AgentMcpServer.mcp_server)
-        )
-        .filter(Agent.id == agent_uuid)
-    )
-    return result.scalar_one_or_none()
 
-async def delete_agent(db: AsyncSession, agent_id: str):
-    await db.execute(
-        delete(Agent).where(Agent.id == agent_id)
-    )
+async def delete_agent(db: AsyncSession, agent_id: UUID | str, owner_id: UUID) -> bool:
+    db_agent = await db.scalar(select(Agent).where(Agent.id == UUID(str(agent_id)), Agent.owner_id == owner_id))
+    if not db_agent:
+        return False
+    await db.delete(db_agent)
     await db.commit()
     return True
