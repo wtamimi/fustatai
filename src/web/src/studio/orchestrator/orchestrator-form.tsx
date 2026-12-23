@@ -56,7 +56,7 @@ export function OrchestratorForm({ initialData, onSubmit, isLoading, onDirtyChan
       name: initialData?.name || '',
       description: initialData?.description || '',
       instructions: initialData?.instructions || '',
-      publish_as_app: initialData?.publish_as_app || true,
+      publish_as_app: initialData?.publish_as_app ?? true,
       app_type: initialData?.app_type || 'Productivity',
       api_key_id: initialData?.api_key_id || '',
       agents: initialData?.agents?.map(a => ({ agent_id: a.agent_id })) || [],
@@ -153,11 +153,11 @@ export function OrchestratorForm({ initialData, onSubmit, isLoading, onDirtyChan
               name="api_key_id"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>API Key</FormLabel>
+                  <FormLabel>LLM connection</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select an API key" />
+                        <SelectValue placeholder="Select an LLM connection" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -169,7 +169,7 @@ export function OrchestratorForm({ initialData, onSubmit, isLoading, onDirtyChan
                     </SelectContent>
                   </Select>
                   <FormDescription>
-                    Select the API key this orchestrator will use
+                    The model this orchestrator runs on
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -182,7 +182,7 @@ export function OrchestratorForm({ initialData, onSubmit, isLoading, onDirtyChan
                 name="publish_as_app"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Publish App</FormLabel>
+                    <FormLabel>Publish to the Hub</FormLabel>
                     <FormControl>
                       <Checkbox defaultChecked={false} checked={field.value} onCheckedChange={field.onChange} />
                     </FormControl>

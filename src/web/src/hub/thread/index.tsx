@@ -311,6 +311,7 @@ export function Thread({ title = "Agent Chat", backHref = "/hub" }: { title?: st
                   <Button
                     className="hover:bg-gray-100"
                     variant="ghost"
+                    aria-label={chatHistoryOpen ? "Hide chat history" : "Show chat history"}
                     onClick={() => setChatHistoryOpen((p) => !p)}
                   >
                     {chatHistoryOpen ? (
@@ -337,6 +338,7 @@ export function Thread({ title = "Agent Chat", backHref = "/hub" }: { title?: st
                     <Button
                       className="hover:bg-gray-100"
                       variant="ghost"
+                      aria-label={chatHistoryOpen ? "Hide chat history" : "Show chat history"}
                       onClick={() => setChatHistoryOpen((p) => !p)}
                     >
                       {chatHistoryOpen ? (

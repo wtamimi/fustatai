@@ -66,7 +66,7 @@ export default function NewOrchestratorPage() {
       />
 
       {isDirty && (
-        <div className="fixed bottom-4 right-4 p-4 bg-muted/50 rounded-lg shadow-lg flex items-center gap-4">
+        <div className="fixed bottom-4 right-4 z-20 p-4 bg-background border rounded-lg shadow-lg flex items-center gap-4">
           <p className="text-sm text-muted-foreground">
             You have unsaved changes
           </p>
@@ -81,7 +81,7 @@ export default function NewOrchestratorPage() {
       )}
 
       {isDirty && (
-        <div className="fixed bottom-4 right-4 p-4 bg-muted/50 rounded-lg shadow-lg flex items-center gap-4">
+        <div className="fixed bottom-4 right-4 z-20 p-4 bg-background border rounded-lg shadow-lg flex items-center gap-4">
           <p className="text-sm text-muted-foreground">
             You have unsaved changes
           </p>

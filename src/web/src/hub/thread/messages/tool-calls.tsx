@@ -65,25 +65,42 @@ export function ToolCalls({
   );
 }
 
+/**
+ * Tool results can be a string or a list of content blocks (MCP tools return
+ * [{ type: "text", text }]). Show text blocks as text and anything else as JSON.
+ */
+function toolContentText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((block) =>
+        block && typeof block === "object" && "text" in block && typeof (block as { text: unknown }).text === "string"
+          ? (block as { text: string }).text
+          : JSON.stringify(block, null, 2),
+      )
+      .join("\n");
+  }
+  return JSON.stringify(content, null, 2);
+}
+
 export function ToolResult({ message }: { message: ToolMessage }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
+  const rawText = toolContentText(message.content);
   let parsedContent: any;
   let isJsonContent = false;
 
   try {
-    if (typeof message.content === "string") {
-      parsedContent = JSON.parse(message.content);
-      isJsonContent = isComplexValue(parsedContent);
-    }
+    parsedContent = JSON.parse(rawText);
+    isJsonContent = isComplexValue(parsedContent);
   } catch {
     // Content is not JSON, use as is
-    parsedContent = message.content;
+    parsedContent = rawText;
   }
 
   const contentStr = isJsonContent
     ? JSON.stringify(parsedContent, null, 2)
-    : String(message.content);
+    : rawText;
   const contentLines = contentStr.split("\n");
   const shouldTruncate = contentLines.length > 4 || contentStr.length > 500;
   const displayedContent =

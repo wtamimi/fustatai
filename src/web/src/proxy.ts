@@ -9,7 +9,13 @@ export function proxy(request: NextRequest) {
   const signedIn = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
 
   if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
-    return signedIn ? NextResponse.redirect(new URL("/hub", request.url)) : NextResponse.next();
+    // Link prefetches from the sign-in page can still be in flight after
+    // signing in. Redirecting them sends the router a page it can't use (404),
+    // so only full page loads are redirected. Next hides its own router
+    // headers from the proxy, so the browser's fetch metadata decides.
+    const dest = request.headers.get("sec-fetch-dest");
+    const pageLoad = dest === null || dest === "document";
+    return signedIn && pageLoad ? NextResponse.redirect(new URL("/hub", request.url)) : NextResponse.next();
   }
   if (!signedIn) {
     const login = new URL("/login", request.url);

@@ -32,10 +32,17 @@ import {
   RefreshCw,
   AlertCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from 'react';
 
-export function ApiKeysTable({ onSuccess }: { onSuccess?: () => void }) {
+export function ApiKeysTable({ onSuccess, refreshKey = 0 }: { onSuccess?: () => void; refreshKey?: number }) {
   const { ApiKeys, loading, error, deleteApiKey, fetchApiKeys } = useApiKeys();
+
+  // The page's "new connection" dialog lives outside this table; it bumps
+  // refreshKey after a save so the list shows the new connection.
+  useEffect(() => {
+    if (refreshKey > 0) fetchApiKeys();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshKey]);
   const [editingApiKey, setEditingApiKey] = useState<ApiKey | null>(null);
   const [deletingApiKey, setDeletingApiKey] = useState<ApiKey | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -78,7 +85,7 @@ export function ApiKeysTable({ onSuccess }: { onSuccess?: () => void }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            Api Keys
+            LLM connections
             <Loader2 className="h-4 w-4 animate-spin" />
           </CardTitle>
         </CardHeader>
@@ -86,7 +93,7 @@ export function ApiKeysTable({ onSuccess }: { onSuccess?: () => void }) {
           <div className="flex items-center justify-center py-12">
             <div className="text-center">
               <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-muted-foreground" />
-              <p className="text-muted-foreground">Loading Api Keys...</p>
+              <p className="text-muted-foreground">Loading LLM connections...</p>
             </div>
           </div>
         </CardContent>
@@ -99,7 +106,7 @@ export function ApiKeysTable({ onSuccess }: { onSuccess?: () => void }) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
-            Api Keys
+            LLM connections
             <Button variant="outline" size="sm" onClick={handleRefresh}>
               <RefreshCw className="h-4 w-4 mr-2" />
               Retry
@@ -111,7 +118,7 @@ export function ApiKeysTable({ onSuccess }: { onSuccess?: () => void }) {
             <div className="text-center">
               <AlertCircle className="h-8 w-8 mx-auto mb-4 text-destructive" />
               <p className="text-destructive font-medium mb-2">
-                Failed to load api keys
+                Failed to load LLM connections
               </p>
               <p className="text-sm text-muted-foreground">{error}</p>
             </div>
@@ -126,10 +133,10 @@ export function ApiKeysTable({ onSuccess }: { onSuccess?: () => void }) {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Api Keys</CardTitle>
+            <CardTitle>LLM connections</CardTitle>
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">
-                {ApiKeys.length} api key{ApiKeys.length !== 1 ? "s" : ""}
+                {ApiKeys.length} connection{ApiKeys.length !== 1 ? "s" : ""}
               </span>
               <Button variant="outline" size="sm" onClick={handleRefresh}>
                 <RefreshCw className="h-4 w-4" />
@@ -143,10 +150,9 @@ export function ApiKeysTable({ onSuccess }: { onSuccess?: () => void }) {
               <div className="mx-auto w-12 h-12 bg-muted rounded-full flex items-center justify-center mb-4">
                 <AlertCircle className="h-6 w-6 text-muted-foreground" />
               </div>
-              <h3 className="font-medium mb-2">No Api Keys found</h3>
+              <h3 className="font-medium mb-2">No LLM connections yet</h3>
               <p className="text-sm text-muted-foreground mb-4">
-                Create your first Api Key to get started with AI
-                integrations.
+                Add a connection so your agents have a model to run on.
               </p>
             </div>
           ) : (

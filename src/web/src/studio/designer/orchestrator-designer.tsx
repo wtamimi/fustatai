@@ -250,6 +250,7 @@ function Designer({ orchestrator, catalog, onSaved }: DesignerProps) {
           deleteKeyCode={["Backspace", "Delete"]}
           defaultEdgeOptions={{ animated: true }}
           fitView
+          fitViewOptions={{ maxZoom: 1, padding: 0.3 }}
         >
           <Background />
           <Controls />

@@ -18,8 +18,8 @@ export const useApiKeys = () => {
       setApiKeys(data);
       setError(null);
     } catch {
-      setError('Failed to fetch ApiKeys');
-      toast.error('Failed to fetch ApiKeys');
+      setError('Could not load LLM connections');
+      toast.error('Could not load LLM connections');
     } finally {
       setLoading(false);
     }
@@ -28,11 +28,11 @@ export const useApiKeys = () => {
   const createApiKey = async (data: CreateApiKeyRequest) => {
     try {
       const newApiKey = await apiKeysApi.createApiKey(data);
-      toast.success('ApiKey created successfully');
+      toast.success('LLM connection added');
       fetchApiKeys(); // Refetch ApiKeys after creation
       return newApiKey;
     } catch (err) {
-      toast.error('Failed to create ApiKey');
+      toast.error('Could not add the LLM connection');
       throw err;
     }
   };
@@ -40,11 +40,11 @@ export const useApiKeys = () => {
   const updateApiKey = async (id: string, data: CreateApiKeyRequest) => {
     try {
       const updatedApiKey = await apiKeysApi.updateApiKey(id, data);
-      toast.success('ApiKey updated successfully');
+      toast.success('LLM connection saved');
       fetchApiKeys(); // Refetch ApiKeys after update
       return updatedApiKey;
     } catch (err) {
-      toast.error('Failed to update ApiKey');
+      toast.error('Could not save the LLM connection');
       throw err;
     }
   };
@@ -52,10 +52,10 @@ export const useApiKeys = () => {
   const deleteApiKey = async (id: string) => {
     try {
       await apiKeysApi.deleteApiKey(id);
-      toast.success('ApiKey deleted successfully');
+      toast.success('LLM connection deleted');
       fetchApiKeys(); // Refetch ApiKeys after deletion
     } catch (err) {
-      toast.error('Failed to delete ApiKey');
+      toast.error('Could not delete the LLM connection');
       throw err;
     }
   };

@@ -3,34 +3,33 @@
 import { ApiKeysTable } from '@/studio/api-keys-2/data-table';
 import { ApiKeyFormDialog } from '@/studio/api-keys-2/form-dialog';
 import { Button } from '@/shared/ui/button';
-import { useApiKeys } from '@/studio/hooks/use-api-keys-2';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 
 export default function LlmPage() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const { fetchApiKeys } = useApiKeys();
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const handleSuccess = () => {
-    fetchApiKeys();
+    setRefreshKey((k) => k + 1);
   };
 
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold">LLM Providers</h1>
+          <h1 className="text-3xl font-bold">LLM connections</h1>
           <p className="text-muted-foreground mt-1">
-            Manage your LLM providers, api keys, and model configurations.
+            Connect the models your agents run on. Each connection is one provider and model.
           </p>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)} className="flex items-center gap-2">
           <Plus className="h-4 w-4" />
-          New API Key
+          New LLM connection
         </Button>
       </div>
 
-      <ApiKeysTable onSuccess={handleSuccess} />
+      <ApiKeysTable onSuccess={handleSuccess} refreshKey={refreshKey} />
 
       <ApiKeyFormDialog
         open={isCreateDialogOpen}
