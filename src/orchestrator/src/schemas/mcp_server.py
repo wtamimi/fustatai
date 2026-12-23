@@ -3,7 +3,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 from src.schemas.common import OrmModel
 
-Transport = Literal["stdio", "streamable_http", "http", "sse", "websocket"]
+Transport = Literal["stdio", "streamable_http", "streamable-http", "http", "sse", "websocket"]
 Mode = Literal["autonomous", "supervised"]
 
 

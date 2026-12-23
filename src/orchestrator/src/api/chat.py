@@ -249,7 +249,13 @@ async def stream_run(thread_id: str, request: RunCreateStateful, http_request: R
     run_id = str(uuid.uuid4())
     modes = _stream_modes(request.stream_mode)
     wants_messages = bool(modes & {"messages", "messages-tuple"})
-    config = {"configurable": {"thread_id": thread_id}, "run_id": run_id, "metadata": {"owner": user.username}}
+    configurable = {"thread_id": thread_id}
+    checkpoint_id = request.checkpoint_id or (request.checkpoint or {}).get("checkpoint_id")
+    if checkpoint_id:
+        # Run from an earlier checkpoint, e.g. when the user edits or regenerates a message.
+        configurable["checkpoint_id"] = checkpoint_id
+        configurable["checkpoint_ns"] = (request.checkpoint or {}).get("checkpoint_ns", "")
+    config = {"configurable": configurable, "run_id": run_id, "metadata": {"owner": user.username}}
     graph_input = Command(**request.command) if request.command else (request.input or {})
     graph_modes = ["values", "updates", "custom"] + (["messages"] if wants_messages else [])
     owner_id = user.id
@@ -294,3 +300,10 @@ async def stream_run(thread_id: str, request: RunCreateStateful, http_request: R
         headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no",
                  "Content-Location": f"/threads/{thread_id}/runs/{run_id}"},
     )
+
+
+@router.post("/threads/{thread_id}/runs/{run_id}/cancel")
+async def cancel_run(thread_id: str, run_id: str, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
+    """Runs stop when the client closes the stream, so there is nothing left to cancel here."""
+    await _owned_thread(db, thread_id, user)
+    return {"status": "cancelled", "run_id": run_id}
