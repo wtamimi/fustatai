@@ -1,45 +1,27 @@
-### FustatAI - Agent Studio (Next.js)
+# FustatAI web app
 
-A builder’s environment for configuring, deploying, and experimenting with agents. Agent Studio provides a sandbox for:
+Agent Hub and Agent Studio in one Next.js 16 app.
 
-- Authoring agents and agentic workflows
-- Configuring MCP Server & LLM APIs
-- Rapid experimentation and agents deployment iterations
-
-## Prerequisites
-
-Nodejs v22+
-
-## Getting Started
-
-1. open /src/studio folder in VS Code as a stand-alone project
-
-```bash
-# install dependncies
-npm i
+```
+src/
+  app/
+    (auth)/login, (auth)/signup     public pages
+    (app)/hub/...                   Agent Hub: app gallery and chat
+    (app)/studio/...                Agent Studio: builders, test chat, skills, designer
+    api/session/[action]            sign in, sign up, demo, sign out (sets an httpOnly cookie)
+    api/proxy/[...path]             forwards API calls to the orchestration service with the token
+  proxy.ts                          sends signed-out visitors to /login
+  hub/                              chat, threads, agent inbox (from the original Agent Hub)
+  studio/                           Studio components, hooks and API helpers
+  shared/                           UI kit, API client, session and the top navigation
 ```
 
-2. Environment Variables
-
-Copy the example environment file and adjust the settings (if needed):
+## Run
 
 ```bash
-# For Windows Command Prompt:
-copy .env.example .env
-
-# For Git Bash/Linux/Mac:
-cp .env.example .env
+cp .env.example .env.local   # ORCHESTRATOR_API_URL=http://127.0.0.1:8000/api/v1
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
-3. Run the development server:
-
-```bash
-npm run dev
-
-# or
-pnpm dev
-```
-
-4. Launch Agent Studio
-
-The app will be available at http://localhost:8080
+`npm run build`, `npm run typecheck` and `npm run lint` check the app. See [the setup guide](../../docs/install/SETUP.md) for the whole stack.

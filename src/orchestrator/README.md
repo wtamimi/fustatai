@@ -2,11 +2,14 @@
 
 FustatAI Orchestration Service is a lightweight runtime engine powering agents configuration and runtime. Orchestration Service enables:
 
-- API-first interaction with Hub & Studio
-- Multi-agent patterns and agents runtime
-- MCP Servers support
-- Context routing
-- Memory & state management
+- API-first interaction with the web app (Hub and Studio)
+- Users and sign-in; every agent, skill, MCP server, LLM connection and conversation belongs to one user
+- Standard agents, deep agents (deepagents) and orchestrators with sub-agents
+- Skills in the Agent Skills format, read-only to agents
+- MCP Servers support with optional human approval
+- Conversations in PostgreSQL (LangGraph checkpointer) and a LangGraph-compatible chat API
+
+See [the setup guide](../../docs/install/SETUP.md) for setup, migrations, the demo account and tests.
 
 ## Prerequisites
 
@@ -43,7 +46,7 @@ source .venv/bin/activate
 
 ```sql
 -- Create PostgreSQL database
-CREATE DATABASE llm;
+CREATE DATABASE fustat;
 ```
 
 4. Environment Configuration

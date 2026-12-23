@@ -1,239 +1,134 @@
+# FustatAI – Local Development Setup (v2)
 
-# FustatAI – Local Development Setup
+FustatAI v2 has two parts:
 
-This guide walks you through setting up **FustatAI** locally, including:
+- **Orchestration Service** (`src/orchestrator`): FastAPI backend and agent runtime, port 8000
+- **Web app** (`src/web`): Agent Hub and Agent Studio in one Next.js app, port 3000
 
-- **Orchestration Service** (FastAPI backend & agent runtime)
-- **Agent Studio** (Next.js agent builder)
-- **Agent Hub** (Next.js agent interaction workspace)
+The browser only talks to the web app. The web app forwards API calls to the orchestration service with the signed-in user's token.
 
 ---
 
 ## 1. Prerequisites
 
-Follow our [guide here](PREREQUISITES.md) for setting up a new Windows WSL distro with prerequisites, or skip if you already have pre-requisites in-place: 
+See the [environment guide](PREREQUISITES.md), or make sure you have:
 
-- Python 3.13+
-- `uv` installed
-- Nodejs v22+
+- Python 3.13+ and [`uv`](https://docs.astral.sh/uv/getting-started/installation/)
+- Node.js 22+
 - PostgreSQL 16+
-- VS Code [download VS Code](https://code.visualstudio.com/) or use your favorite code editor
-
----
+- Optional: `npx` (Node) for the sample File System MCP server
 
 ## 2. Clone the repo
 
 ```bash
 git clone https://github.com/wtamimi/fustatai.git
+cd fustatai
 ```
 
-### 2.1 Repo Structure
-
-```bash
+```
 src/
-├── orchestrator/   # Backend – API & agents runtime
-├── studio/         # Agent Studio – AI builders
-└── hub/            # Agent Hub – users workspace
+├── orchestrator/   # Orchestration Service – API & agents runtime
+└── web/            # Web app – Agent Hub (src/hub) and Agent Studio (src/studio)
 ```
 
-Each folder is opened as a standalone project in VS Code.
+## 3. Orchestration Service
 
-### 2.2 Recommended run order
-
-1. Orchestration Service — uvicorn
-2. Agent Studio — npm
-3. Agent Hub — npm
-
----
-
-## 3. FustatAI - Orchestration Service
-
-### 3.1 Create Database
-
-In your linux terminal, run the following commands:
+### 3.1 Create the database
 
 ```bash
-sudo -u postgres psql
+sudo -u postgres psql -c "CREATE DATABASE fustat;"
 ```
 
-```sql
--- Create PostgreSQL database
-CREATE DATABASE llm;
-\q
-```
-
-### 3.2 Open Project
-
-Open /src/orchestrator folder in VS Code as a stand-alone project
+### 3.2 Configure
 
 ```bash
-# navigate to project folder
-cd /src/orchestrator
-# open in VS Code
-code .
-```
-
-### 3.3 Install Dependencies
-
-In VS Code terminal, run the following command:
-
-```bash
-# run uv sync to install dependencies
-uv sync
-```
-
-### 3.4 Enable Virtual Environment
-
-```bash
-# For Windows Command Prompt:
-.venv\Scripts\activate
-
-# For Git Bash/Linux/Mac:
-source .venv/bin/activate
-```
-
-### 3.5 Configure Environment Variables
-
-Copy the example environment file and adjust the settings:
-
-```bash
-# For Windows Command Prompt:
-copy .env.example .env
-
-# For Git Bash/Linux/Mac:
+cd src/orchestrator
 cp .env.example .env
 ```
 
-Then edit the .env file and set your environment variables.
+Edit `.env`:
 
-Optional: Create a Langsmith account to enable traces, generate API Key and set it in .env file. [Register or Login to LangSmith](https://smith.langchain.com/). This step is optional and can be skipped.
+- `DB_*`: your PostgreSQL connection.
+- `AUTH_SECRET`: a long random string, for example the output of `openssl rand -hex 32`. Tokens are signed with it.
+- `ALLOW_SIGNUP` and `DEMO_ENABLED`: turn self sign-up and the shared demo account on or off.
+- `OPENAI_API_KEY` (optional): used for the demo account's sample OpenAI connection.
 
-### 3.6 Initialize Database
+### 3.3 Install, migrate and seed
 
 ```bash
-alembic upgrade head
+uv sync
+uv run alembic upgrade head     # creates the tables and the shared demo user
+uv run scripts/seed.py          # optional: sample agents, skills and an MCP server for the demo user
 ```
 
-### 3.7 Run Database Seed Script (Optional)
+Run `scripts/seed.py` again at any time to reset the demo account. It never touches other users.
+
+Upgrading from v1: `alembic upgrade head` keeps your data and assigns everything that existed to the demo user.
+
+### 3.4 Run
 
 ```bash
-# DB seed with sample API Key and MCP Server
-uv run ./scripts/seed.py
-```
-
-### 3.8 Run Application
-
-```bash
-# start the server
 uv run run.py
 ```
 
-### 3.9 Validate
+API docs: http://127.0.0.1:8000/docs
 
-Open your browser and navigate to: http://127.0.0.1:8000/docs
+### 3.5 Tests
 
-### 3.10 Troubleshooting
-
-Database connection failures: Verify .env file and PostgreSQL service status
-
-Migration errors: Run alembic upgrade head --sql to see generated SQL
-
-Missing dependencies: Re-run uvsync
-
----
-
-## 4. FustatAI - Agent Studio
-
-### 4.1 Open Project
-
-Open /src/studio folder in VS Code as a stand-alone project
+The tests need a PostgreSQL server where they may create and drop a database (default `fustat_test`):
 
 ```bash
-# naviagte to project folder
-cd /src/studio
-# open in VS Code
-code .
+uv run pytest
 ```
 
-### 4.2 Install Dependencies
+Set `TEST_DB_USER`, `TEST_DB_PASSWORD`, `TEST_DB_HOST`, `TEST_DB_PORT` or `TEST_DB_NAME` if your server differs from `.env`.
 
-In VS Code terminal, run the following command:
-
-```bash
-# install dependencies
-npm i
-```
-
-### 4.3 Environment Variables
-
-Copy the example environment file and adjust the settings (if needed):
+## 4. Web app
 
 ```bash
-# For Windows Command Prompt:
-copy .env.example .env
-
-# For Git Bash/Linux/Mac:
-cp .env.example .env
-```
-
-### 4.4 Start the Development Server
-
-```bash
+cd src/web
+cp .env.example .env.local      # ORCHESTRATOR_API_URL=http://127.0.0.1:8000/api/v1
+npm install
 npm run dev
-
-# or
-pnpm dev
 ```
 
-### 4.5 Launch Agent Studio
+Open http://localhost:3000. Sign in, create an account, or choose **Continue as demo user**.
 
-The app will be available at http://localhost:8080
+Production build: `npm run build` then `npm start`. Behind plain HTTP (no TLS), set `COOKIE_SECURE=false`.
 
----
+## 5. Both at once
 
-## 5. FustatAI - Agent Hub
-
-### 5.1 Open Project
-
-Open /src/hub folder in VS Code as a stand-alone project
+From the repo root:
 
 ```bash
-# naviagte to project folder
-cd /src/hub
-# open in VS Code
-code .
+./scripts/dev.sh
 ```
 
-### 5.2 Install Dependencies
+It starts the orchestration service and the web app together and stops both on Ctrl+C.
 
-In VS Code terminal, run the following command:
+## 6. First steps
 
-```bash
-# install dependencies
-npm i
+1. **Studio → LLM Connections**: add a model (for example OpenAI with your key, or Ollama with base URL `http://localhost:11434`).
+2. **Studio → Agents → New agent**: use AI generate or fill in the form; choose Standard or Deep agent; attach MCP servers and skills.
+3. Open the agent's **Test** tab to chat with it, or publish it and open it from the **Hub**.
+4. **Studio → Orchestrators**: combine agents, then open the **designer** to arrange them on a canvas.
+
+## 7. Calling agents from code
+
+Every agent and orchestrator is reachable through the LangGraph-compatible chat API at `/api/v1/chat`, with its id as the assistant id. Get a token from `POST /api/v1/auth/login` and send it as `Authorization: Bearer <token>`:
+
+```python
+from langgraph_sdk import get_client
+
+client = get_client(url="http://127.0.0.1:8000/api/v1/chat", headers={"Authorization": f"Bearer {token}"})
+thread = await client.threads.create()
+async for chunk in client.runs.stream(thread["thread_id"], "<agent id>", input={"messages": [{"role": "user", "content": "Hi"}]}):
+    print(chunk.event, chunk.data)
 ```
 
-### 5.3 Environment Variables
+## 8. Troubleshooting
 
-Copy the example environment file and adjust the settings (if needed):
-
-```bash
-# For Windows Command Prompt:
-copy .env.example .env
-
-# For Git Bash/Linux/Mac:
-cp .env.example .env
-```
-
-### 5.4 Start the Development Server
-
-```bash
-npm run dev
-
-# or
-pnpm dev
-```
-
-### 5.5 Launch Agent Hub
-
-The app will be available at http://localhost:3000
+- **Database connection failures**: check `.env` and that PostgreSQL is running.
+- **401 in the web app**: your session expired; sign in again. Check that `AUTH_SECRET` didn't change.
+- **The web app can't reach the service**: check `ORCHESTRATOR_API_URL` in `src/web/.env.local`.
+- **MCP server tools don't load**: open the server in Studio → MCP Servers and use its tools view to see the error.
