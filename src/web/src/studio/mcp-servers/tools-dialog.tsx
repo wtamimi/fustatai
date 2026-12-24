@@ -38,7 +38,7 @@ export const ToolsDialog = ({
           <LoadingSpinner />
         ) : tools.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-gray-500">No tools available for this server</p>
+            <p className="text-muted-foreground">No tools available for this server</p>
           </div>
         ) : (
           <Table>

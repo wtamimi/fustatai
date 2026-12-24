@@ -7,8 +7,9 @@ import {
   addEdge, Background, Connection, Controls, Edge, Handle, MiniMap, NodeProps, Panel, Position, ReactFlow,
   ReactFlowProvider, useEdgesState, useNodesState, useReactFlow,
 } from "@xyflow/react";
-import { BookOpenCheck, Bot, Brain, ExternalLink, Loader2, Network, Save, Server, X } from "lucide-react";
+import { BookOpenCheck, Bot, ExternalLink, Loader2, Network, Save, Server, X } from "lucide-react";
 import { toast } from "sonner";
+import { AgentTile, TeamTile } from "@/shared/brand/tiles";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -23,23 +24,31 @@ import {
 } from "./graph";
 
 const KIND_STYLE: Record<Kind, { icon: typeof Bot; className: string }> = {
-  root: { icon: Network, className: "border-primary bg-primary/5" },
-  agent: { icon: Bot, className: "border-blue-400 bg-blue-50 dark:bg-blue-950/40" },
-  skill: { icon: BookOpenCheck, className: "border-emerald-400 bg-emerald-50 dark:bg-emerald-950/40" },
-  mcp: { icon: Server, className: "border-amber-400 bg-amber-50 dark:bg-amber-950/40" },
+  root: { icon: Network, className: "border-primary bg-card" },
+  agent: { icon: Bot, className: "border-input bg-card" },
+  skill: { icon: BookOpenCheck, className: "border-skill/40 bg-skill-soft" },
+  mcp: { icon: Server, className: "border-primary/40 bg-accent" },
 };
 
 function EntityNode({ data, selected }: NodeProps<DesignerNode>) {
   const style = KIND_STYLE[data.kind];
-  const Icon = data.kind === "agent" && data.badge === "Deep agent" ? Brain : style.icon;
+  const Icon = style.icon;
   return (
     <div className={cn("w-56 rounded-lg border-2 px-3 py-2 shadow-sm", style.className, selected && "ring-2 ring-ring")}>
       {data.kind !== "root" && <Handle type="target" position={Position.Top} className="!h-3 !w-3" />}
-      <div className="flex items-center gap-2">
-        <Icon className="h-4 w-4 shrink-0" />
-        <span className="truncate text-sm font-semibold">{data.label}</span>
+      <div className="flex items-center gap-2.5">
+        {data.kind === "root" ? (
+          <TeamTile id={data.entityId} memberIds={data.memberIds ?? []} className="size-9" />
+        ) : data.kind === "agent" ? (
+          <AgentTile id={data.entityId} className="size-9" />
+        ) : (
+          <Icon className="h-4 w-4 shrink-0" />
+        )}
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium">{data.label}</p>
+          {data.badge && <p className="truncate text-xs text-muted-foreground">{data.badge}</p>}
+        </div>
       </div>
-      {data.badge && <div className="mt-1 text-[10px] uppercase tracking-wide text-muted-foreground">{data.badge}</div>}
       {data.subtitle && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{data.subtitle}</p>}
       {(data.kind === "root" || data.kind === "agent") && <Handle type="source" position={Position.Bottom} className="!h-3 !w-3" />}
     </div>
@@ -217,7 +226,7 @@ function Designer({ orchestrator, catalog, onSaved }: DesignerProps) {
                         )}
                         title={onCanvas ? "Already on the canvas" : "Drag onto the canvas"}
                       >
-                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        {group.kind === "agent" ? <AgentTile id={item.id} className="size-6" /> : <Icon className="h-3.5 w-3.5 shrink-0" />}
                         <span className="truncate">{item.name}</span>
                         {item.hint && <Badge variant="outline" className="ml-auto text-[10px]">{item.hint}</Badge>}
                       </div>
@@ -250,7 +259,7 @@ function Designer({ orchestrator, catalog, onSaved }: DesignerProps) {
           deleteKeyCode={["Backspace", "Delete"]}
           defaultEdgeOptions={{ animated: true }}
           fitView
-          fitViewOptions={{ maxZoom: 1, padding: 0.3 }}
+          fitViewOptions={{ maxZoom: 1, padding: "8%" }}
         >
           <Background />
           <Controls />

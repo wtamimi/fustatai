@@ -308,7 +308,7 @@ export function ApiKeyFormDialog({
                         disabled={isSubmitting}
                       />
                       {field.value && validateUrl(field.value) && (
-                        <CheckCircle className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-green-500" />
+                        <CheckCircle className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-success" />
                       )}
                     </div>
                   </FormControl>

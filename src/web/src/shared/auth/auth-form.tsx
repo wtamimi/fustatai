@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Compass, Loader2 } from "lucide-react";
 import { startSession } from "@/shared/auth/session";
+import { LogoMark } from "@/shared/brand/logo";
+import { TileWall } from "@/shared/brand/tiles";
+import { ThemeToggle } from "@/shared/theme/theme-toggle";
 import { Button } from "@/shared/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 
@@ -45,16 +47,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
-          <img src="/logo.svg" alt="" className="mx-auto mb-2 h-10 w-10" />
-          <CardTitle className="text-xl">{mode === "login" ? "Sign in to FustatAI" : "Create your account"}</CardTitle>
-          <CardDescription>
+    <div className="grid min-h-svh lg:grid-cols-[57fr_43fr]">
+      <TileWall className="hidden h-svh w-full lg:sticky lg:top-0 lg:block dark:brightness-[.82]" />
+      <div className="flex flex-col p-5">
+        <ThemeToggle className="ml-auto" />
+        <div className="m-auto w-full max-w-sm py-6">
+          <LogoMark className="mb-5 size-13" />
+          <h1 className="text-3xl font-medium tracking-tight">{mode === "login" ? "Sign in to FustatAI" : "Create your account"}</h1>
+          <p className="mb-7 mt-1.5 text-muted-foreground">
             {mode === "login" ? "Build, test and run your agents." : "Everything you create stays private to your account."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </p>
           <form onSubmit={submit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="username">Username</Label>
@@ -80,27 +82,29 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               {mode === "signup" && <p className="text-xs text-muted-foreground">At least 8 characters.</p>}
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={busy !== null}>
+            <Button type="submit" size="lg" className="w-full" disabled={busy !== null}>
               {busy === "form" && <Loader2 className="h-4 w-4 animate-spin" />}
               {mode === "login" ? "Sign in" : "Create account"}
             </Button>
           </form>
 
-          <div className="mt-6 space-y-3 text-center text-sm">
-            <button type="button" onClick={demo} disabled={busy !== null} className="font-medium text-primary underline-offset-4 hover:underline">
+          <div className="my-5 flex items-center gap-3 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">or</div>
+          <div className="text-center text-sm">
+            <Button type="button" variant="outline" size="lg" onClick={demo} disabled={busy !== null} className="w-full">
+              {busy === "demo" ? <Loader2 className="size-4 animate-spin" /> : <Compass className="size-4" />}
               {busy === "demo" ? "Opening the demo…" : "Continue as demo user"}
-            </button>
-            <p className="text-xs text-muted-foreground">The demo account is shared, so anyone can see and edit it.</p>
-            <p className="text-muted-foreground">
+            </Button>
+            <p className="mt-2 text-xs text-muted-foreground">The demo account is shared, so anyone can see and edit it.</p>
+            <p className="mt-6 text-muted-foreground">
               {mode === "login" ? (
-                <>No account yet? <Link href="/signup" className="text-primary underline-offset-4 hover:underline">Create one</Link></>
+                <>No account yet? <Link href="/signup" className="font-medium text-primary underline-offset-4 hover:underline">Create one</Link></>
               ) : (
-                <>Already have an account? <Link href="/login" className="text-primary underline-offset-4 hover:underline">Sign in</Link></>
+                <>Already have an account? <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">Sign in</Link></>
               )}
             </p>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

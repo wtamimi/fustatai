@@ -133,7 +133,7 @@ export default function McpServersPage() {
       </div> */}
 
       {error && (
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">
+        <div className="border border-destructive/50 bg-destructive/10 text-destructive px-4 py-3 rounded mb-6">
           {error}
         </div>
       )}
@@ -142,7 +142,7 @@ export default function McpServersPage() {
         <LoadingSpinner />
       ) : servers.length === 0 ? (
         <div className="text-center py-12">
-          <p className="text-gray-500">No MCP servers configured</p>
+          <p className="text-muted-foreground">No MCP servers configured</p>
           <Button className="mt-4" onClick={handleCreate}>
             Create Your First Server
           </Button>

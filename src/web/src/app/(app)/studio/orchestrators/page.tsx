@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Plus, Edit, Trash2, Users, Bot, RefreshCw } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { TeamTile } from '@/shared/brand/tiles';
 import { Badge } from '@/shared/ui/badge';
 import { 
   AlertDialog, 
@@ -123,7 +124,10 @@ export default function OrchestratorPage() {
                 {orchestrators.map((orchestrator) => (
                   <TableRow key={orchestrator.id}>
                     <TableCell>
-                      <div className="font-medium">{orchestrator.name}</div>
+                      <div className="flex items-center gap-3 font-medium">
+                        <TeamTile id={orchestrator.id} memberIds={orchestrator.agents.map((a) => a.agent_id)} className="size-8" />
+                        {orchestrator.name}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className="max-w-xs truncate text-muted-foreground">

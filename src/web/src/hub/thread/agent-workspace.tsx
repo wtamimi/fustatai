@@ -44,9 +44,9 @@ export function AgentWorkspace() {
                 {todos.map((todo, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm">
                     {todo.status === "completed" ? (
-                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-green-600" />
+                      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
                     ) : todo.status === "in_progress" ? (
-                      <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-blue-600" />
+                      <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-primary" />
                     ) : (
                       <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                     )}

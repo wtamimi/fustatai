@@ -44,7 +44,7 @@ export default function DesignerPage() {
   if (!orchestrator || !catalog) return <LoadingSpinner />;
 
   return (
-    <div className="flex h-[calc(100vh-7.5rem)] flex-col gap-3">
+    <div className="flex h-[calc(100svh-5.5rem)] flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <Button asChild variant="outline" size="sm">
           <Link href={`/studio/orchestrators/${id}`}>

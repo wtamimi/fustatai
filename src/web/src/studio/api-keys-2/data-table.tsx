@@ -207,7 +207,7 @@ export function ApiKeysTable({ onSuccess, refreshKey = 0 }: { onSuccess?: () => 
                       <TableCell>
                         <Badge
                           variant="outline"
-                          className="text-green-600 border-green-200"
+                          className="text-success border-success/40"
                         >
                           Active
                         </Badge>

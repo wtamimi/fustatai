@@ -13,7 +13,7 @@ src/
   proxy.ts                          sends signed-out visitors to /login
   hub/                              chat, threads, agent inbox (from the original Agent Hub)
   studio/                           Studio components, hooks and API helpers
-  shared/                           UI kit, API client, session and the top navigation
+  shared/                           UI kit, API client, session, brand tiles, theme toggle and the app menu
 ```
 
 ## Run

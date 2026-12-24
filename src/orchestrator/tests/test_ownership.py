@@ -74,3 +74,16 @@ async def test_orchestrator_saves_designer_layout_and_skills(client, user, api_k
     assert updated["layout"]["nodes"]["root"] == {"x": 99, "y": 1}
     assert updated["skills"] == []
     assert [a["agent_id"] for a in updated["agents"]] == [worker["id"]]
+
+
+async def test_apps_list_an_orchestrators_agents(client, user, api_key):
+    headers, _ = user
+    agents = [await make_agent(client, headers, api_key["id"], name=name) for name in ("One", "Two")]
+    created = (await client.post("/orchestrators/", headers=headers, json={
+        "name": "Lead", "instructions": "Coordinate.", "publish_as_app": True, "api_key_id": api_key["id"],
+        "agents": [{"agent_id": a["id"]} for a in agents], "skills": [],
+    })).json()
+
+    apps = {a["id"]: a for a in (await client.get("/apps/", headers=headers)).json()}
+    assert set(apps[created["id"]]["agent_ids"]) == {a["id"] for a in agents}
+    assert all(apps[a["id"]]["agent_ids"] == [] for a in agents)

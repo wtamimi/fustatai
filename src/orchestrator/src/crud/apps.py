@@ -2,7 +2,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.models.agent import Agent
-from src.models.orchestrator import Orchestrator
+from src.models.orchestrator import Orchestrator, OrchestratorSubAgent
 
 
 async def get_orchestrator_apps(db: AsyncSession, owner_id: UUID):
@@ -12,6 +12,17 @@ async def get_orchestrator_apps(db: AsyncSession, owner_id: UUID):
         .order_by(Orchestrator.name)
     )
     return result.all()
+
+
+async def get_orchestrator_agent_ids(db: AsyncSession, orchestrator_ids: list[UUID]) -> dict[UUID, list[UUID]]:
+    result = await db.execute(
+        select(OrchestratorSubAgent.orchestrator_id, OrchestratorSubAgent.agent_id)
+        .where(OrchestratorSubAgent.orchestrator_id.in_(orchestrator_ids))
+    )
+    members: dict[UUID, list[UUID]] = {}
+    for orchestrator_id, agent_id in result:
+        members.setdefault(orchestrator_id, []).append(agent_id)
+    return members
 
 
 async def get_agent_apps(db: AsyncSession, owner_id: UUID):

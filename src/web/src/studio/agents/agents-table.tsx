@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/ui/table';
+import { AgentTile } from '@/shared/brand/tiles';
 import { Badge } from '@/shared/ui/badge';
 import { Agent } from '@/studio/lib/types/agents';
 import { AgentActions } from './agent-actions';
@@ -42,7 +43,12 @@ export function AgentsTable({ agents, onDelete }: AgentsTableProps) {
           ) : (
             agents.map((agent) => (
               <TableRow key={agent.id}>
-                <TableCell className="font-medium">{agent.name}</TableCell>
+                <TableCell className="font-medium">
+                  <span className="flex items-center gap-3">
+                    <AgentTile id={agent.id} className="size-8" />
+                    {agent.name}
+                  </span>
+                </TableCell>
                 <TableCell className="max-w-xs truncate">{agent.description}</TableCell>
                 {/*<TableCell className="max-w-xs truncate">{agent.role}</TableCell>*/}
                 <TableCell>

@@ -12,6 +12,8 @@ export interface DesignerNodeData extends Record<string, unknown> {
   label: string;
   subtitle?: string;
   badge?: string;
+  /** The orchestrator's agents, for its team tile. */
+  memberIds?: string[];
 }
 
 export type DesignerNode = Node<DesignerNodeData, "entity">;
@@ -36,7 +38,7 @@ export interface Catalog {
 export function makeNode(kind: Kind, entityId: string, catalog: Catalog, orchestrator: Orchestrator, position: { x: number; y: number }): DesignerNode | null {
   let data: DesignerNodeData | null = null;
   if (kind === "root") {
-    data = { kind, entityId, label: orchestrator.name, subtitle: "Orchestrator", badge: orchestrator.api_key?.model_name };
+    data = { kind, entityId, label: orchestrator.name, subtitle: "Orchestrator", badge: orchestrator.api_key?.model_name, memberIds: orchestrator.agents.map((a) => a.agent_id) };
   } else if (kind === "agent") {
     const agent = catalog.agents.find((a) => a.id === entityId);
     if (agent) data = { kind, entityId, label: agent.name, subtitle: agent.description, badge: agent.agent_type === "deep" ? "Deep agent" : "Agent" };

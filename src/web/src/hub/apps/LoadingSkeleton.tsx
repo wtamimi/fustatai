@@ -5,9 +5,9 @@ import { Skeleton } from '@/hub/ui/skeleton';
 
 export function LoadingSkeleton() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
       {Array.from({ length: 4 }).map((_, index) => (
-        <Card key={index} className="border border-gray-200 bg-white">
+        <Card key={index} className="border border-border bg-background">
           <CardHeader className="pb-3">
             <div className="flex items-center gap-3">
               <Skeleton className="w-12 h-12 rounded-lg" />

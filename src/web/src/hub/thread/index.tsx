@@ -111,7 +111,7 @@ function OpenHome({ href }: { href: string }) {
   );
 }
 
-export function Thread({ title = "Agent Chat", backHref = "/hub" }: { title?: string; backHref?: string }) {
+export function Thread({ title = "Agent Chat", tile, backHref = "/hub" }: { title?: string; tile?: ReactNode; backHref?: string }) {
   const [artifactContext, setArtifactContext] = useArtifactContext();
   const [artifactOpen, closeArtifact] = useArtifactOpen();
 
@@ -255,7 +255,7 @@ export function Thread({ title = "Agent Chat", backHref = "/hub" }: { title?: st
     <div className="flex h-full w-full overflow-hidden">
       <div className="relative hidden lg:flex">
         <motion.div
-          className="absolute z-20 h-full overflow-hidden border-r bg-white"
+          className="absolute z-20 h-full overflow-hidden border-r bg-background"
           style={{ width: 300 }}
           animate={
             isLargeScreen
@@ -309,7 +309,7 @@ export function Thread({ title = "Agent Chat", backHref = "/hub" }: { title?: st
               <div>
                 {(!chatHistoryOpen || !isLargeScreen) && (
                   <Button
-                    className="hover:bg-gray-100"
+                    className="hover:bg-muted"
                     variant="ghost"
                     aria-label={chatHistoryOpen ? "Hide chat history" : "Show chat history"}
                     onClick={() => setChatHistoryOpen((p) => !p)}
@@ -336,7 +336,7 @@ export function Thread({ title = "Agent Chat", backHref = "/hub" }: { title?: st
                 <div className="absolute left-0 z-10">
                   {(!chatHistoryOpen || !isLargeScreen) && (
                     <Button
-                      className="hover:bg-gray-100"
+                      className="hover:bg-muted"
                       variant="ghost"
                       aria-label={chatHistoryOpen ? "Hide chat history" : "Show chat history"}
                       onClick={() => setChatHistoryOpen((p) => !p)}
@@ -361,7 +361,7 @@ export function Thread({ title = "Agent Chat", backHref = "/hub" }: { title?: st
                     damping: 30,
                   }}
                 >
-                  <Bot width={24} height={24} />
+                  {tile ?? <Bot width={24} height={24} />}
                   <span className="text-xl font-semibold tracking-tight">
                     {title}
                   </span>
@@ -394,7 +394,7 @@ export function Thread({ title = "Agent Chat", backHref = "/hub" }: { title?: st
           <StickToBottom className="relative flex-1 overflow-hidden">
             <StickyToBottomContent
               className={cn(
-                "absolute inset-0 overflow-y-scroll px-4 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-track]:bg-transparent",
+                "absolute inset-0 overflow-y-scroll px-4 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border [&::-webkit-scrollbar-track]:bg-transparent",
                 !chatStarted && "mt-[25vh] flex flex-col items-stretch",
                 chatStarted && "grid grid-rows-[1fr_auto]",
               )}
@@ -435,10 +435,10 @@ export function Thread({ title = "Agent Chat", backHref = "/hub" }: { title?: st
                 </>
               }
               footer={
-                <div className="sticky bottom-0 flex flex-col items-center gap-8 bg-white">
+                <div className="sticky bottom-0 flex flex-col items-center gap-8 bg-background">
                   {!chatStarted && (
                     <div className="flex items-center gap-3">
-                      <Bot height={24} width={24} className="flex-shrink-0" />
+                      {tile ?? <Bot height={24} width={24} className="flex-shrink-0" />}
                       {/*
                       <LangGraphLogoSVG className="h-8 flex-shrink-0" />
                       */}
@@ -498,7 +498,7 @@ export function Thread({ title = "Agent Chat", backHref = "/hub" }: { title?: st
                             />
                             <Label
                               htmlFor="render-tool-calls"
-                              className="text-sm text-gray-600"
+                              className="text-sm text-muted-foreground"
                             >
                               Hide Tool Calls
                             </Label>
@@ -508,8 +508,8 @@ export function Thread({ title = "Agent Chat", backHref = "/hub" }: { title?: st
                           htmlFor="file-input"
                           className="flex cursor-pointer items-center gap-2"
                         >
-                          <Plus className="size-5 text-gray-600" />
-                          <span className="text-sm text-gray-600">
+                          <Plus className="size-5 text-muted-foreground" />
+                          <span className="text-sm text-muted-foreground">
                             Upload PDF or Image
                           </span>
                         </Label>

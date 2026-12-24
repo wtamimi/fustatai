@@ -7,4 +7,6 @@ export interface App {
   /** The Hub category, e.g. Productivity. */
   app_type: string;
   kind: "orchestrator" | "standard" | "deep";
+  /** An orchestrator's agents, for its team tile. */
+  agent_ids: string[];
 }
