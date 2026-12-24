@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
     // headers from the proxy, so the browser's fetch metadata decides.
     const dest = request.headers.get("sec-fetch-dest");
     const pageLoad = dest === null || dest === "document";
-    return signedIn && pageLoad ? NextResponse.redirect(new URL("/hub", request.url)) : NextResponse.next();
+    return signedIn && pageLoad ? NextResponse.redirect(new URL("/home", request.url)) : NextResponse.next();
   }
   if (!signedIn) {
     const login = new URL("/login", request.url);

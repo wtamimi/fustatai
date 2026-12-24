@@ -16,7 +16,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next");
-  const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/hub";
+  const destination = next && next.startsWith("/") && !next.startsWith("//") ? next : "/home";
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");

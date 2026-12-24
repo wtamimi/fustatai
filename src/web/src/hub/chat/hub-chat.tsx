@@ -1,22 +1,24 @@
 "use client";
 
-import React from "react";
-import { Thread } from "@/hub/thread";
-import { StreamProvider } from "@/hub/providers/Stream";
-import { ThreadProvider } from "@/hub/providers/Thread";
-import { ArtifactProvider } from "@/hub/thread/artifact";
+import { Suspense } from "react";
+import type { Assistant } from "@/shared/data/assistants";
+import { Chat } from "./chat";
+import { ChatProvider } from "./stream";
 
-/** The Hub chat for one agent or orchestrator. Used by the Hub and by Studio's Test tab. */
-export function HubChat({ assistantId, title, tile, backHref = "/hub" }: { assistantId: string; title?: string; tile?: React.ReactNode; backHref?: string }) {
+interface HubChatProps {
+  assistantId: string;
+  assistant?: Assistant;
+  compact?: boolean;
+  disabledReason?: string;
+}
+
+/** The chat with one agent or team. Used by the Hub, and compact beside an agent's settings in the Studio. */
+export function HubChat({ assistantId, ...props }: HubChatProps) {
   return (
-    <React.Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading chat…</div>}>
-      <ThreadProvider assistantId={assistantId}>
-        <StreamProvider assistantId={assistantId}>
-          <ArtifactProvider>
-            <Thread title={title} tile={tile} backHref={backHref} />
-          </ArtifactProvider>
-        </StreamProvider>
-      </ThreadProvider>
-    </React.Suspense>
+    <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading the chat…</div>}>
+      <ChatProvider assistantId={assistantId}>
+        <Chat {...props} />
+      </ChatProvider>
+    </Suspense>
   );
 }

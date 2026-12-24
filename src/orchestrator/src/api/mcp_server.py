@@ -40,7 +40,7 @@ async def read_mcp_server_tools(server_id: UUID, db: AsyncSession = Depends(get_
     try:
         return await get_mcp_server_tools_info(server)
     except Exception as error:  # the server may be down or misconfigured
-        raise HTTPException(status_code=502, detail=f"Could not reach the MCP server: {error}")
+        raise HTTPException(status_code=502, detail=f"Could not reach it: {error}")
 
 
 @router.put("/{server_id}", response_model=McpServer)
@@ -57,7 +57,7 @@ async def delete_existing_mcp_server(server_id: UUID, db: AsyncSession = Depends
     try:
         success = await delete_mcp_server(db, server_id, user.id)
     except IntegrityError:
-        raise HTTPException(status_code=409, detail="This MCP server is used by an agent")
+        raise HTTPException(status_code=409, detail="An agent still uses this tool. Take it off there first.")
     if not success:
         raise HTTPException(status_code=404, detail="McpServer not found")
     invalidate_owner(user.id)

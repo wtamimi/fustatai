@@ -22,6 +22,8 @@ export interface Orchestrator {
   agents: OrchestratorAgent[];
   skills: AgentSkill[];
   layout: OrchestratorLayout;
+  /** A preset tile; without one the team shows its agents' tiles. */
+  icon: string | null;
   api_key: ApiKey;
 }
 
@@ -35,6 +37,7 @@ export interface OrchestratorRequest {
   agents: { agent_id: string }[];
   skills?: { skill_id: string }[];
   layout?: OrchestratorLayout;
+  icon?: string | null;
 }
 
 export type CreateOrchestratorRequest = OrchestratorRequest;

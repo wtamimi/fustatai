@@ -1,23 +1,63 @@
 /**
- * Glazed tiles, after the pottery of old Fustat. An agent's tile is drawn from its id, so it
- * looks the same everywhere without storing anything. A team's tile is made of its members' tiles.
+ * Glazed tiles, after the pottery of old Fustat. People pick a preset tile for an agent; a team
+ * can have one too, and is otherwise shown with its members' tiles.
  */
 import { useId } from "react";
+import {
+  BarChart3, Calendar, CodeXml, FileText, Globe, Lightbulb, type LucideIcon, Mail, MessagesSquare, PenLine, Search, ShieldCheck, Users,
+} from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import presets from "./icon-presets.json";
 
-const GLAZE = { teal: "#0b5f65", turquoise: "#35aaa5", tin: "#f4f0e3", aubergine: "#55294a", copper: "#c4763a", sand: "#e9c48f" };
+const GLAZE = {
+  teal: "#0b5f65", turquoise: "#35aaa5", tin: "#f4f0e3", aubergine: "#55294a", copper: "#c4763a", sand: "#e9c48f",
+  cobalt: "#2f5c93", olive: "#6f7b3a",
+};
 
-/** Ground, star, motif and centre colours. */
-const COLORWAYS: [string, string, string, string][] = [
-  [GLAZE.teal, GLAZE.tin, GLAZE.turquoise, GLAZE.copper],
-  [GLAZE.aubergine, GLAZE.sand, GLAZE.aubergine, GLAZE.tin],
-  [GLAZE.copper, GLAZE.tin, GLAZE.aubergine, GLAZE.sand],
-  [GLAZE.turquoise, GLAZE.teal, GLAZE.tin, GLAZE.turquoise],
-  [GLAZE.tin, GLAZE.teal, GLAZE.sand, GLAZE.tin],
-  [GLAZE.teal, GLAZE.sand, GLAZE.aubergine, GLAZE.tin],
-  [GLAZE.aubergine, GLAZE.turquoise, GLAZE.tin, GLAZE.aubergine],
-];
-const MOTIFS = 5;
+interface Colorway {
+  name: string;
+  ground: string;
+  star: string;
+  /** The motif's main and centre colours. */
+  a: string;
+  b: string;
+  /** Lines of a symbol drawn on the star. */
+  ink: string;
+}
+
+const COLORWAYS: Record<string, Colorway> = {
+  teal: { name: "Teal", ground: GLAZE.teal, star: GLAZE.tin, a: GLAZE.turquoise, b: GLAZE.copper, ink: GLAZE.teal },
+  aubergine: { name: "Aubergine", ground: GLAZE.aubergine, star: GLAZE.sand, a: GLAZE.aubergine, b: GLAZE.tin, ink: GLAZE.aubergine },
+  copper: { name: "Copper", ground: GLAZE.copper, star: GLAZE.tin, a: GLAZE.aubergine, b: GLAZE.sand, ink: GLAZE.aubergine },
+  turquoise: { name: "Turquoise", ground: GLAZE.turquoise, star: GLAZE.teal, a: GLAZE.tin, b: GLAZE.turquoise, ink: GLAZE.tin },
+  cream: { name: "Cream", ground: GLAZE.tin, star: GLAZE.teal, a: GLAZE.sand, b: GLAZE.tin, ink: GLAZE.sand },
+  cobalt: { name: "Cobalt", ground: GLAZE.cobalt, star: GLAZE.tin, a: GLAZE.cobalt, b: GLAZE.sand, ink: GLAZE.cobalt },
+  sand: { name: "Sand", ground: GLAZE.sand, star: GLAZE.aubergine, a: GLAZE.tin, b: GLAZE.copper, ink: GLAZE.tin },
+  olive: { name: "Olive", ground: GLAZE.olive, star: GLAZE.tin, a: GLAZE.olive, b: GLAZE.copper, ink: "#4c5526" },
+};
+
+const PATTERNS = ["star", "daisy", "compass", "petals", "spark"];
+const SYMBOLS: Record<string, LucideIcon> = {
+  search: Search, pen: PenLine, chart: BarChart3, chat: MessagesSquare, file: FileText, code: CodeXml, globe: Globe,
+  calendar: Calendar, shield: ShieldCheck, mail: Mail, people: Users, bulb: Lightbulb,
+};
+
+/** The tiles people can pick, as "<colour>-<motif>". The service checks against the same list. */
+export const ICON_PRESETS = presets;
+
+export function iconName(icon: string) {
+  const [colour, motif] = icon.split("-");
+  return `${COLORWAYS[colour]?.name ?? colour} ${motif}`;
+}
+
+/** The colour used least so far, as the service does for an agent nobody picked a tile for. */
+export function suggestIcon(used: string[]) {
+  const colour = (icon: string) => icon.split("-")[0];
+  const times = (test: (icon: string) => boolean) => used.filter(test).length;
+  return [...presets.patterns].sort(
+    (x, y) => times((i) => colour(i) === colour(x)) - times((i) => colour(i) === colour(y)) || times((i) => i === x) - times((i) => i === y),
+  )[0];
+}
 
 /** Points of a star with `n` tips; the default ratio gives the eight-pointed star of two crossed squares. */
 export function starPoints(cx: number, cy: number, r: number, rotation = 0, n = 8, ratio = 0.7654) {
@@ -26,14 +66,6 @@ export function starPoints(cx: number, cy: number, r: number, rotation = 0, n = 
     const angle = rotation + (i * Math.PI) / n;
     return `${(cx + radius * Math.cos(angle)).toFixed(2)},${(cy + radius * Math.sin(angle)).toFixed(2)}`;
   }).join(" ");
-}
-
-function hash(text: string) {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  // Final mix, so ids that differ only in their last characters still spread out.
-  h = Math.imul(h ^ (h >>> 15), 2246822507);
-  return (h ^ (h >>> 13)) >>> 0;
 }
 
 function spin(cx: number, cy: number, n: number, draw: () => React.ReactNode) {
@@ -62,49 +94,55 @@ function Motif({ kind, cx, cy, r, a, b }: { kind: number; cx: number; cy: number
   }
 }
 
-function Face({ seed, x, y, size }: { seed: string; x: number; y: number; size: number }) {
-  const h = hash(seed);
-  const [ground, star, a, b] = COLORWAYS[h % COLORWAYS.length];
+function Face({ icon, x, y, size }: { icon: string; x: number; y: number; size: number }) {
+  const [colour, motif] = icon.split("-");
+  const { ground, star, a, b, ink } = COLORWAYS[colour] ?? COLORWAYS.teal;
+  const Glyph = SYMBOLS[motif];
   const half = size / 2;
   const r = half * 0.93;
+  const glyph = size * 0.46;
   return (
     <>
       <rect x={x} y={y} width={size} height={size} fill={ground} />
       <polygon points={starPoints(x + half, y + half, r)} fill={star} />
-      <Motif kind={Math.floor(h / COLORWAYS.length) % MOTIFS} cx={x + half} cy={y + half} r={r} a={a} b={b} />
+      {Glyph ? (
+        <Glyph x={x + half - glyph / 2} y={y + half - glyph / 2} width={glyph} height={glyph} color={ink} strokeWidth={2.2} />
+      ) : (
+        <Motif kind={Math.max(0, PATTERNS.indexOf(motif))} cx={x + half} cy={y + half} r={r} a={a} b={b} />
+      )}
     </>
   );
 }
 
 const TILE = "size-11 shrink-0 rounded-[22%]";
 
-export function AgentTile({ id, className }: { id: string; className?: string }) {
+export function AgentTile({ icon, className }: { icon: string; className?: string }) {
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" className={cn(TILE, className)}>
-      <Face seed={id} x={0} y={0} size={48} />
+      <Face icon={icon} x={0} y={0} size={48} />
     </svg>
   );
 }
 
-/** Four small tiles, one per member; with fewer than four members they repeat across the diagonal. */
-export function TeamTile({ id, memberIds, className }: { id: string; memberIds: string[]; className?: string }) {
-  // Sorted, because the pages that show a team list its members in different orders.
-  const [a, b, c, d] = [...memberIds].sort();
-  const seeds = !a ? [`${id}-1`, `${id}-2`, `${id}-2`, `${id}-1`] : [a, b ?? id, c ?? b ?? id, d ?? a];
+/** A team's picked tile, or else four small ones made of its members' tiles. */
+export function TeamTile({ icon, memberIcons, className }: { icon?: string | null; memberIcons: string[]; className?: string }) {
+  if (icon) return <AgentTile icon={icon} className={className} />;
+  const [a = "teal-star", b = "sand-daisy", c = b, d = a] = memberIcons;
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" className={cn(TILE, className)}>
-      {seeds.map((seed, i) => <Face key={i} seed={seed} x={(i % 2) * 24.5} y={(i >> 1) * 24.5} size={23.5} />)}
+      {[a, b, c, d].map((member, i) => <Face key={i} icon={member} x={(i % 2) * 24.5} y={(i >> 1) * 24.5} size={23.5} />)}
     </svg>
   );
 }
 
 const WALL = { width: 775, height: 850, step: 194 };
-const WALL_ORDER = [0, 3, 0, 2, 4, 3, 0, 1, 5, 3, 6];
+const WALL_ORDER = ["teal", "turquoise", "teal", "copper", "cream", "turquoise", "teal", "aubergine", "sand", "turquoise", "cobalt"];
 
-/** The tiled wall beside the sign-in form. */
-export function TileWall({ className }: { className?: string }) {
+/** The tiled wall beside the sign-in form and in the Home banner, where the ground is left out. */
+export function TileWall({ className, width = WALL.width, height = WALL.height, step = WALL.step, ground: wallGround = "#0a474c" }: {
+  className?: string; width?: number; height?: number; step?: number; ground?: string | null;
+}) {
   const shine = useId();
-  const { width, height, step } = WALL;
   const cells: React.ReactNode[] = [];
   for (let j = -1; j * step < height + step; j++) {
     for (let i = -1; i * step < width + step; i++) {
@@ -112,14 +150,14 @@ export function TileWall({ className }: { className?: string }) {
       const cy = j * step + step / 2;
       const r = (step / 2) * 0.965;
       const pick = (((i * 7 + j * 13 + i * j * 5) % 11) + 11) % 11;
-      const [ground, star, a, b] = COLORWAYS[WALL_ORDER[pick]];
+      const { ground, star, a, b } = COLORWAYS[WALL_ORDER[pick]];
       const gem = step * 0.17;
       const gx = cx + step / 2;
       const gy = cy + step / 2;
       cells.push(
         <g key={`${i},${j}`}>
           <polygon points={starPoints(cx, cy, r)} fill={star} />
-          <Motif kind={(((i * 3 + j * 5) % MOTIFS) + MOTIFS) % MOTIFS} cx={cx} cy={cy} r={r} a={a === star ? ground : a} b={b} />
+          <Motif kind={(((i * 3 + j * 5) % PATTERNS.length) + PATTERNS.length) % PATTERNS.length} cx={cx} cy={cy} r={r} a={a === star ? ground : a} b={b} />
           <polygon points={starPoints(cx, cy, r)} fill={`url(#${shine})`} />
           <rect x={gx - gem / 2} y={gy - gem / 2} width={gem} height={gem} transform={`rotate(45 ${gx} ${gy})`} fill={pick % 3 ? GLAZE.turquoise : GLAZE.sand} />
         </g>,
@@ -135,7 +173,7 @@ export function TileWall({ className }: { className?: string }) {
           <stop offset="1" stopColor="#1d0f1a" stopOpacity=".2" />
         </linearGradient>
       </defs>
-      <rect width={width} height={height} fill="#0a474c" />
+      {wallGround && <rect width={width} height={height} fill={wallGround} />}
       {cells}
     </svg>
   );

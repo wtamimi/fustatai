@@ -1,110 +1,26 @@
 "use client";
 
-import { useState } from 'react';
-import { Plus, RefreshCw, Search } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Alert, AlertDescription } from '@/shared/ui/alert';
-import { AgentsTable } from '@/studio/agents/agents-table';
-import { useAgents } from '@/studio/hooks/use-agents';
-import { AgentAiGenerateDialog } from '@/studio/agents/agent-ai-generate-dialog';
-import { LoadingSpinner } from '@/studio/shared/loading-spinner';
+import Link from "next/link";
+import { Bot, Plus } from "lucide-react";
+import { useAssistants } from "@/shared/data/assistants";
+import { Button } from "@/shared/ui/button";
+import { EmptyState, Page, PageIntro } from "@/shared/ui/page";
+import { AssistantList } from "@/studio/builder/assistant-list";
+import { agentsApi } from "@/studio/lib/api/agents";
 
 export default function AgentsPage() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [isNewAgentDialogOpen, setIsNewAgentDialogOpen] = useState(false);
-  const router = useRouter();
-  const { agents, loading, error, refetch, deleteAgent } = useAgents();
-
-  const filteredAgents = agents.filter(agent =>
-    agent.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (agent.description ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    agent.role.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const handleNewAgent = () => {
-    setIsNewAgentDialogOpen(true);
-  };
-
-  const handleDeleteAgent = async (id: string) => {
-    await deleteAgent(id);
-  };
-
+  const { assistants } = useAssistants();
+  const create = <Button asChild><Link href="/studio/agents/new"><Plus /> New agent</Link></Button>;
   return (
-    <>
-      <AgentAiGenerateDialog
-        open={isNewAgentDialogOpen}
-        onOpenChange={setIsNewAgentDialogOpen}
+    <Page>
+      <PageIntro title="Agents" actions={create}>Each one has a role, a task and the skills and tools it may use. Open one to change it and try it.</PageIntro>
+      <AssistantList
+        what="agents"
+        items={assistants && assistants.filter((a) => a.kind !== "team")}
+        onDelete={agentsApi.delete}
+        deleteNote="Its chats can't be opened any more."
+        empty={<EmptyState icon={<Bot />} title="No agents yet" action={create}>Describe what you need done, and AI writes the first draft.</EmptyState>}
       />
-
-    <div className="container mx-auto px-4 py-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-3xl font-bold">Agents</h1>
-          <p className="text-muted-foreground mt-1">
-            Manage your AI agents and their configurations.
-          </p>
-        </div>
-        <Button onClick={handleNewAgent} className="flex items-center gap-2">
-          <Plus className="h-4 w-4" />
-          New Agent
-        </Button>
-      </div>
-
-      {/* <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">Agents</h1>
-            <p className="text-muted-foreground">
-              Manage your AI agents and their configurations
-            </p>
-          </div>
-          <Button onClick={handleNewAgent}>
-            <Plus className="mr-2 h-4 w-4" />
-            New Agent
-          </Button>
-        </div> */}
-
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-
-        {loading ? (
-        <LoadingSpinner />
-        ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>All Agents</CardTitle>
-            <div className="flex items-center space-x-2">
-              <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Search agents..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={refetch}
-                disabled={loading}
-              >
-                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <AgentsTable agents={filteredAgents} onDelete={handleDeleteAgent} />
-          </CardContent>
-        </Card>
-      )}
-      </div>
-    </>
+    </Page>
   );
 }

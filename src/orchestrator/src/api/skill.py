@@ -90,7 +90,7 @@ async def test(skill_id: UUID, body: SkillTestRequest, db: AsyncSession = Depend
         raise HTTPException(status_code=404, detail="Skill not found")
     api_key = await get_api_key(db, body.api_key_id, user.id)
     if not api_key:
-        raise HTTPException(status_code=400, detail="Unknown LLM connection")
+        raise HTTPException(status_code=400, detail="Unknown model")
     try:
         return await test_skill(skill, api_key, body.message)
     except Exception as error:

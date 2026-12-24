@@ -30,7 +30,7 @@ async def read_all_orchestrators(db: AsyncSession = Depends(get_db), user: User 
 async def read_orchestrator(orchestrator_id: UUID, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     orch = await get_orchestrator(db, orchestrator_id, user.id)
     if not orch:
-        raise HTTPException(status_code=404, detail="Orchestrator not found")
+        raise HTTPException(status_code=404, detail="Team not found")
     return orch
 
 
@@ -41,7 +41,7 @@ async def update_existing_orchestrator(orchestrator_id: UUID, body: Orchestrator
     except OwnershipError as error:
         raise bad_request(error)
     if not updated:
-        raise HTTPException(status_code=404, detail="Orchestrator not found")
+        raise HTTPException(status_code=404, detail="Team not found")
     invalidate_owner(user.id)
     return updated
 
@@ -49,6 +49,6 @@ async def update_existing_orchestrator(orchestrator_id: UUID, body: Orchestrator
 @router.delete("/{orchestrator_id}")
 async def delete_existing_orchestrator(orchestrator_id: UUID, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     if not await delete_orchestrator(db, orchestrator_id, user.id):
-        raise HTTPException(status_code=404, detail="Orchestrator not found")
+        raise HTTPException(status_code=404, detail="Team not found")
     invalidate_owner(user.id)
     return {"message": "Orchestrator deleted successfully"}

@@ -18,13 +18,7 @@ export interface McpServer {
   config_json: McpServerConfig;
 }
 
-export interface McpServerFormValues {
-  name: string;
-  description?: string | null;
-  transport: McpTransport;
-  mode: 'autonomous' | 'supervised';
-  config_json: string; // Will be stringified JSON
-}
+export type McpServerInput = Omit<McpServer, 'id'>;
 
 export interface McpServerTool {
   tool_name: string;

@@ -36,7 +36,7 @@ async def create(key: ApiKeyCreate, db: AsyncSession = Depends(get_db), user: Us
     try:
         return await create_api_key(db, key, user.id, actor(user))
     except IntegrityError:
-        raise HTTPException(status_code=409, detail="You already have an LLM connection with that name")
+        raise HTTPException(status_code=409, detail="You already have a model connection with that name")
 
 
 @router.put("/{key_id}", response_model=ApiKey)
@@ -44,7 +44,7 @@ async def update(key_id: UUID, key: ApiKeyUpdate, db: AsyncSession = Depends(get
     try:
         updated = await update_api_key(db, key_id, key, user.id, actor(user))
     except IntegrityError:
-        raise HTTPException(status_code=409, detail="You already have an LLM connection with that name")
+        raise HTTPException(status_code=409, detail="You already have a model connection with that name")
     if not updated:
         raise HTTPException(status_code=404, detail="API Key not found")
     invalidate_owner(user.id)
@@ -56,7 +56,7 @@ async def delete(key_id: UUID, db: AsyncSession = Depends(get_db), user: User = 
     try:
         deleted = await delete_api_key(db, key_id, user.id)
     except IntegrityError:
-        raise HTTPException(status_code=409, detail="This connection is used by an agent or orchestrator")
+        raise HTTPException(status_code=409, detail="An agent or team still runs on this model. Give it another model first.")
     if not deleted:
         raise HTTPException(status_code=404, detail="API Key not found")
     invalidate_owner(user.id)

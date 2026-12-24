@@ -16,7 +16,7 @@ export interface AgentSkill {
 
 export interface AgentSubAgent {
   sub_agent_id: string;
-  sub_agent: { id: string; name: string; description?: string | null; agent_type: AgentType };
+  sub_agent: { id: string; name: string; description?: string | null; agent_type: AgentType; icon: string };
 }
 
 export interface Agent {
@@ -30,6 +30,8 @@ export interface Agent {
   app_type: string;
   agent_type: AgentType;
   settings: Record<string, unknown>;
+  /** A preset tile, e.g. "teal-star". */
+  icon: string;
   api_key_id: string;
   api_key: ApiKey;
   mcp_servers: AgentMcpServer[];
@@ -47,6 +49,7 @@ export interface AgentRequest {
   app_type: string;
   agent_type: AgentType;
   settings?: Record<string, unknown>;
+  icon?: string;
   api_key_id: string;
   mcp_servers: { mcp_server_id: string }[];
   skills: { skill_id: string }[];

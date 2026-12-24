@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { useSession } from "@/shared/auth/session";
 import { LogoMark } from "@/shared/brand/logo";
+import { useWaiting } from "@/shared/data/waiting";
 import { Badge } from "@/shared/ui/badge";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu,
-  SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar,
+  SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar,
 } from "@/shared/ui/sidebar";
 import { activeItem, NAVIGATION } from "./navigation";
 
@@ -17,12 +18,13 @@ export function AppSidebar() {
   const active = activeItem(usePathname());
   const { user, signOut } = useSession();
   const { setOpenMobile } = useSidebar();
+  const { waiting } = useWaiting();
   const name = user?.display_name || user?.username;
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-14 justify-center px-3 group-data-[collapsible=icon]:px-2">
-        <Link href="/hub" onClick={() => setOpenMobile(false)} className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+      <SidebarHeader className="h-16 justify-center px-3 group-data-[collapsible=icon]:px-2">
+        <Link href="/home" onClick={() => setOpenMobile(false)} className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
           <LogoMark className="text-sidebar-primary" />
           <span className="group-data-[collapsible=icon]:hidden">FustatAI</span>
         </Link>
@@ -30,8 +32,8 @@ export function AppSidebar() {
       <SidebarContent>
         <nav aria-label="Main">
           {NAVIGATION.map((group) => (
-            <SidebarGroup key={group.title} className="py-1">
-              <SidebarGroupLabel className="text-[0.8rem] font-normal">{group.title}</SidebarGroupLabel>
+            <SidebarGroup key={group.title ?? "home"} className="py-1">
+              {group.title && <SidebarGroupLabel className="text-[0.8rem] font-normal">{group.title}</SidebarGroupLabel>}
               <SidebarMenu>
                 {group.items.map((item) => (
                   <SidebarMenuItem key={item.url}>
@@ -41,6 +43,11 @@ export function AppSidebar() {
                         <span>{item.title}</span>
                       </Link>
                     </SidebarMenuButton>
+                    {item.url === "/hub" && waiting.length > 0 && (
+                      <SidebarMenuBadge title="Waiting for your decision" className="top-2 rounded-full bg-waiting text-waiting-foreground peer-hover/menu-button:text-waiting-foreground peer-data-[active=true]/menu-button:text-waiting-foreground">
+                        {waiting.length}
+                      </SidebarMenuBadge>
+                    )}
                   </SidebarMenuItem>
                 ))}
               </SidebarMenu>

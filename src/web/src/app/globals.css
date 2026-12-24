@@ -30,6 +30,11 @@
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-banner: var(--banner);
+  --color-banner-foreground: var(--banner-foreground);
+  --color-waiting: var(--waiting);
+  --color-waiting-foreground: var(--waiting-foreground);
+  --color-warning-border: var(--warning-border);
   --color-skill: var(--skill);
   --color-skill-soft: var(--skill-soft);
   --color-accent-foreground: var(--accent-foreground);
@@ -76,6 +81,11 @@
   --success-soft: #e2f1e7;
   --warning: #9a4e16;
   --warning-soft: #fcefe3;
+  --warning-border: #ecc49d;
+  --banner: #dceeeb;
+  --banner-foreground: #0a474c;
+  --waiting: #e8935a;
+  --waiting-foreground: #2b1408;
   --skill: #6a3059;
   --skill-soft: #f5e9f1;
   --chart-1: #0b6c71;
@@ -117,6 +127,11 @@
   --success-soft: #183326;
   --warning: #f0ad78;
   --warning-soft: #33241a;
+  --warning-border: #6b472c;
+  --banner: #0d3a3d;
+  --banner-foreground: #dff3f0;
+  --waiting: #e8935a;
+  --waiting-foreground: #2b1408;
   --skill: #dbaccc;
   --skill-soft: #35212f;
   --chart-1: #58c2bb;

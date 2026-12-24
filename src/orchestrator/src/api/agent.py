@@ -28,7 +28,7 @@ async def ai_generate_agent(body: AgentGenerate, db: AsyncSession = Depends(get_
     """Draft an agent from a description with the chosen LLM connection. The draft is not saved."""
     api_key = await get_api_key(db, body.api_key_id, user.id)
     if not api_key:
-        raise HTTPException(status_code=400, detail="Unknown LLM connection")
+        raise HTTPException(status_code=400, detail="Unknown model")
     mcp_servers = await get_all_mcp_servers(db, user.id)
     skills = await get_all_skills(db, user.id)
     agents = await get_all_agents(db, user.id)
@@ -71,7 +71,7 @@ async def delete_existing_agent(agent_id: UUID, db: AsyncSession = Depends(get_d
     try:
         success = await delete_agent(db, agent_id, user.id)
     except IntegrityError:
-        raise HTTPException(status_code=409, detail="This agent is used by an orchestrator or a deep agent")
+        raise HTTPException(status_code=409, detail="A team or deep agent still uses this agent. Take it off there first.")
     if not success:
         raise HTTPException(status_code=404, detail="Agent not found")
     invalidate_owner(user.id)

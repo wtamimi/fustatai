@@ -1,0 +1,194 @@
+/** Turns the conversation's messages into what the chat shows. No React here. */
+import type { Message, ToolMessage } from "@langchain/langgraph-sdk";
+import { v4 as uuidv4 } from "uuid";
+
+export interface Decision {
+  decision: "accept" | "edit" | "response" | "ignore";
+  /** For an edit: what really ran. */
+  args?: Record<string, unknown>;
+}
+
+export interface Step {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+  result?: string;
+  state: "running" | "waiting" | "done" | "error" | "stopped";
+  decision?: Decision;
+  documents: string[];
+}
+
+export type Block =
+  | { type: "human"; key: string; message: Message }
+  | { type: "answer"; key: string; message: Message; text: string }
+  | { type: "steps"; key: string; steps: Step[] };
+
+/** Results we send for calls that never got one; the chat shows those calls as stopped. */
+export const STOPPED_ID_PREFIX = "do-not-render-";
+const STOPPED_TEXT = "This tool call was stopped before it returned a result. Treat it as not done.";
+
+export function contentText(content: Message["content"] | unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.map((part) => (part && typeof part === "object" && "text" in part && typeof part.text === "string" ? part.text : "")).filter(Boolean).join("\n");
+}
+
+function resultText(content: unknown): string {
+  const text = contentText(content);
+  return text || (typeof content === "string" ? "" : JSON.stringify(content, null, 2));
+}
+
+function toolCalls(message: Message) {
+  return message.type === "ai" ? (message.tool_calls ?? []) : [];
+}
+
+interface DocumentVersion {
+  path: string;
+  content: string;
+}
+
+function artifactOf(message: Message): { documents?: DocumentVersion[] } & Partial<Decision> {
+  const artifact = message.type === "tool" ? (message as ToolMessage).artifact : null;
+  return artifact && typeof artifact === "object" ? artifact : {};
+}
+
+/** Tool results a model needs before it accepts a new message, for calls that never finished. */
+export function closeOpenCalls(messages: Message[]): Message[] {
+  const answered = new Set(messages.filter((m) => m.type === "tool").map((m) => (m as ToolMessage).tool_call_id));
+  return messages.flatMap(toolCalls).filter((call) => call.id && !answered.has(call.id)).map((call) => ({
+    type: "tool" as const, id: `${STOPPED_ID_PREFIX}${uuidv4()}`, tool_call_id: call.id!, name: call.name, content: STOPPED_TEXT,
+  }));
+}
+
+export function buildBlocks(messages: Message[], { isLoading, isWaiting }: { isLoading: boolean; isWaiting: boolean }): Block[] {
+  const results = new Map(messages.filter((m) => m.type === "tool").map((m) => [(m as ToolMessage).tool_call_id, m as ToolMessage]));
+  const blocks: Block[] = [];
+  messages.forEach((message, index) => {
+    const key = message.id ?? `${message.type}-${index}`;
+    if (message.type === "human") blocks.push({ type: "human", key, message });
+    if (message.type !== "ai") return;
+    const text = contentText(message.content);
+    if (text.trim()) blocks.push({ type: "answer", key, message, text });
+    const steps = toolCalls(message).map((call, i): Step => {
+      const result = call.id ? results.get(call.id) : undefined;
+      const artifact = result ? artifactOf(result) : {};
+      const stopped = result?.id?.startsWith(STOPPED_ID_PREFIX);
+      return {
+        id: call.id ?? `${key}-${i}`, name: call.name, args: call.args ?? {},
+        result: result && !stopped ? resultText(result.content) : undefined,
+        state: stopped ? "stopped" : result ? (result.status === "error" ? "error" : "done") : isWaiting ? "waiting" : isLoading ? "running" : "stopped",
+        decision: artifact.decision ? { decision: artifact.decision, args: artifact.args } : undefined,
+        documents: (artifact.documents ?? []).map((d) => d.path),
+      };
+    });
+    if (!steps.length) return;
+    const last = blocks[blocks.length - 1];
+    if (last?.type === "steps") last.steps.push(...steps);
+    else blocks.push({ type: "steps", key: `${key}-steps`, steps });
+  });
+  return blocks;
+}
+
+export interface ChatDocument {
+  path: string;
+  /** Oldest first. */
+  versions: string[];
+  /** Written for the user with the document tool, not a deep agent's own file. */
+  written: boolean;
+}
+
+function fileText(value: unknown): string {
+  const content = value && typeof value === "object" && "content" in value ? (value as { content: unknown }).content : value;
+  return Array.isArray(content) ? content.join("\n") : String(content ?? "");
+}
+
+/** Documents agents wrote with their tool, and the files a deep agent keeps in its state. */
+export function collectDocuments(messages: Message[], files: Record<string, unknown> | undefined): ChatDocument[] {
+  const documents = new Map<string, string[]>();
+  for (const message of messages) {
+    for (const { path, content } of artifactOf(message).documents ?? []) {
+      const versions = documents.get(path) ?? [];
+      if (versions[versions.length - 1] !== content) versions.push(content);
+      documents.set(path, versions);
+    }
+  }
+  for (const [path, value] of Object.entries(files ?? {})) {
+    if (value != null) documents.set(path.replace(/^\//, ""), [fileText(value)]);
+  }
+  const own = new Set(Object.keys(files ?? {}).map((path) => path.replace(/^\//, "")));
+  return [...documents].map(([path, versions]) => ({ path, versions, written: !own.has(path) }));
+}
+
+export function readable(name: string) {
+  const text = name.replace(/[_-]+/g, " ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+const str = (value: unknown) => (typeof value === "string" ? value : "");
+const firstLine = (value: unknown) => str(value).split("\n")[0].trim();
+
+/** One line per tool call, in words: what the agent does or did. */
+export function describeStep({ name, args, state }: Pick<Step, "name" | "args" | "state">): { kind: "plan" | "skill" | "file" | "look" | "agent" | "document" | "tool"; title: string; detail?: string } {
+  const open = state !== "done" && state !== "error";
+  const say = (doing: string, done: string) => (open ? doing : done);
+  const path = str(args.file_path ?? args.path).replace(/^\//, "");
+  const skill = /^skills\/([^/]+)\/(.+)$/.exec(path);
+
+  switch (name) {
+    case "write_todos": {
+      const count = Array.isArray(args.todos) ? args.todos.length : 0;
+      return { kind: "plan", title: say("Planning", `Set a plan with ${count} ${count === 1 ? "step" : "steps"}`) };
+    }
+    case "read_file":
+      if (skill) return { kind: "skill", title: skill[2] === "SKILL.md" ? say(`Reading the ${skill[1]} skill`, `Read the ${skill[1]} skill`) : say(`Reading ${skill[2]} from ${skill[1]}`, `Read ${skill[2]} from ${skill[1]}`) };
+      return { kind: "file", title: say(`Reading ${path}`, `Read ${path}`) };
+    case "write_file":
+      return { kind: "file", title: say(`Writing ${path}`, `Saved ${path}`) };
+    case "edit_file":
+      return { kind: "file", title: say(`Editing ${path}`, `Edited ${path}`) };
+    case "ls": case "glob": case "grep":
+      return { kind: "look", title: say("Looking through its files", "Looked through its files") };
+    case "write_document":
+      return { kind: "document", title: say(`Writing ${str(args.filename) || "a document"}`, `Wrote ${str(args.filename)}`) };
+    case "task":
+      return { kind: "agent", title: say(`Asking ${readable(str(args.subagent_type)) || "a helper"}`, `Asked ${readable(str(args.subagent_type)) || "a helper"}`), detail: firstLine(args.description) };
+  }
+  if (name.startsWith("ask_")) {
+    const agent = readable(name.slice(4));
+    return { kind: "agent", title: say(`Asking ${agent}`, `Asked ${agent}`), detail: firstLine(args.task) };
+  }
+  const detail = Object.values(args).find((v) => typeof v === "string" || typeof v === "number");
+  return { kind: "tool", title: say(`Using ${readable(name)}`, `Used ${readable(name)}`), detail: detail === undefined ? undefined : firstLine(String(detail)) };
+}
+
+/** A pending request for approval, in the Agent Inbox shape the service sends. */
+export interface ApprovalRequest {
+  id?: string;
+  action: string;
+  args: Record<string, unknown>;
+  agent?: string | null;
+  allow: { accept: boolean; edit: boolean; respond: boolean; ignore: boolean };
+}
+
+export function parseRequest(interrupt: { id?: string; value?: unknown }): ApprovalRequest | null {
+  const value = Array.isArray(interrupt.value) ? interrupt.value[0] : interrupt.value;
+  const request = value as { action_request?: { action?: unknown; args?: unknown }; config?: Record<string, unknown>; agent?: unknown } | undefined;
+  if (typeof request?.action_request?.action !== "string") return null;
+  const config = request.config ?? {};
+  return {
+    id: interrupt.id,
+    action: request.action_request.action,
+    args: (request.action_request.args ?? {}) as Record<string, unknown>,
+    agent: str(request.agent) || null,
+    allow: {
+      accept: config.allow_accept !== false, edit: config.allow_edit !== false,
+      respond: config.allow_respond !== false, ignore: config.allow_ignore !== false,
+    },
+  };
+}
+
+/** "Wants to use fetch: https://…", for the list on Home. */
+export function describeRequest(request: ApprovalRequest) {
+  const { detail } = describeStep({ name: request.action, args: request.args, state: "waiting" });
+  return `Wants to use ${readable(request.action).toLowerCase()}${detail ? `: ${detail}` : ""}`;
+}
