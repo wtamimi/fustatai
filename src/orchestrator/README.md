@@ -6,7 +6,8 @@ FustatAI Orchestration Service is a lightweight runtime engine powering agents c
 - Users and sign-in; every agent, skill, MCP server, LLM connection and conversation belongs to one user
 - Standard agents, deep agents (deepagents) and orchestrators with sub-agents
 - Skills in the Agent Skills format, read-only to agents
-- MCP Servers support with optional human approval
+- MCP Servers support with optional human approval, also for agents inside an orchestrator
+- Documents that agents write for the user, saved with the conversation
 - Conversations in PostgreSQL (LangGraph checkpointer) and a LangGraph-compatible chat API
 
 See [the setup guide](../../docs/install/SETUP.md) for setup, migrations, the demo account and tests.

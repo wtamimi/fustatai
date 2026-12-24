@@ -1,31 +1,46 @@
 # FustatAI user guide
 
-This guide shows you how to use FustatAI to build AI agents, test them, and chat with them. It is written for people who use the app. If you are installing FustatAI, start with the [setup guide](../install/SETUP.md).
+This guide shows you how to use FustatAI to build AI agents, try them, and chat with them. It is written for people who use the app. If you are installing FustatAI, start with the [setup guide](../install/SETUP.md).
+
+![Home, with a request that waits for an answer, recent chats and your agents](images/04-home.png)
 
 ## What FustatAI is
 
-FustatAI is one web app with two areas, which you switch between in the top bar:
+FustatAI is one web app with one menu:
 
-- **Agent Hub**: where you chat with published agents, approve tool calls, and read a deep agent's plan and files.
-- **Agent Studio**: where you build things: LLM connections, MCP servers, skills, agents and orchestrators.
+- **Home**: ask an agent something, answer requests that wait for you, and go back to recent chats.
+- **Hub**: **Chats** holds every conversation, and starts new ones.
+- **Studio**: where you build things: **Agents**, **Teams**, **Skills**, **Tools** and **Models**.
 
 Everything you create belongs to your account. Nobody else sees it, except in the shared demo account.
 
+### The words the app uses
+
+| In the app | What it is |
+|---|---|
+| Agent | A model with a role, a task and instructions |
+| Deep agent | An agent that plans long work, keeps files and hands tasks to other agents |
+| Team | An orchestrator: a lead that hands work to its agents |
+| Skill | Instructions an agent reads only when a task needs them |
+| Tool | An MCP server: what agents can reach outside the chat |
+| Model | One provider and one model, with your key |
+
 ## Guide pages
 
-1. [Getting started](01-getting-started.md): sign in, the demo account, creating an account, finding your way around.
-2. [LLM connections](02-llm-connections.md): connect the model your agents run on.
-3. [Agents](03-agents.md): standard and deep agents, how each field becomes the agent's prompt, AI generate, testing and publishing.
+1. [Getting started](01-getting-started.md): sign in, the demo account, finding your way around, light and dark, phones.
+2. [Models](02-models.md): connect the model your agents run on.
+3. [Agents](03-agents.md): describe one and get a draft, change its settings, pick its icon, try it and publish it.
 4. [Skills](04-skills.md): reusable instructions in the Agent Skills format.
-5. [MCP servers and approvals](05-mcp-servers.md): give agents tools, and approve tool calls before they run.
-6. [Orchestrators and the designer](06-orchestrators.md): combine agents into a team.
+5. [Tools and approvals](05-tools.md): give agents tools, and decide on each use before it runs.
+6. [Teams](06-teams.md): put agents together on a canvas.
+7. [Chats and documents](07-chats.md): the chat, documents beside it, plans and earlier versions.
 
 ## Walkthroughs
 
 Two step-by-step examples that build something useful from an empty account:
 
-- [Walkthrough 1: a market research deep agent](walkthrough-1-market-research-deep-agent.md). A deep agent that plans its work, reads web pages, uses a market-sizing skill, hands competitor research to a sub-agent and writes a market brief to a file.
-- [Walkthrough 2: a proposal team with an orchestrator](walkthrough-2-proposal-team-orchestrator.md). Two agents, an RFP Analyst and a Proposal Writer, combined by a Proposal Lead orchestrator that you wire up in the drag-and-drop designer.
+- [Walkthrough 1: a market research deep agent](walkthrough-1-market-research-deep-agent.md). It plans its work, reads web pages with your approval, uses a market-sizing skill, hands competitor research to another agent and writes a market brief.
+- [Walkthrough 2: a proposal team](walkthrough-2-proposal-team.md). An RFP Analyst and a Proposal Writer, led by a Proposal Lead, put together on the team canvas.
 
 ## Before you start
 
@@ -33,4 +48,4 @@ Two step-by-step examples that build something useful from an empty account:
 - You need a key for a model provider, such as OpenAI, Anthropic, Google Gemini or Groq, or a local Ollama server. Agents can't answer without one.
 
 > [!NOTE]
-> **About the screenshots.** The screenshots were taken on a local copy of FustatAI connected to a stand-in model, not a real provider, so no paid API was called and no real key appears. Every model answer you see in them is sample text that shows the shape of a real answer (it is marked "Sample text from the stand-in model"). Figures appear as placeholders such as "SAR X". With a real provider key, your agents write real answers.
+> **About the screenshots.** They were taken on a local copy of FustatAI connected to a stand-in model, not a real provider, so no paid API was called and no real key appears. Every model answer you see in them is sample text that shows the shape of a real answer, and figures appear as placeholders such as "SAR X". With a real provider key, your agents write real answers.

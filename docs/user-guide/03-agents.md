@@ -1,81 +1,102 @@
 # Agents
 
-An agent is a model with a job description, and optionally tools (MCP servers), skills and, for deep agents, sub-agents. You build agents in **Studio → Agents**.
+An agent is a model with a job description, and optionally skills, tools and, for deep agents, other agents to hand tasks to.
 
-## Standard agent or deep agent
+## Agent, deep agent or team
 
-| | Standard agent | Deep agent |
-|---|---|---|
-| Good for | One focused job: answer, extract, draft, call a few tools | Long, multi-step work such as research or analysis |
-| Plans its work | No | Yes, with a todo list you can follow in the Hub |
-| Files | No | Yes, virtual files kept with the conversation (no disk) |
-| Sub-agents | No | Yes: standard agents you pick, plus a built-in general-purpose helper |
-| Tools and skills | Yes | Yes |
-| Can run code or a shell | No | No |
+| | Agent | Deep agent | [Team](06-teams.md) |
+|---|---|---|---|
+| Good for | One focused job: answer, extract, draft, use a few tools | Long work with many steps, such as research | Work that splits into roles, each with its own expert |
+| Plans its work | No | Yes, with a plan you can follow | The lead follows the order you give it |
+| Writes documents | Yes, if you leave **Documents** on | Yes, as its own files | Yes, through its agents |
+| Hands work to others | No | Yes, to agents you pick and a general helper | Yes, to its agents |
+| Skills and tools | Yes | Yes | Skills on the lead, both on its agents |
+| Can run code or a shell | No | No | No |
 
 Deep agents are built with LangChain's [deepagents](https://github.com/langchain-ai/deepagents) library. Their files live inside the conversation, so nothing is written to the server's disk.
 
-## Create an agent
+## Describe one and get a draft
 
-1. Go to **Studio → Agents** and choose **New Agent**.
-2. Either describe the agent and choose **AI generate** (see below), or choose **Fill in the form myself**.
+1. Choose **New agent** on Home or on the Agents page.
+2. Say what the agent should do, what it may use and what you want back. The more specific you are, the better the draft. **Need an idea?** fills the box with an example.
+3. Pick the model that writes the draft, and choose **Write a draft**.
 
-![The New Agent dialog](images/ag-01-new-agent-dialog.png)
+![A description and the draft AI wrote from it](images/10-describe.png)
 
-3. Fill in the form:
-   - **Name**: short and descriptive. The name is also how an orchestrator or a deep agent refers to it.
-   - **LLM connection**: the model it runs on.
-   - **Agent type**: Standard or Deep agent.
-   - **Description**: one sentence on what it does. Orchestrators and deep agents read this to decide when to hand it work, so make it specific.
-   - **Role**, **Task** and **Instructions**: the agent's prompt (see the next section).
-   - **Publish AI Agent**: tick it to show the agent in the Hub. **App Type** picks the Hub group it appears under.
-   - **MCP servers**, **Skills** and, for deep agents, **Sub-agents**: tick the ones it may use.
-4. Choose **Create Agent**.
+The draft appears beside your description, with a name, a role, a task, instructions and the skills and tools it would use. It isn't saved yet:
 
-### How the form becomes the prompt
+- **Draft again** writes a new one, for example after you change the description.
+- **Change something** opens it in the builder, still unsaved.
+- **Open and try it** saves it and opens the builder, ready to chat.
 
-FustatAI writes the agent's system prompt from the form like this:
+To skip the draft, choose **Agent**, **Deep agent** or **Team** under **Or start from a blank one**.
+
+## The builder
+
+An agent's settings are on the left, and a chat with it is on the right.
+
+![An agent's settings, with a chat beside them](images/12-builder.png)
+
+- **Name** and **Description**: shown on its card. A team's lead or a deep agent also reads the description to decide what to hand over, so make it specific.
+- **Your role is…** and **Your task is…**: who it is and what it has to do. Each completes a sentence.
+- **How it works**: the steps, limits and style it follows every time. Markdown works.
+- **What it can use**: skills, tools and, for a deep agent, other agents. **Add a skill or tool** opens the list to tick from.
+- **Documents**: lets the agent write reports, tables and web pages that [open beside the chat](07-chats.md#documents). Turn it off if the model can't use tools.
+- **Model** and **Kind of agent**: what it runs on, and whether it works in one go or plans long work.
+- **Use it from code**: the id to call this agent through the API. The [setup guide](../install/SETUP.md#7-calling-agents-from-code) shows how.
+
+![Skills, tools and helpers to tick](images/w1-04-add.png)
+
+### Pick an icon
+
+Every agent has a tile, so you can tell them apart at a glance. A new agent gets one in a color your other agents use least. To choose your own, select the tile beside its name and pick a **pattern** or a **symbol**, then save. The same tile shows on Home, in chats and in teams.
+
+![The icons to choose from](images/11-icons.png)
+
+### How the settings become the prompt
+
+FustatAI writes the agent's system prompt like this:
 
 ```text
 You are <Name>. You act in a professional and concise manner.
 
-Your role is <Role>.
+Your role is <role>.
 
-Your task is <Task>
+Your task is <task>.
 
 Always follow these Instructions:
-<Instructions>
+<How it works>
 ```
 
-It then lists the MCP servers the agent can use, and for deep agents adds guidance on planning, files and sub-agents. So:
+It then lists the tools the agent can use, and for deep agents adds guidance on planning, files and helpers. So:
 
-- Write **Role** as a description that follows "Your role is", for example `a bid analyst who reads RFPs and tender documents for a technology consulting firm`. Don't start it with "You are".
-- Write **Task** so it follows "Your task is", for example `to turn the RFP text you are given into a structured requirements brief the proposal team can act on.`
-- Put the real work in **Instructions**: numbered steps, when to use which tool or skill, what never to do, and the exact output format. A prompt such as "You are a helpful assistant" gives the model nothing to work with. The two walkthroughs have complete examples to copy.
+- Write the **role** as a description that follows "Your role is", for example `a bid analyst who reads RFPs and tender documents for a technology consulting firm`. Don't start it with "You are".
+- Write the **task** so that it follows "Your task is", for example `to turn the RFP text you are given into a structured requirements brief the proposal team can act on`.
+- Put the real work in **How it works**. A prompt such as "You are a helpful assistant" gives the model nothing to work with. The two walkthroughs have complete examples to copy.
 
 Good instructions usually cover:
 
 1. **The process**: the steps in order, including what to check before starting.
 2. **Tools and skills**: which to use for what ("read the market-sizing skill before you estimate market size").
 3. **Rules**: what never to do ("never invent figures", "don't guess at pricing").
-4. **Output**: headings, tables and length.
+4. **Output**: headings, tables, length, and whether it belongs in a document.
 
-## AI generate
+## Try it
 
-Describe what you want in a sentence or two, pick an LLM connection and choose **AI generate**. FustatAI asks the model for a complete draft and opens it in the form. Nothing is saved until you review it and choose **Create Agent**.
+The chat on the right runs the **saved** version, so save before you try a change. It works like any other chat: tools that ask first still ask, and documents open over the page. **Start over** begins a new conversation. On a phone, switch between **Settings** and **Try it** at the top.
 
-![An AI-written draft, ready to review](images/ag-02-ai-draft.png)
+## Publish it
 
-## Test an agent
+Choose **Publish** and pick a category. The agent then shows up on Home and in Chats. Anything you changed is saved with it.
 
-Open the agent and choose the **Test** tab. It's the same chat as the Hub, so you can try the agent before you publish it.
+![Publishing an agent](images/13-publish.png)
 
-![Testing the RFP Analyst in the Test tab](images/mo-04-rfp-analyst-test.png)
+Once it is published, the same button changes its category, opens it in the Hub or takes it out again.
 
-## Publish to the Hub
+## Your agents
 
-Tick **Publish AI Agent** and save. The agent then appears in the Agent Hub, under its App Type. You can also open it from its page with **Run in Hub**.
+![The Agents page](images/14-agents.png)
 
-![The agents list](images/mo-05-agents-list.png)
+Select a card to open the agent. The three dots on it open a menu to edit, chat or delete. An agent that a team or a deep agent still uses can't be deleted: take it off there first.
 
-Walkthroughs: [a market research deep agent](walkthrough-1-market-research-deep-agent.md), [a proposal team with an orchestrator](walkthrough-2-proposal-team-orchestrator.md).
+Walkthroughs: [a market research deep agent](walkthrough-1-market-research-deep-agent.md), [a proposal team](walkthrough-2-proposal-team.md).

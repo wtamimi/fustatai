@@ -20,7 +20,7 @@ FustatAI is a sandbox environment for curiosity — to explore how AI agents and
 
 Follow our getting started guide [here](./docs/README.md).
 
-To learn how to use the app, with two step-by-step walkthroughs (a market research deep agent, and a proposal team built with an orchestrator), read the [user guide](./docs/user-guide/README.md).
+To learn how to use the app, with two step-by-step walkthroughs (a market research deep agent, and a proposal team), read the [user guide](./docs/user-guide/README.md).
 
 ## Features
 
@@ -28,21 +28,27 @@ To learn how to use the app, with two step-by-step walkthroughs (a market resear
 
 FustatAI v2 is two services: one web app and one orchestration service.
 
-### Web app: Agent Hub + Agent Studio (Next.js, `src/web`)
+### Web app: Hub + Studio (Next.js, `src/web`)
 
-One app with a top navigation bar to switch between the Hub and the Studio. Sign in with a username and password, create an account, or continue as the shared demo user. Everything you create belongs to your account.
+![Home, with a request that waits for an answer, recent chats and your agents](./docs/user-guide/images/04-home.png)
 
-- **Agent Hub**: pick a published agent and chat with it, reopen past conversations, approve tool calls (human in the loop), and follow a deep agent's plan and files.
-- **Agent Studio**: build agents and orchestrators, attach MCP servers and skills, and test them in the same chat the Hub uses.
+One app with one menu, on computers and phones, in a light and a dark look. Sign in with a username and password, create an account, or continue as the shared demo user. Everything you create belongs to your account.
+
+- **Home**: ask an agent something, answer requests that wait for you, and go back to recent chats.
+- **Chats** (Hub): chat with any published agent or team.
+  - **Approvals**: when a tool asks first, you allow the call, edit it, reply instead or skip it. This also works for agents inside a team, and for several requests at once.
+  - **Documents**: agents write reports, tables and web pages that open beside the chat, with every version kept. A web page runs in a sealed frame, apart from the app.
+  - Follow a deep agent's plan, and open any step to see what was sent and what came back.
+- **Agents** (Studio): describe an agent in a sentence and get a draft, or start from a blank one. Try it beside its settings before you publish it, and pick its icon from 40 ready-made tiles.
   - Standard agents and **deep agents** (LangChain deepagents: planning, virtual files, sub-agents, no shell).
-  - **Skills** in the Agent Skills format (`SKILL.md` + files): write, import as a zip, preview and test them.
-  - **AI generate**: describe an agent and get a draft form to review.
-  - **Designer**: a drag-and-drop canvas for an orchestrator and its agents, skills and MCP servers.
+- **Teams**: an orchestrator and its agents on one canvas. Drag agents, skills and tools onto it.
+- **Skills** in the Agent Skills format (`SKILL.md` + files): write, import, preview and test them.
+- **Tools** (MCP servers) and **Models** (LLM connections).
 
 ### Orchestration Service (FastAPI + LangGraph, `src/orchestrator`)
 
 - LLM-agnostic: OpenAI (and OpenAI-compatible servers through a base URL), Anthropic, Google Gemini, Groq and Ollama.
-- MCP servers over stdio, streamable HTTP or SSE, autonomous or supervised (each tool call waits for approval).
+- MCP servers over stdio, streamable HTTP or SSE, autonomous or supervised (each tool call waits for approval, and the decision is kept with the result).
 - Orchestrators that delegate to their agents (sub-agents as tools), and deep agents.
 - Users with sign-in tokens; every agent, skill, MCP server, LLM connection and conversation belongs to one user.
 - A LangGraph-compatible chat API: every agent and orchestrator can be called by any LangGraph SDK client with its id.
@@ -58,9 +64,9 @@ A defining part of FustatAI is how it was built. The project grew through vibe c
 
 ## Tech Stack
 
-Web app (Agent Hub + Agent Studio)
-- Next.js 16, React 19, TypeScript, Tailwind 4, shadcn/ui
-- LangGraph SDK for chat, React Flow for the designer
+Web app (Hub + Studio)
+- Next.js 16, React 19, TypeScript, Tailwind 4, shadcn/ui, also for the chat
+- LangGraph SDK for chat, React Flow for the team canvas
 
 Orchestration Service
 - Python 3.13, FastAPI, SQLAlchemy, Alembic, PostgreSQL
@@ -76,6 +82,7 @@ LLM / Agent Integrations
 - `main`: the released code.
 - `archive/v1`: v1 as it was before the v2 refresh, kept unchanged.
 - `refresh/v2`: the v2 refresh under review. The plan and decisions are in [docs/spec.md](./docs/spec.md).
+- `refresh/v2-glazed-tiles`: `refresh/v2` with the new front end, under review. See section 12 of the spec.
 
 ## Fun Facts
 
@@ -88,7 +95,7 @@ FustatAI has undergone three major ports as part of its exploration and learning
 1. OpenAI Agents SDK — the first experimental version
 2. Google ADK — the second experimental prototype
 3. LangGraph — the current architecture for agent orchestration
-4. v2 refresh — one web app, users, skills, deep agents and the designer
+4. v2 refresh — one web app, users, skills, deep agents, a team canvas and a new front end
 
 ### Next Steps
 

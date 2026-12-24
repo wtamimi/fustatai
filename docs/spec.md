@@ -271,3 +271,65 @@ Where the build differs from the plan, and why:
 Verified: 23 backend integration tests against PostgreSQL (scripted model, stdio MCP server); the legacy-to-v2 migration on sample v1 data, including downgrade; `next build` and `tsc`; sign-in, the proxy and a streamed chat end to end with a real `ChatOpenAI` against an OpenAI-compatible test server, and the LangGraph JS SDK against the proxy.
 
 Not verified: clicking through the UI in a browser, and real hosted LLM providers.
+
+---
+
+## 12. New front end on `refresh/v2-glazed-tiles` (2026-12-24)
+
+Cut from `refresh/v2`, not merged. It replaces the front end described in 9.3, 9.7 and section 11's note on UI kits: there is one kit now, and the chat is rebuilt on it.
+
+### What Waleed chose
+
+1. The glazed tiles look, with a light and dark toggle and the star logo.
+2. Colours spread, so that agents look different.
+3. The chat built with shadcn/ui, with documents beside it.
+4. People stay in the loop: every approval choice stays, and is easier to read.
+5. Icons picked from ready-made ones, not generated at random.
+6. The full front end built without further questions. The points below were settled during the build.
+
+### Flow
+
+- One menu: **Home**, **Hub** (Chats) and **Studio** (Agents, Teams, Skills, Tools, Models). On phones it is a bar at the bottom.
+- The screens say Team, Tool and Model. The code, the API and the database keep orchestrator, MCP server and API key.
+- An agent starts from a sentence. Its settings and **Try it** sit side by side, and it is published from the same page.
+- The team canvas is the team's page. It replaces both the orchestrator form and the separate designer. Links follow from who is in the team, so nobody draws them. Changes to member agents are saved together with the team, and the page says how many agents changed.
+- Addresses from `refresh/v2` still open the right page.
+
+### Approvals
+
+- Request: `[{"action_request": {"action", "args"}, "config": {allow_*}, "description", "agent"}]`. `agent` is new and names the agent that asks, which differs from the lead inside a team.
+- Resume: a list with one decision as before, or `{interrupt id: [decision]}` when several requests wait at once.
+- The decision is kept in the tool message's artifact (`decision`, and `args` for an edit), so the chat shows what a person decided and what really ran.
+- Thread lists report what paused threads wait for. Home and the menu use it.
+
+### Documents
+
+- Standard agents get a `write_document` tool when `settings.documents` is on. It is on for new agents in the web app, and off for agents that existed before.
+- Deep agents need no tool: the files they write are their documents.
+- A team passes its agents' documents up to the chat.
+- A document travels in the tool message's artifact, so it is saved with the conversation and isn't sent to the model again. Writing the same name again makes a version.
+- Web pages run in a sandboxed frame with an origin of its own and no network. The page's own policy (`frame-src 'self'`) stops the frame from going to another site.
+- Pictures in answers and documents show as links, because loading one could carry chat text to another site.
+
+### Icons
+
+- 40 presets in eight colours: 16 patterns and 24 symbols, listed in `icon_presets.json`.
+- Agents have one from the start: the service picks the least used colour, and people can change it. The migration gives existing agents one. A team shows its members' tiles, or a preset if someone picks one.
+
+### Removed
+
+- The old chat, inbox, tables, dialogs, forms and second UI kit, and the packages only they used.
+- Loading interface code from the service into the chat, and drawn links in the designer.
+
+### Verified
+
+- Service tests against PostgreSQL, including the four approval choices for an agent alone and for an agent inside an orchestrator, several requests at once, documents and icons.
+- Browser checks of every page on a computer and a phone, in light and dark: click-throughs, contrast, names for controls, long and Arabic text, and the sealed frame.
+- Both walkthroughs in the user guide, start to finish.
+
+All of this ran in Chromium with a stand-in model.
+
+### Not verified
+
+- Real hosted models.
+- Firefox and Safari.

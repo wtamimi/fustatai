@@ -3,7 +3,7 @@
 FustatAI v2 has two parts:
 
 - **Orchestration Service** (`src/orchestrator`): FastAPI backend and agent runtime, port 8000
-- **Web app** (`src/web`): Agent Hub and Agent Studio in one Next.js app, port 3000
+- **Web app** (`src/web`): Hub and Studio in one Next.js app, port 3000
 
 The browser only talks to the web app. The web app forwards API calls to the orchestration service with the signed-in user's token.
 
@@ -28,7 +28,7 @@ cd fustatai
 ```
 src/
 ├── orchestrator/   # Orchestration Service – API & agents runtime
-└── web/            # Web app – Agent Hub (src/hub) and Agent Studio (src/studio)
+└── web/            # Web app – Hub (src/hub) and Studio (src/studio)
 ```
 
 ## 3. Orchestration Service
@@ -62,6 +62,8 @@ uv run scripts/seed.py          # optional: sample agents, skills and an MCP ser
 ```
 
 Run `scripts/seed.py` again at any time to reset the demo account. It never touches other users.
+
+Upgrading from `refresh/v2`: `alembic upgrade head` also gives every existing agent one of the ready-made icons.
 
 Upgrading from v1: `alembic upgrade head` keeps your data and assigns everything that existed to the demo user.
 
@@ -108,10 +110,12 @@ It starts the orchestration service and the web app together and stops both on C
 
 ## 6. First steps
 
-1. **Studio → LLM Connections**: add a model (for example OpenAI with your key, or Ollama with base URL `http://localhost:11434`).
-2. **Studio → Agents → New agent**: use AI generate or fill in the form; choose Standard or Deep agent; attach MCP servers and skills.
-3. Open the agent's **Test** tab to chat with it, or publish it and open it from the **Hub**.
-4. **Studio → Orchestrators**: combine agents, then open the **designer** to arrange them on a canvas.
+1. **Models → Connect a model**: for example OpenAI with your key, or Ollama with base URL `http://localhost:11434`.
+2. **New agent**: describe the agent and get a draft, or start from a blank one. Add skills and tools under **What it can use**.
+3. Try it beside its settings, then choose **Publish** and chat with it from **Home** or **Chats**.
+4. **Teams → New team**: drag agents onto the canvas and tell the lead how to hand out the work.
+
+The [user guide](../user-guide/README.md) covers each page, with two full walkthroughs.
 
 ## 7. Calling agents from code
 
@@ -126,9 +130,19 @@ async for chunk in client.runs.stream(thread["thread_id"], "<agent id>", input={
     print(chunk.event, chunk.data)
 ```
 
+When a tool asks first, the run pauses with an interrupt that holds the request. Resume it with one decision for each request:
+
+```python
+state = await client.threads.get_state(thread["thread_id"])
+waiting = [i for task in state["tasks"] for i in task["interrupts"]]
+resume = {i["id"]: [{"type": "accept", "args": None}] for i in waiting}   # or "edit", "response", "ignore"
+async for chunk in client.runs.stream(thread["thread_id"], "<agent id>", command={"resume": resume}):
+    print(chunk.event, chunk.data)
+```
+
 ## 8. Troubleshooting
 
 - **Database connection failures**: check `.env` and that PostgreSQL is running.
 - **401 in the web app**: your session expired; sign in again. Check that `AUTH_SECRET` didn't change.
 - **The web app can't reach the service**: check `ORCHESTRATOR_API_URL` in `src/web/.env.local`.
-- **MCP server tools don't load**: open the server in Studio → MCP Servers and use its tools view to see the error.
+- **MCP server tools don't load**: open **Tools**, then the three dots on the tool and **See what it can do**, to see the error.
