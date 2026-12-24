@@ -142,7 +142,7 @@ export function DescribeAgent({ library, onEdit }: DescribeAgentProps) {
           </div>
 
           <h3 className="mt-8 mb-3 font-medium">Or start from a blank one</h3>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {BLANK.map(({ title, text: about, icon: Icon, href }) => (
               <Link key={title} href={href} className="rounded-xl border bg-card p-4 outline-none hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50">
                 <Icon className="mb-2 size-5 text-primary" />

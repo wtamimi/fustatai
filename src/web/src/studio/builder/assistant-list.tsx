@@ -28,7 +28,7 @@ export function AssistantList({ items, what, empty, onDelete, deleteNote }: Assi
   const [toDelete, setToDelete] = useState<Assistant | null>(null);
 
   if (error) return <p className="text-destructive">{error}</p>;
-  if (!items) return <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>;
+  if (!items) return <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>;
   if (!items.length) return empty;
 
   const term = search.trim().toLowerCase();
@@ -41,7 +41,7 @@ export function AssistantList({ items, what, empty, onDelete, deleteNote }: Assi
           <Input aria-label={`Search ${what}`} placeholder={`Search ${what}`} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
         </div>
       )}
-      <div className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
         {found.map((item) => (
           <AssistantCard
             key={item.id}

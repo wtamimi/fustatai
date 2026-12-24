@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const toolSchema = z.object({
-  name: z.string().trim().min(1, "Give the tool a name"),
+  name: z.string().trim().min(1, "Give the tool a name").max(100, "Use at most 100 characters"),
   isLocal: z.boolean(),
   command: z.string(),
   url: z.string(),

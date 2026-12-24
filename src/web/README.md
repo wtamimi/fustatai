@@ -1,20 +1,28 @@
 # FustatAI web app
 
-Agent Hub and Agent Studio in one Next.js 16 app.
+Hub and Studio in one Next.js 16 app.
 
 ```
 src/
   app/
     (auth)/login, (auth)/signup     public pages
-    (app)/hub/...                   Agent Hub: app gallery and chat
-    (app)/studio/...                Agent Studio: builders, test chat, skills, designer
+    (app)/home                      ask an agent, requests that wait, recent chats
+    (app)/hub, (app)/hub/c/[id]     every chat, and one chat
+    (app)/studio/...                agents, teams, skills, tools and models
     api/session/[action]            sign in, sign up, demo, sign out (sets an httpOnly cookie)
     api/proxy/[...path]             forwards API calls to the orchestration service with the token
   proxy.ts                          sends signed-out visitors to /login
-  hub/                              chat, threads, agent inbox (from the original Agent Hub)
-  studio/                           Studio components, hooks and API helpers
-  shared/                           UI kit, API client, session, brand tiles, theme toggle and the app menu
+  hub/chat/                         the chat: messages, steps, approvals, plan and documents
+  studio/                           builders, the team canvas, and the data they read and save
+  shared/
+    ui/                             the shadcn/ui kit, including its chat pieces
+    brand/                          logo, tiles and the preset icons
+    layout/, theme/, auth/, api/    menu, light and dark, session, API client
 ```
+
+- **Colours** are tokens in `app/globals.css`, with one set for light and one for dark.
+- **Preset icons** live in `shared/brand/icon-presets.json`. The service checks against its own copy, `src/orchestrator/src/core/icon_presets.json`: keep the two the same.
+- **Pages that agents write** run in a frame with `sandbox="allow-scripts"` and a policy that blocks the network, so they can't read the app or the session. Keep both when you change `hub/chat/document-view.tsx`.
 
 ## Run
 

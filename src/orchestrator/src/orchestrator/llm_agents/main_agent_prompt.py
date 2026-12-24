@@ -5,7 +5,7 @@ def get_system_prompt(orchestrator: DbOrchestrator) -> str:
     """Convert orchestrator config to a system instruction."""
     prompt = f"""You are {orchestrator.name}.
 
-Your goal is {orchestrator.description}.
+Your goal: {(orchestrator.description or "").strip().rstrip(".")}.
 
 You always follow these Instructions:
 {orchestrator.instructions}

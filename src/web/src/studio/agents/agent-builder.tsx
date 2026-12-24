@@ -170,7 +170,7 @@ export function AgentBuilder({ agent, initial, library }: AgentBuilderProps) {
             trigger={<AddButton>{isDeep ? "Add a skill, tool or agent" : "Add a skill or tool"}</AddButton>}
           />
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {using.map((item) => <CapabilityCard key={`${item.kind}:${item.id}`} item={item} onRemove={() => toggle(item.kind, item.id, false)} />)}
           {!isDeep && (
             <label className="flex cursor-pointer items-center gap-3 rounded-md border bg-card px-3 py-2.5 text-sm">
@@ -188,7 +188,7 @@ export function AgentBuilder({ agent, initial, library }: AgentBuilderProps) {
         </p>
       </section>
 
-      <section aria-label="Model and kind" className="grid gap-5 sm:grid-cols-2">
+      <section aria-label="Model and kind" className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field label="Model" error={errors.api_key_id}>
           {(control) => <ModelSelect {...control} models={library.models} value={draft.api_key_id} onChange={(api_key_id) => set({ api_key_id })} className="w-full" />}
         </Field>

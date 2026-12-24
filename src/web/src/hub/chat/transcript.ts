@@ -151,7 +151,7 @@ export function collectDocuments(messages: Message[], files: Record<string, unkn
 
 export function readable(name: string) {
   const text = name.replace(/[_-]+/g, " ").trim();
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return (text.charAt(0).toUpperCase() + text.slice(1)).replace(/\b(url|id|api|sql|csv|pdf)\b/gi, (word) => word.toUpperCase());
 }
 
 const str = (value: unknown) => (typeof value === "string" ? value : "");

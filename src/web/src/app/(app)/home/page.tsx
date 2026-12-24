@@ -130,11 +130,11 @@ export default function HomePage() {
       <div className="px-4 py-7 md:px-10">
         {error && <p className="mb-6 text-destructive">{error}</p>}
         {assistants === null ? (
-          !error && <div className="grid gap-4 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
+          !error && <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
         ) : isNew ? (
           <GettingStarted hasModel={hasModel} />
         ) : (
-          <div className="grid items-start gap-8 lg:grid-cols-[2fr_3fr] lg:gap-10">
+          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10">
             <div className="space-y-8">
               {waitingHere.length > 0 && (
                 <section aria-labelledby="waiting-title">
@@ -170,7 +170,7 @@ export default function HomePage() {
                 <h2 id="agents-title" className="text-lg font-medium">Your agents and teams</h2>
                 <Link href="/studio/agents" className="text-sm text-primary hover:underline">See all</Link>
               </div>
-              <div className="grid gap-3.5 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
                 {published.slice(0, 7).map((a) => <AssistantCard key={a.id} assistant={a} href={`/hub/c/${a.id}`} />)}
                 <Link href="/studio/agents/new" className="flex items-center gap-4 rounded-xl border border-dashed border-input p-4 outline-none hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50">
                   <span className="grid size-13 shrink-0 place-items-center rounded-xl border border-dashed border-input text-primary"><Plus className="size-5" /></span>

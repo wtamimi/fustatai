@@ -1,7 +1,7 @@
 "use client";
 
 import "@xyflow/react/dist/style.css";
-import { createContext, DragEvent, RefObject, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, DragEvent, useContext, useEffect, useMemo, useState } from "react";
 import {
   Background, BackgroundVariant, Controls, Edge, Handle, Node, NodeProps, Position, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow,
 } from "@xyflow/react";
@@ -74,8 +74,8 @@ function defaultPosition(index: number, count: number) {
 interface TeamCanvasProps {
   cards: CanvasCard[];
   positions: Positions;
-  /** Kept up to date with where every card is, so that a save can store it. */
-  places: RefObject<Positions>;
+  /** Told where every card is, so that a save can store it. */
+  onPlaces: (positions: Positions) => void;
   selected: string;
   dragging: DragItem | null;
   onSelect: (id: string) => void;
@@ -85,7 +85,7 @@ interface TeamCanvasProps {
   onDropItem: (item: DragItem, target: string | null, position: { x: number; y: number }) => void;
 }
 
-function Canvas({ cards, positions, places, selected, dragging, onSelect, onMove, onRemove, onDropItem }: TeamCanvasProps) {
+function Canvas({ cards, positions, onPlaces, selected, dragging, onSelect, onMove, onRemove, onDropItem }: TeamCanvasProps) {
   const { screenToFlowPosition, fitView } = useReactFlow();
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [over, setOver] = useState<string | null>(null);
@@ -93,24 +93,28 @@ function Canvas({ cards, positions, places, selected, dragging, onSelect, onMove
 
   useEffect(() => {
     const members = ids.split(",").filter((id) => id !== LEAD);
+    // Until someone moves a card, the whole team is laid out again when it changes.
+    const untouched = ids.split(",").every((id) => !positions[id]);
     setNodes((before) => [LEAD, ...members].map((id) => {
       const existing = before.find((n) => n.id === id);
       // A card that joins others goes to the right of them.
       const others = before.filter((n) => n.id !== LEAD).map((n) => n.position);
       const beside = others.length ? { x: Math.max(...others.map((p) => p.x)) + GAP, y: Math.min(...others.map((p) => p.y)) } : defaultPosition(members.indexOf(id), members.length);
-      const position = existing?.position ?? positions[id] ?? (id === LEAD ? { x: 0, y: 0 } : beside);
+      const position = untouched
+        ? (id === LEAD ? { x: 0, y: 0 } : defaultPosition(members.indexOf(id), members.length))
+        : (existing?.position ?? positions[id] ?? (id === LEAD ? { x: 0, y: 0 } : beside));
       return { ...existing, id, type: "card", position, data: {}, deletable: id !== LEAD };
     }));
     // Show a card that was just added.
-    const timer = setTimeout(() => fitView({ maxZoom: 1, padding: 0.12, duration: 250 }), 60);
+    const timer = setTimeout(() => fitView({ maxZoom: 1, padding: "4%", duration: 250 }), 60);
     return () => clearTimeout(timer);
     // positions only place cards that are new on the canvas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids, setNodes, fitView]);
 
   useEffect(() => {
-    places.current = Object.fromEntries(nodes.map((n) => [n.id, { x: Math.round(n.position.x), y: Math.round(n.position.y) }]));
-  }, [nodes, places]);
+    onPlaces(Object.fromEntries(nodes.map((n) => [n.id, { x: Math.round(n.position.x), y: Math.round(n.position.y) }])));
+  }, [nodes, onPlaces]);
 
   const edges = useMemo<Edge[]>(() => cards.filter((c) => c.id !== LEAD).map((c) => ({ id: `${LEAD}->${c.id}`, source: LEAD, target: c.id, focusable: false, deletable: false })), [cards]);
   const context = useMemo(() => ({ cards: new Map(cards.map((c) => [c.id, c])), selected, over }), [cards, selected, over]);
@@ -144,7 +148,7 @@ function Canvas({ cards, positions, places, selected, dragging, onSelect, onMove
           deleteKeyCode={["Backspace", "Delete"]}
           minZoom={0.3}
           fitView
-          fitViewOptions={{ maxZoom: 1, padding: 0.12 }}
+          fitViewOptions={{ maxZoom: 1, padding: "4%" }}
         >
           <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} />
           <Controls showInteractive={false} orientation="horizontal" className="max-md:hidden!" />

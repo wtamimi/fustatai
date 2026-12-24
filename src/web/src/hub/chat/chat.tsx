@@ -206,7 +206,7 @@ export function Chat({ assistant, compact = false, disabledReason }: ChatProps) 
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
             {assistant && <AssistantTile assistant={assistant} className={compact ? "size-14" : "size-20"} />}
             <h2 className={compact ? "text-lg font-medium" : "text-2xl font-medium"}>{name}</h2>
-            <p className="max-w-md text-sm text-muted-foreground">{disabledReason ?? assistant?.description}</p>
+            <p dir="auto" className="max-w-md text-sm wrap-anywhere text-muted-foreground">{disabledReason ?? assistant?.description}</p>
           </div>
         )}
         <div className={cn("w-full shrink-0 pb-3 md:pb-5", compact ? "px-3" : "mx-auto max-w-3xl px-3 md:px-6")}>

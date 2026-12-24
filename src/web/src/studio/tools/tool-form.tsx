@@ -110,14 +110,14 @@ export function ToolForm({ tool, onClose, onSaved }: { tool?: McpServer; onClose
           <Field label="Description" hint="What it is for, so you and your agents know when to use it.">{(control) => <Input {...control} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Reads web pages" />}</Field>
           <div role="radiogroup" aria-label="Before it runs" className="space-y-1.5">
             <p className="text-sm font-medium">Before it runs</p>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Choice selected={mode === "supervised"} onClick={() => setMode("supervised")} icon={<Hand />} title="Asks you first" text="You allow, change or skip each use in the chat" />
               <Choice selected={mode === "autonomous"} onClick={() => setMode("autonomous")} icon={<Zap />} title="Runs on its own" text="For tools that only read things you're fine with" />
             </div>
           </div>
           <div role="radiogroup" aria-label="Where it runs" className="space-y-1.5">
             <p className="text-sm font-medium">Where it runs</p>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Choice selected={!isLocal} onClick={() => setIsLocal(false)} icon={<Globe />} title="At a web address" text="Someone hosts it, or you do" />
               <Choice selected={isLocal} onClick={() => setIsLocal(true)} icon={<SquareTerminal />} title="Beside the service" text="A command starts it, like npx or uvx" />
             </div>
@@ -130,7 +130,7 @@ export function ToolForm({ tool, onClose, onSaved }: { tool?: McpServer; onClose
             </>
           ) : (
             <>
-              <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_12rem]">
                 <Field label="Address" error={errors.url}>{(control) => <Input {...control} type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://tools.example.com/mcp" />}</Field>
                 <Field label="Connection">
                   {(control) => (

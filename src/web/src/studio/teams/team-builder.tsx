@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ReactNode, useMemo, useRef, useState } from "react";
+import { ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { GripVertical, Play } from "lucide-react";
 import { toast } from "sonner";
 import { HubChat } from "@/hub/chat/hub-chat";
@@ -81,6 +81,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
   const [dragging, setDragging] = useState<DragItem | null>(null);
   const [search, setSearch] = useState("");
   const places = useRef<Positions>({});
+  const keepPlaces = useCallback((positions: Positions) => { places.current = positions; }, []);
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
 
   const set = (change: Partial<TeamDraft>) => {
@@ -332,7 +333,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
           <TeamCanvas
             cards={cards}
             positions={draft.positions}
-            places={places}
+            onPlaces={keepPlaces}
             selected={current ? selected : LEAD}
             dragging={dragging}
             onSelect={setSelected}

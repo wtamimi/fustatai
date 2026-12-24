@@ -24,11 +24,11 @@ export function ThreadRow({ thread, assistant, actions }: { thread: Thread; assi
     <li className="relative flex items-center gap-3.5 py-3 first:pt-1">
       <AssistantTile assistant={assistant} className="size-10" />
       <div className="min-w-0 flex-1">
-        <Link href={threadHref(thread)} className="block truncate rounded-sm outline-none after:absolute after:inset-0 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <Link href={threadHref(thread)} className="block truncate text-left [unicode-bidi:plaintext] rounded-sm outline-none after:absolute after:inset-0 hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50">
           {threadTitle(thread)}
         </Link>
         <p className="truncate text-sm text-muted-foreground">
-          {assistant.name}, {isWaiting ? <span className="text-warning">{waitingFor(thread)}</span> : threadAge(thread)}
+          <bdi>{assistant.name}</bdi>, {isWaiting ? <span className="text-warning">{waitingFor(thread)}</span> : threadAge(thread)}
         </p>
       </div>
       {actions && <div className="relative z-10 flex shrink-0">{actions}</div>}

@@ -185,3 +185,8 @@
   --xy-controls-button-border-color: var(--border);
   --xy-minimap-background-color: var(--card);
 }
+
+/* Names and descriptions can be in Arabic or English: each one keeps its own direction, and stays where the layout puts it. */
+@layer base {
+  h1, h2, h3, h4, p { unicode-bidi: plaintext; text-align: -webkit-match-parent; text-align: match-parent; }
+}

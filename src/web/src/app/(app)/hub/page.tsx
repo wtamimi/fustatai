@@ -64,13 +64,13 @@ export default function ChatsPage() {
           )}
         </div>
         {assistants === null ? (
-          <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
         ) : published.length === 0 ? (
           <EmptyState icon={<MessagesSquare />} title="No published agents yet" action={<Button asChild><Link href="/studio/agents">Open your agents</Link></Button>}>
             Publish an agent or a team, and you can chat with it here.
           </EmptyState>
         ) : (
-          <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-3">{startable.map((a) => <AssistantCard key={a.id} assistant={a} href={`/hub/c/${a.id}`} />)}</div>
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">{startable.map((a) => <AssistantCard key={a.id} assistant={a} href={`/hub/c/${a.id}`} />)}</div>
         )}
       </section>
 

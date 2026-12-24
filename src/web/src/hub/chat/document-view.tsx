@@ -103,7 +103,7 @@ export function DocumentView({ document: doc, onClose }: { document: ChatDocumen
         <Button variant="ghost" size="icon-sm" aria-label="Close the document" title="Close" onClick={onClose}><X /></Button>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
-        {hasPreview && view === "preview" ? <Preview path={doc.path} content={content} /> : <pre className="p-5 font-mono text-xs whitespace-pre-wrap wrap-anywhere">{content}</pre>}
+        {hasPreview && view === "preview" ? <Preview path={doc.path} content={content} /> : <pre dir="auto" className="p-5 font-mono text-xs whitespace-pre-wrap wrap-anywhere">{content}</pre>}
       </div>
     </section>
   );

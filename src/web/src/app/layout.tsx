@@ -19,7 +19,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="antialiased">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <NuqsAdapter>{children}</NuqsAdapter>
-          <Toaster />
+          <Toaster position="top-center" offset={76} mobileOffset={72} />
         </ThemeProvider>
       </body>
     </html>

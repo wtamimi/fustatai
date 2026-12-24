@@ -50,9 +50,9 @@ function Arguments({ args }: { args: Record<string, unknown> }) {
   return (
     <dl className="max-h-72 divide-y divide-warning-border/60 overflow-y-auto rounded-lg border border-warning-border bg-card text-sm">
       {entries.map(([key, value]) => (
-        <div key={key} className="grid gap-x-4 gap-y-0.5 px-3 py-2 sm:grid-cols-[8rem_1fr]">
+        <div key={key} className="grid grid-cols-1 gap-x-4 gap-y-0.5 px-3 py-2 sm:grid-cols-[8rem_1fr]">
           <dt className="text-muted-foreground">{readable(key)}</dt>
-          <dd className="min-w-0 whitespace-pre-wrap wrap-anywhere">{typeof value === "string" ? value : JSON.stringify(value, null, 2)}</dd>
+          <dd dir="auto" className="min-w-0 whitespace-pre-wrap wrap-anywhere">{typeof value === "string" ? value : JSON.stringify(value, null, 2)}</dd>
         </div>
       ))}
     </dl>

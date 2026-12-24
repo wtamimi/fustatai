@@ -61,7 +61,7 @@ export function HumanMessage({ message }: { message: ChatMessage }) {
             </div>
           </div>
         ) : (
-          text && <Bubble className="whitespace-pre-wrap">{text}</Bubble>
+          text && <Bubble dir="auto" className="whitespace-pre-wrap">{text}</Bubble>
         )}
         {draft === null && (
           <MessageFooter className={cn(ON_HOVER, "-mb-6 max-md:-mb-4")}>

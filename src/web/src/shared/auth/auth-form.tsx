@@ -47,7 +47,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   return (
-    <div className="grid min-h-svh lg:grid-cols-[57fr_43fr]">
+    <div className="grid grid-cols-1 min-h-svh lg:grid-cols-[57fr_43fr]">
       <TileWall className="hidden h-svh w-full lg:sticky lg:top-0 lg:block dark:brightness-[.82]" />
       <div className="flex flex-col p-5">
         <ThemeToggle className="ml-auto" />

@@ -35,7 +35,7 @@ export function History({ onPick }: { onPick: () => void }) {
             onClick={() => { openThread(thread.thread_id); onPick(); }}
             className="w-full rounded-md px-3 py-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current]:bg-accent"
           >
-            <span className="block truncate text-sm">{threadTitle(thread)}</span>
+            <span className="block truncate text-left text-sm [unicode-bidi:plaintext]">{threadTitle(thread)}</span>
             <span className={`text-xs ${thread.status === "interrupted" ? "text-warning" : "text-muted-foreground"}`}>
               {thread.status === "interrupted" ? "Waiting for you" : threadAge(thread)}
             </span>

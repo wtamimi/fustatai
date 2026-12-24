@@ -5,6 +5,7 @@ import { Badge } from "@/shared/ui/badge";
 import {
   Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle,
 } from "@/shared/ui/trace";
+import { Markdown } from "./markdown";
 import { Decision, describeStep, Step } from "./transcript";
 
 const ICONS: Record<ReturnType<typeof describeStep>["kind"], LucideIcon> = {
@@ -18,7 +19,7 @@ function Json({ title, value }: { title: string; value: unknown }) {
   return (
     <div className="min-w-0">
       <p className="mb-1 text-xs text-muted-foreground">{title}</p>
-      <pre className="max-h-64 overflow-auto rounded-md border bg-muted/60 p-2.5 font-mono text-xs whitespace-pre-wrap wrap-anywhere">{text}</pre>
+      <pre dir="auto" className="max-h-64 overflow-auto rounded-md border bg-muted/60 p-2.5 font-mono text-xs whitespace-pre-wrap wrap-anywhere">{text}</pre>
     </div>
   );
 }
@@ -43,9 +44,14 @@ function StepLine({ step, onOpenDocument }: { step: Step; onOpenDocument: (path:
           </TraceLine>
         </TraceCollapsibleTrigger>
         <TraceCollapsibleContent className="space-y-2.5">
-          <Json title={step.decision?.decision === "edit" ? "What the agent asked for" : "Sent"} value={step.args} />
+          <Json title={step.decision?.decision === "edit" ? "What the agent asked for" : kind === "agent" ? "What it was asked" : "Sent"} value={kind === "agent" ? (step.args.task ?? step.args.description ?? step.args) : step.args} />
           {step.decision?.decision === "edit" && <Json title="What ran, after your edit" value={step.decision.args} />}
-          {step.result !== undefined && <Json title="Result" value={step.result || "(empty)"} />}
+          {step.result !== undefined && (kind === "agent" ? (
+            <div>
+              <p className="mb-1 text-xs text-muted-foreground">What it answered</p>
+              <div className="max-h-96 overflow-auto rounded-md border bg-card px-4 py-3"><Markdown>{step.result}</Markdown></div>
+            </div>
+          ) : <Json title="Result" value={step.result || "(empty)"} />)}
         </TraceCollapsibleContent>
       </TraceCollapsible>
       {written.length > 0 && (

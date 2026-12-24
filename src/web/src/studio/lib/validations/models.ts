@@ -16,8 +16,8 @@ export function normalizeProvider(value: string) {
 }
 
 export const modelSchema = z.object({
-  name: z.string().trim().min(1, "Give the connection a name"),
+  name: z.string().trim().min(1, "Give the connection a name").max(100, "Use at most 100 characters"),
   provider_name: z.string().min(1, "Pick a provider"),
-  model_name: z.string().trim().min(1, "Add the model's id"),
-  base_url: z.string().trim().regex(/^(https?:\/\/\S+)?$/, "Add an address that starts with http:// or https://, or leave it empty"),
+  model_name: z.string().trim().min(1, "Add the model's id").max(100, "Use at most 100 characters"),
+  base_url: z.string().trim().max(255, "Use at most 255 characters").regex(/^(https?:\/\/\S+)?$/, "Add an address that starts with http:// or https://, or leave it empty"),
 });
