@@ -28,7 +28,8 @@ export function AppHeader() {
       <div ref={setTitle} className="peer flex min-w-0 items-center gap-3" />
       <span className="hidden truncate font-medium peer-empty:inline">{active?.title}</span>
       <div className="ml-auto flex shrink-0 items-center gap-2 md:gap-3">
-        <ThemeToggle />
+        {/* On phones it is under More. */}
+        <ThemeToggle className="max-md:hidden" />
         <div ref={setActions} className="flex items-center gap-2 empty:hidden" />
       </div>
     </header>

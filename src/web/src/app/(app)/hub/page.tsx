@@ -79,8 +79,8 @@ export default function ChatsPage() {
           <div className="mb-3 flex flex-wrap items-center gap-3">
             <h2 id="earlier" className="mr-auto text-lg font-medium">Earlier chats</h2>
             <ToggleGroup type="single" variant="outline" size="sm" value={show} onValueChange={(v) => v && setShow(v)} aria-label="Which chats">
-              <ToggleGroupItem value="all" className="px-3">All</ToggleGroupItem>
-              <ToggleGroupItem value="waiting" className="px-3">Waiting for you</ToggleGroupItem>
+              <ToggleGroupItem value="all" className="flex-none px-3">All</ToggleGroupItem>
+              <ToggleGroupItem value="waiting" className="flex-none px-3">Waiting for you</ToggleGroupItem>
             </ToggleGroup>
             <div className="relative w-full sm:w-64">
               <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

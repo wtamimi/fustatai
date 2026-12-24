@@ -20,6 +20,8 @@ interface BuilderHeaderProps {
   published: boolean;
   category: string;
   dirty: boolean;
+  /** Something would be lost by leaving. */
+  atRisk?: boolean;
   saving: boolean;
   onSave: () => void;
   onPublish: (published: boolean, category: string) => Promise<boolean>;
@@ -27,16 +29,29 @@ interface BuilderHeaderProps {
 }
 
 /** The top bar of the agent and team builders: what it is, Save and Publish. */
-export function BuilderHeader({ tile, name, id, published, category, dirty, saving, onSave, onPublish, actions }: BuilderHeaderProps) {
+export function BuilderHeader({ tile, name, id, published, category, dirty, atRisk = dirty, saving, onSave, onPublish, actions }: BuilderHeaderProps) {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(category);
 
   useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    if (!atRisk) return;
+    const onUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    // Links inside the app don't unload the page, so they need their own question.
+    const onLink = (event: MouseEvent) => {
+      const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
+      if (!link || link.target === "_blank" || event.ctrlKey || event.metaKey) return;
+      if (!window.confirm("Leave without saving your changes?")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", onUnload);
+    document.addEventListener("click", onLink, true);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      document.removeEventListener("click", onLink, true);
+    };
+  }, [atRisk]);
 
   const publish = async (value: boolean) => {
     if (await onPublish(value, picked)) setOpen(false);
@@ -48,7 +63,7 @@ export function BuilderHeader({ tile, name, id, published, category, dirty, savi
         actions={
           <>
             {actions}
-            <Button variant="outline" onClick={onSave} disabled={saving || (!dirty && id !== null)} aria-label="Save">
+            <Button variant="outline" onClick={onSave} disabled={saving || !dirty} aria-label="Save">
               {saving ? <Loader2 className="animate-spin" /> : <Save />} <span className="max-md:hidden">Save</span>
             </Button>
             <Button onClick={() => { setPicked(category); setOpen(true); }} disabled={saving} aria-label={published ? "Published" : "Publish"} variant={published ? "secondary" : "default"}>
@@ -60,7 +75,7 @@ export function BuilderHeader({ tile, name, id, published, category, dirty, savi
         {tile}
         <HeaderTitle>{name}</HeaderTitle>
         <Badge variant="secondary" className={`max-lg:hidden ${published ? "bg-success-soft text-success" : ""}`}>
-          {dirty ? "Unsaved changes" : published ? "In the Hub" : "Not published yet"}
+          {id === null ? "Not saved yet" : dirty ? "Unsaved changes" : published ? "In the Hub" : "Not published yet"}
         </Badge>
       </PageHeader>
 

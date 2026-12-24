@@ -95,6 +95,8 @@ async def test_several_requests_at_once(client, user, api_key, model):
     await run(client, headers, thread_id, agent["id"], command={"resume": {requests["two"]: [{"type": "ignore", "args": None}]}})
     left = await pending(client, headers, thread_id)
     assert [i["id"] for i in left] == [requests["one"]]
+    state = (await client.get(f"/chat/threads/{thread_id}/state", headers=headers)).json()
+    assert [i["id"] for t in state["tasks"] for i in t["interrupts"]] == [requests["one"]]
 
     events = await run(client, headers, thread_id, agent["id"], command={"resume": {requests["one"]: [{"type": "accept", "args": None}]}})
     messages = last_values(events)["messages"]

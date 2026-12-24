@@ -64,10 +64,16 @@ export function Chat({ assistant, compact = false, disabledReason }: ChatProps) 
   const { messages, isLoading, interrupts } = stream;
   const waiting = isLoading ? [] : interrupts.filter((i) => i.value !== undefined);
   const isWaiting = waiting.length > 0;
+  const requests = waiting.map((interrupt) => parseRequest(interrupt));
+  const requestIds = requests.map((r) => r?.id).join();
   const todos = stream.values?.todos ?? [];
   const files = stream.values?.files;
 
-  const blocks = useMemo(() => buildBlocks(messages, { isLoading, isWaiting }), [messages, isLoading, isWaiting]);
+  const blocks = useMemo(() => buildBlocks(messages, {
+    isLoading, waiting: requests.filter((r) => r !== null), members: assistant?.members.map((m) => m.name) ?? [],
+  // requests are new objects on every render; their ids say whether they changed.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [messages, isLoading, assistant, requestIds]);
   const documents = useMemo(() => collectDocuments(messages, files), [messages, files]);
   const [openPath, setOpenPath] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -180,8 +186,7 @@ export function Chat({ assistant, compact = false, disabledReason }: ChatProps) 
                 return <Answer key={block.key} message={block.message} text={block.text} canRepeat={block === lastAnswer && !isWaiting} />;
               })}
               {thinking && <Thinking />}
-              {waiting.map((interrupt, i) => {
-                const request = parseRequest(interrupt);
+              {requests.map((request, i) => {
                 if (!request) return <Alert key={i}><AlertDescription>This agent is waiting for something the chat can&apos;t show. Answer it through the API.</AlertDescription></Alert>;
                 return <Approval key={request.id ?? i} request={request} chattingWith={assistant?.name} disabled={isLoading} onDecide={(response) => decide(request.id, response)} />;
               })}

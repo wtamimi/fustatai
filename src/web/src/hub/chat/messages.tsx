@@ -64,7 +64,7 @@ export function HumanMessage({ message }: { message: ChatMessage }) {
           text && <Bubble className="whitespace-pre-wrap">{text}</Bubble>
         )}
         {draft === null && (
-          <MessageFooter className={ON_HOVER}>
+          <MessageFooter className={cn(ON_HOVER, "-mb-6 max-md:-mb-4")}>
             <Versions message={message} />
             <CopyButton text={text} label="Copy your message" />
             <Button variant="ghost" size="icon-sm" aria-label="Edit your message" title="Edit" disabled={stream.isLoading} onClick={() => setDraft(text)}><Pencil /></Button>

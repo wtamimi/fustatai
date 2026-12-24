@@ -13,7 +13,10 @@ export interface Step {
   name: string;
   args: Record<string, unknown>;
   result?: string;
-  state: "running" | "waiting" | "done" | "error" | "stopped";
+  /** "answered": you decided, and it goes on once the other requests are answered too. */
+  state: "running" | "waiting" | "answered" | "done" | "error" | "stopped";
+  /** Who a hand-over went to, by the name the user gave it. */
+  agent?: string;
   decision?: Decision;
   documents: string[];
 }
@@ -60,9 +63,35 @@ export function closeOpenCalls(messages: Message[]): Message[] {
   }));
 }
 
-export function buildBlocks(messages: Message[], { isLoading, isWaiting }: { isLoading: boolean; isWaiting: boolean }): Block[] {
+/** Agent names as they appear in tool names: "Meeting Scribe" is ask_meeting_scribe. */
+const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+function handoverTo(call: { name: string; args?: Record<string, unknown> }) {
+  if (call.name.startsWith("ask_")) return call.name.slice(4);
+  return call.name === "task" ? str(call.args?.subagent_type) : null;
+}
+
+function waitsOn(call: { name: string; args?: Record<string, unknown> }, request: ApprovalRequest) {
+  const agent = handoverTo(call);
+  return agent ? plain(agent) === plain(request.agent ?? "") : call.name === request.action && JSON.stringify(call.args ?? {}) === JSON.stringify(request.args);
+}
+
+interface Context {
+  isLoading: boolean;
+  waiting: ApprovalRequest[];
+  /** Names of the agents it can hand work to. */
+  members: string[];
+}
+
+export function buildBlocks(messages: Message[], { isLoading, waiting, members }: Context): Block[] {
   const results = new Map(messages.filter((m) => m.type === "tool").map((m) => [(m as ToolMessage).tool_call_id, m as ToolMessage]));
   const blocks: Block[] = [];
+  const open = messages.flatMap(toolCalls).filter((call) => !results.has(call.id ?? ""));
+  const allPlaced = waiting.every((request) => open.some((call) => waitsOn(call, request)));
+  const openState = (call: (typeof open)[number]): Step["state"] => {
+    if (!waiting.length) return isLoading ? "running" : "stopped";
+    return allPlaced && !waiting.some((request) => waitsOn(call, request)) ? "answered" : "waiting";
+  };
   messages.forEach((message, index) => {
     const key = message.id ?? `${message.type}-${index}`;
     if (message.type === "human") blocks.push({ type: "human", key, message });
@@ -76,7 +105,8 @@ export function buildBlocks(messages: Message[], { isLoading, isWaiting }: { isL
       return {
         id: call.id ?? `${key}-${i}`, name: call.name, args: call.args ?? {},
         result: result && !stopped ? resultText(result.content) : undefined,
-        state: stopped ? "stopped" : result ? (result.status === "error" ? "error" : "done") : isWaiting ? "waiting" : isLoading ? "running" : "stopped",
+        state: stopped ? "stopped" : result ? (result.status === "error" ? "error" : "done") : openState(call),
+        agent: members.find((name) => plain(name) === plain(handoverTo(call) ?? "")),
         decision: artifact.decision ? { decision: artifact.decision, args: artifact.args } : undefined,
         documents: (artifact.documents ?? []).map((d) => d.path),
       };
@@ -128,7 +158,7 @@ const str = (value: unknown) => (typeof value === "string" ? value : "");
 const firstLine = (value: unknown) => str(value).split("\n")[0].trim();
 
 /** One line per tool call, in words: what the agent does or did. */
-export function describeStep({ name, args, state }: Pick<Step, "name" | "args" | "state">): { kind: "plan" | "skill" | "file" | "look" | "agent" | "document" | "tool"; title: string; detail?: string } {
+export function describeStep({ name, args, state, agent, decision }: Pick<Step, "name" | "args" | "state" | "agent" | "decision">): { kind: "plan" | "skill" | "file" | "look" | "agent" | "document" | "tool"; title: string; detail?: string } {
   const open = state !== "done" && state !== "error";
   const say = (doing: string, done: string) => (open ? doing : done);
   const path = str(args.file_path ?? args.path).replace(/^\//, "");
@@ -136,7 +166,10 @@ export function describeStep({ name, args, state }: Pick<Step, "name" | "args" |
 
   switch (name) {
     case "write_todos": {
-      const count = Array.isArray(args.todos) ? args.todos.length : 0;
+      const todos = (Array.isArray(args.todos) ? args.todos : []) as { status?: string }[];
+      const count = todos.length;
+      const done = todos.filter((todo) => todo?.status === "completed").length;
+      if (done) return { kind: "plan", title: say("Updating the plan", "Updated the plan"), detail: `${done} of ${count} done` };
       return { kind: "plan", title: say("Planning", `Set a plan with ${count} ${count === 1 ? "step" : "steps"}`) };
     }
     case "read_file":
@@ -150,15 +183,18 @@ export function describeStep({ name, args, state }: Pick<Step, "name" | "args" |
       return { kind: "look", title: say("Looking through its files", "Looked through its files") };
     case "write_document":
       return { kind: "document", title: say(`Writing ${str(args.filename) || "a document"}`, `Wrote ${str(args.filename)}`) };
-    case "task":
-      return { kind: "agent", title: say(`Asking ${readable(str(args.subagent_type)) || "a helper"}`, `Asked ${readable(str(args.subagent_type)) || "a helper"}`), detail: firstLine(args.description) };
+    case "task": {
+      const helper = agent ?? (readable(str(args.subagent_type)) || "a helper");
+      return { kind: "agent", title: say(`Asking ${helper}`, `Asked ${helper}`), detail: firstLine(args.description) };
+    }
   }
   if (name.startsWith("ask_")) {
-    const agent = readable(name.slice(4));
-    return { kind: "agent", title: say(`Asking ${agent}`, `Asked ${agent}`), detail: firstLine(args.task) };
+    const who = agent ?? readable(name.slice(4));
+    return { kind: "agent", title: say(`Asking ${who}`, `Asked ${who}`), detail: firstLine(args.task) };
   }
+  const didNotRun = decision?.decision === "response" || decision?.decision === "ignore";
   const detail = Object.values(args).find((v) => typeof v === "string" || typeof v === "number");
-  return { kind: "tool", title: say(`Using ${readable(name)}`, `Used ${readable(name)}`), detail: detail === undefined ? undefined : firstLine(String(detail)) };
+  return { kind: "tool", title: didNotRun ? `Didn't use ${readable(name)}` : say(`Using ${readable(name)}`, `Used ${readable(name)}`), detail: detail === undefined ? undefined : firstLine(String(detail)) };
 }
 
 /** A pending request for approval, in the Agent Inbox shape the service sends. */

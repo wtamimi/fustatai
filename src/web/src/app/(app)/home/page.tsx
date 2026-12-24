@@ -112,9 +112,9 @@ export default function HomePage() {
     <>
       <PageHeader actions={<Button asChild><Link href="/studio/agents/new" aria-label="New agent"><Plus /> <span className="max-md:hidden">New agent</span></Link></Button>} />
       <section className="relative overflow-hidden bg-banner">
-        <TileWall width={900} height={520} step={194} ground={null} className="absolute inset-y-0 right-0 h-full w-[34%] min-w-52 [mask-image:linear-gradient(to_right,transparent,black_70%)] max-md:opacity-70" />
+        <TileWall width={900} height={520} step={194} ground={null} className="absolute inset-y-0 right-0 h-full w-22 [mask-image:linear-gradient(to_right,transparent,black_70%)] md:w-[34%] md:min-w-52" />
         <div className="relative px-4 py-8 md:px-10 md:py-11">
-          <h1 className="mb-5 max-w-xs text-2xl font-medium tracking-tight text-banner-foreground sm:max-w-none md:text-[2rem]">What do you need done?</h1>
+          <h1 className="mb-5 text-2xl font-medium tracking-tight text-banner-foreground md:text-[2rem]">What do you need done?</h1>
           <Composer
             tall
             placeholder={isNew ? "Build your first agent, then ask it here" : "Paste a document, ask a question or describe the job"}

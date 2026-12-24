@@ -18,7 +18,7 @@ import { ToolActionsDialog } from "@/studio/tools/tool-actions-dialog";
 import { ToolForm } from "@/studio/tools/tool-form";
 
 function whereItRuns(tool: McpServer) {
-  if (tool.transport === "stdio") return tool.config_json.command;
+  if (tool.transport === "stdio") return tool.config_json.command?.split("/").pop();
   try {
     return new URL(tool.config_json.url ?? "").host;
   } catch {

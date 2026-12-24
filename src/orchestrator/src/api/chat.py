@@ -141,12 +141,14 @@ async def delete_thread_endpoint(thread_id: str, db: AsyncSession = Depends(get_
 def _snapshot_response(snapshot, thread_id: str) -> dict:
     configurable = (snapshot.config or {}).get("configurable", {})
     parent = (snapshot.parent_config or {}).get("configurable", {}) if snapshot.parent_config else {}
+    # A task that was answered while others still wait keeps its request, but has a result by then.
+    waiting = {t.id: [] if t.result is not None else list(t.interrupts or []) for t in snapshot.tasks}
     return to_jsonable({
         "values": snapshot.values,
         "next": list(snapshot.next or []),
         "tasks": [
             {"id": t.id, "name": t.name, "path": list(getattr(t, "path", []) or []), "error": t.error,
-             "interrupts": t.interrupts, "state": t.state, "result": t.result}
+             "interrupts": waiting[t.id], "state": t.state, "result": t.result}
             for t in snapshot.tasks
         ],
         "metadata": snapshot.metadata or {},
@@ -155,7 +157,7 @@ def _snapshot_response(snapshot, thread_id: str) -> dict:
                        "checkpoint_ns": configurable.get("checkpoint_ns", "")},
         "parent_checkpoint": {"checkpoint_id": parent.get("checkpoint_id"), "thread_id": thread_id,
                               "checkpoint_ns": parent.get("checkpoint_ns", "")} if parent else None,
-        "interrupts": list(snapshot.interrupts or []),
+        "interrupts": [i for found in waiting.values() for i in found],
         "checkpoint_id": configurable.get("checkpoint_id"),
         "parent_checkpoint_id": parent.get("checkpoint_id"),
     })

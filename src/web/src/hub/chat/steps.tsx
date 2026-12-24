@@ -27,7 +27,7 @@ function StepLine({ step, onOpenDocument }: { step: Step; onOpenDocument: (path:
   const { kind, title, detail } = describeStep({ ...step, args: step.decision?.args ?? step.args });
   const Icon = step.state === "waiting" ? Hand : ICONS[kind];
   const status = step.state === "running" ? "running" : step.state === "error" ? "error" : step.state === "done" ? undefined : "pending";
-  const said = step.state === "waiting" ? "Waiting for you" : step.state === "stopped" ? "Stopped" : step.state === "error" ? "Failed" : step.decision && DECIDED[step.decision.decision];
+  const said = step.state === "waiting" ? "Waiting for you" : step.state === "answered" ? "Answered, goes on after the other requests" : step.state === "stopped" ? "Stopped" : step.state === "error" ? "Failed" : step.decision && DECIDED[step.decision.decision];
   const written = (step.name === "write_file" || step.name === "edit_file") && step.state === "done" ? [String(step.args.file_path ?? "").replace(/^\//, "")] : step.documents;
   return (
     <div className="min-w-0">

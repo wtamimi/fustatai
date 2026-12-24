@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ReactNode, useMemo, useState } from "react";
+import { ReactNode, useMemo, useRef, useState } from "react";
 import { GripVertical, Play } from "lucide-react";
 import { toast } from "sonner";
 import { HubChat } from "@/hub/chat/hub-chat";
@@ -80,6 +80,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
   const [selected, setSelected] = useState(LEAD);
   const [dragging, setDragging] = useState<DragItem | null>(null);
   const [search, setSearch] = useState("");
+  const places = useRef<Positions>({});
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
 
   const set = (change: Partial<TeamDraft>) => {
@@ -150,7 +151,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
         ...fields,
         agents: agentIds.map((agent_id) => ({ agent_id })),
         skills: skills.map((skill_id) => ({ skill_id })),
-        layout: { nodes: Object.fromEntries(Object.entries(positions).filter(([id]) => onCanvas.includes(id))) },
+        layout: { nodes: Object.fromEntries(Object.entries({ ...places.current, ...positions }).filter(([id]) => onCanvas.includes(id))) },
       };
       const result = team ? await updateOrchestrator(team.id, body) : await createOrchestrator(body);
       const also = agentIds.filter((id) => changed[id]).length;
@@ -211,7 +212,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
       <Field label="Description" error={errors.description} hint="Shown on its card.">
         {(control) => <Textarea {...control} value={draft.description} onChange={(e) => set({ description: e.target.value })} placeholder="Takes a tender from requirements to a first draft" className="min-h-16 field-sizing-content" />}
       </Field>
-      {list("Agents", "agent", agents.map(fromHelper), draft.agents, LEAD, "None yet. Drag one onto the canvas, or add it here.", "Add agents")}
+      {list("Agents", "agent", agents.map((a) => ({ ...fromHelper(a), note: KIND_LABEL[a.agent_type] })), draft.agents, LEAD, "None yet. Drag one onto the canvas, or add it here.", "Add agents")}
       <Field label="How it hands out the work" error={errors.instructions} hint="Who does what, in which order, and what to put in the final answer.">
         {(control) => (
           <Textarea {...control} value={draft.instructions} onChange={(e) => set({ instructions: e.target.value })} className="max-h-96 min-h-36 field-sizing-content"
@@ -259,6 +260,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
         published={saved.publish_as_app}
         category={draft.app_type}
         dirty={dirty || !team}
+        atRisk={dirty}
         saving={saving}
         onSave={() => save()}
         onPublish={(publish_as_app, app_type) => save({ publish_as_app, app_type }, publish_as_app ? `${name} is in the Hub` : `${name} is out of the Hub`)}
@@ -291,11 +293,13 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
                   const used = item.kind === "agent" && draft.agents.includes(item.id);
                   const where = current?.name ?? "the lead";
                   return (
-                    <button
+                    // Not a real button: Firefox doesn't let people drag those.
+                    <div
                       key={item.id}
-                      type="button"
+                      role="button"
+                      tabIndex={used ? -1 : 0}
+                      aria-disabled={used}
                       draggable={!used}
-                      disabled={used}
                       title={used ? "Already in the team" : item.kind === "agent" ? "Drag it onto the canvas, or click to add it" : `Drag it onto a card, or click to give it to ${where}`}
                       onDragStart={(e) => {
                         e.dataTransfer.setData(DRAG_TYPE, JSON.stringify({ kind: item.kind, id: item.id }));
@@ -303,13 +307,18 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
                         setDragging({ kind: item.kind, id: item.id });
                       }}
                       onDragEnd={() => setDragging(null)}
-                      onClick={() => assign(selected, item.kind, item.id, true)}
+                      onClick={() => !used && assign(selected, item.kind, item.id, true)}
+                      onKeyDown={(e) => {
+                        if (used || (e.key !== "Enter" && e.key !== " ")) return;
+                        e.preventDefault();
+                        assign(selected, item.kind, item.id, true);
+                      }}
                       className={cn("group flex w-full items-center gap-2.5 rounded-lg border bg-card p-2 text-left text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50", used ? "opacity-50" : "cursor-grab hover:border-ring active:cursor-grabbing")}
                     >
                       <CapabilityIcon item={item} small />
                       <span className="line-clamp-2 min-w-0 flex-1 leading-snug">{item.name}</span>
                       {!used && <GripVertical className="size-4 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />}
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -323,6 +332,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
           <TeamCanvas
             cards={cards}
             positions={draft.positions}
+            places={places}
             selected={current ? selected : LEAD}
             dragging={dragging}
             onSelect={setSelected}

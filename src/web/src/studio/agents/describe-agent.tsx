@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight, Bot, Check, ListChecks, Loader2, Network, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Markdown } from "@/hub/chat/markdown";
@@ -67,9 +67,12 @@ export function DescribeAgent({ library, onEdit }: DescribeAgentProps) {
   const [model, setModel] = useState(library.models[0]?.id ?? "");
   const [draft, setDraft] = useState<AgentRequest | null>(null);
   const [busy, setBusy] = useState<"draft" | "save" | null>(null);
+  const card = useRef<HTMLDivElement>(null);
 
   const write = async () => {
     setBusy("draft");
+    // On a phone the draft appears below the form.
+    requestAnimationFrame(() => card.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
     try {
       const { mcp_server_ids, skill_ids, sub_agent_ids, ...fields } = await agentsApi.aiGenerate(text.trim(), model);
       setDraft({
@@ -152,7 +155,7 @@ export function DescribeAgent({ library, onEdit }: DescribeAgentProps) {
       </div>
 
       {(draft || busy === "draft") && (
-        <div className="bg-muted px-4 py-7 md:px-8 md:py-9 lg:w-[44%] lg:border-l">
+        <div ref={card} className="bg-muted px-4 py-7 md:px-8 md:py-9 lg:w-[44%] lg:border-l">
           <section aria-label="Draft" aria-busy={busy === "draft"} className="mx-auto max-w-xl overflow-hidden rounded-xl border bg-card shadow-sm">
             {busy === "draft" || !draft ? (
               <div className="space-y-4 p-5" role="status" aria-label="Writing the draft">

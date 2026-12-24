@@ -1,5 +1,6 @@
 import { ReactNode } from "react"
 
+import { HeaderTitle, PageHeader } from "@/shared/layout/app-header"
 import { cn } from "@/shared/lib/utils"
 
 /** The width and spacing shared by the pages that aren't full-bleed. */
@@ -7,15 +8,16 @@ function Page({ className, ...props }: React.ComponentProps<"div">) {
   return <div className={cn("mx-auto w-full max-w-6xl space-y-6 px-4 py-6 md:px-8 md:py-8", className)} {...props} />
 }
 
-function PageIntro({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
+/** A list page's title, which goes in the top bar, with a line about the page and its buttons. */
+function PageIntro({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-medium tracking-tight">{title}</h1>
-        {children && <p className="max-w-2xl text-muted-foreground">{children}</p>}
+    <>
+      <PageHeader><HeaderTitle>{title}</HeaderTitle></PageHeader>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="max-w-2xl text-muted-foreground">{children}</p>
+        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </div>
+    </>
   )
 }
 

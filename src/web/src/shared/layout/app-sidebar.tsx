@@ -6,6 +6,7 @@ import { LogOut } from "lucide-react";
 import { useSession } from "@/shared/auth/session";
 import { LogoMark } from "@/shared/brand/logo";
 import { useWaiting } from "@/shared/data/waiting";
+import { ThemeToggle } from "@/shared/theme/theme-toggle";
 import { Badge } from "@/shared/ui/badge";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu,
@@ -65,6 +66,7 @@ export function AppSidebar() {
               <span className="block truncate text-sm">{name}</span>
               {user?.is_demo && <Badge className="mt-0.5 border-transparent bg-sidebar-accent text-sidebar-accent-foreground">Shared demo</Badge>}
             </span>
+            <ThemeToggle className="ml-auto md:hidden" />
           </div>
         )}
         <SidebarMenu>
