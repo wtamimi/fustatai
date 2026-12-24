@@ -2,6 +2,7 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from src.core.icons import pick_icon
 from src.crud.common import OwnershipError, ensure_owned
 from src.models.agent import AGENT_TYPE_DEEP, Agent, AgentMcpServer, AgentSubAgent
 from src.models.api_key import ApiKey
@@ -55,6 +56,9 @@ def _columns(data: dict) -> dict:
 
 async def create_agent(db: AsyncSession, data: dict, owner_id: UUID, actor: str):
     await _validate_links(db, data, owner_id)
+    if not data.get("icon"):
+        used = await db.scalars(select(Agent.icon).where(Agent.owner_id == owner_id))
+        data = {**data, "icon": pick_icon(used)}
     db_agent = Agent(**_columns(data), owner_id=owner_id, created_by=actor, modified_by=actor)
     db.add(db_agent)
     await db.flush()
@@ -83,6 +87,8 @@ async def update_agent(db: AsyncSession, agent_id: UUID | str, data: dict, owner
     if not db_agent:
         return None
     await _validate_links(db, data, owner_id, agent_uuid)
+    if not data.get("icon"):
+        data = {k: v for k, v in data.items() if k != "icon"}
     for field, value in _columns(data).items():
         setattr(db_agent, field, value)
     db_agent.modified_by = actor

@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import HumanMessage
+from langgraph.checkpoint.serde.types import ERROR, INTERRUPT, RESUME
 from langgraph.types import Command
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -68,7 +69,7 @@ class HistoryRequest(BaseModel):
     checkpoint: Optional[Dict[str, Any]] = None
 
 
-def thread_response(thread: Thread, values: Any = None) -> dict:
+def thread_response(thread: Thread, values: Any = None, interrupts: dict | None = None) -> dict:
     if values is None and thread.title:
         # Enough for the history list to show a title without loading the whole conversation.
         values = {"messages": [{"type": "human", "id": f"title-{thread.thread_id}", "content": thread.title}]}
@@ -80,8 +81,23 @@ def thread_response(thread: Thread, values: Any = None) -> dict:
         "status": thread.status,
         "config": {},
         "values": values,
-        "interrupts": {},
+        "interrupts": interrupts or {},
     }
+
+
+async def _pending_interrupts(thread: Thread, checkpointer) -> dict:
+    """What a paused thread waits for: {task id: [{"id", "value"}]}, read without building its graph."""
+    if thread.status != "interrupted":
+        return {}
+    saved = await checkpointer.aget_tuple({"configurable": {"thread_id": thread.thread_id, "checkpoint_ns": ""}})
+    writes = (saved.pending_writes if saved else None) or []
+    # A task that was answered keeps its old request until the step ends, but has results by then.
+    answered = {task_id for task_id, channel, _ in writes if channel not in (INTERRUPT, RESUME, ERROR)}
+    pending: dict[str, list] = {}
+    for task_id, channel, value in writes:
+        if channel == INTERRUPT and task_id not in answered:
+            pending[task_id] = to_jsonable([{"id": i.id, "value": i.value} for i in value])
+    return pending
 
 
 async def _owned_thread(db: AsyncSession, thread_id: str, user: User) -> Thread:
@@ -104,9 +120,9 @@ async def create_thread_endpoint(body: ThreadCreateRequest, db: AsyncSession = D
 
 
 @router.post("/threads/search")
-async def search_threads_endpoint(body: ThreadSearchRequest, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
+async def search_threads_endpoint(body: ThreadSearchRequest, db: AsyncSession = Depends(get_db), user: User = CurrentUser, checkpointer=Depends(get_saver)):
     threads = await search_threads(db, user.id, body.metadata, body.status, min(body.limit, 1000), body.offset)
-    return [thread_response(t) for t in threads]
+    return [thread_response(t, interrupts=await _pending_interrupts(t, checkpointer)) for t in threads]
 
 
 @router.get("/threads/{thread_id}")

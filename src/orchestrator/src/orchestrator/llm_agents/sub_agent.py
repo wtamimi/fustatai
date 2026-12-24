@@ -2,6 +2,7 @@
 from langchain.agents import create_agent
 
 from src.models.agent import Agent as DbAgent
+from src.orchestrator.core.documents import write_document, writes_documents
 from src.orchestrator.core.llm_provider import get_llm_for
 from src.orchestrator.core.mcp_service import get_mcp_servers_tools
 from src.orchestrator.core.skills_service import skills_middleware_for_standard_agent
@@ -16,7 +17,9 @@ async def get_sub_agent(db_agent: DbAgent, checkpointer=None):
     """Build a standard agent. Pass a checkpointer when it runs on its own (chat); leave it
     out when it runs inside an orchestrator, which owns the conversation state."""
     model = get_llm_for(db_agent.api_key)
-    tools = await get_mcp_servers_tools(db_agent.mcp_servers) if db_agent.mcp_servers else []
+    tools = await get_mcp_servers_tools(db_agent.mcp_servers, db_agent.name) if db_agent.mcp_servers else []
+    if writes_documents(db_agent):
+        tools = [*tools, write_document]
     middleware, skill_tools = skills_middleware_for_standard_agent(db_agent.skills or [])
 
     return create_agent(

@@ -11,5 +11,7 @@ class App(BaseModel):
     app_type: str
     # orchestrator, standard or deep
     kind: str = "standard"
-    # the agents an orchestrator can use
-    agent_ids: list[UUID] = Field(default_factory=list)
+    # the preset tile that was picked; an orchestrator without one shows agent_icons
+    tile: Optional[str] = None
+    # the tiles of an orchestrator's agents
+    agent_icons: list[str] = Field(default_factory=list)

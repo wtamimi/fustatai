@@ -2,7 +2,7 @@ from typing import Any, List, Literal, Optional
 from uuid import UUID
 from pydantic import BaseModel, Field
 from src.schemas.api_key import ApiKey
-from src.schemas.common import OrmModel
+from src.schemas.common import Icon, OrmModel
 from src.schemas.mcp_server import McpServer
 from src.schemas.skill import SkillSummary
 
@@ -34,6 +34,7 @@ class SubAgentSummary(OrmModel):
     name: str
     description: Optional[str] = None
     agent_type: AgentType = "standard"
+    icon: str
 
 
 class AgentSubAgent(AgentSubAgentBase, OrmModel):
@@ -50,6 +51,8 @@ class AgentBase(BaseModel):
     app_type: str = "Productivity"
     agent_type: AgentType = "standard"
     settings: dict[str, Any] = Field(default_factory=dict)
+    # Left out on create: the service picks a tile. Left out on update: the tile stays.
+    icon: Icon = None
     api_key_id: UUID
     mcp_servers: List[AgentMcpServerBase] = []
     skills: List[AgentSkillBase] = []

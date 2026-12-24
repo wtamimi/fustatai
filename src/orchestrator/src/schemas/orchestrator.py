@@ -3,7 +3,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 from src.schemas.agent import Agent, AgentSkill, AgentSkillBase
 from src.schemas.api_key import ApiKey
-from src.schemas.common import OrmModel
+from src.schemas.common import Icon, OrmModel
 
 
 class OrchestratorAgentBase(BaseModel):
@@ -24,6 +24,8 @@ class OrchestratorBase(BaseModel):
     agents: List[OrchestratorAgentBase] = []
     skills: List[AgentSkillBase] = []
     layout: dict[str, Any] = Field(default_factory=dict)
+    # Empty: the team shows its agents' tiles.
+    icon: Icon = None
 
 
 class OrchestratorCreate(OrchestratorBase):

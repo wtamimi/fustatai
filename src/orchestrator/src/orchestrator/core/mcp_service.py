@@ -20,13 +20,13 @@ async def get_server_tools(server: McpServer):
     return await client.get_tools()
 
 
-async def get_mcp_servers_tools(links: Iterable) -> list:
-    """links are AgentMcpServer rows (with .mcp_server) or McpServer rows."""
+async def get_mcp_servers_tools(links: Iterable, agent_name: str | None = None) -> list:
+    """links are AgentMcpServer rows (with .mcp_server) or McpServer rows. Approval requests name the agent."""
     tools = []
     for link in links:
         server = getattr(link, "mcp_server", link)
         for tool in await get_server_tools(server):
-            tools.append(add_human_in_the_loop(tool) if server.mode == "supervised" else tool)
+            tools.append(add_human_in_the_loop(tool, agent_name=agent_name) if server.mode == "supervised" else tool)
     return tools
 
 

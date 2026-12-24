@@ -19,7 +19,7 @@ from src.orchestrator.llm_agents.sub_agent_prompt import get_system_prompt as su
 
 
 async def _sub_agent_spec(db_agent: DbAgent) -> SubAgent:
-    tools = await get_mcp_servers_tools(db_agent.mcp_servers) if db_agent.mcp_servers else []
+    tools = await get_mcp_servers_tools(db_agent.mcp_servers, db_agent.name) if db_agent.mcp_servers else []
     spec: SubAgent = {
         "name": agent_graph_name(db_agent.name).lower(),
         "description": (db_agent.description or db_agent.role or db_agent.name).strip(),
@@ -34,7 +34,7 @@ async def _sub_agent_spec(db_agent: DbAgent) -> SubAgent:
 
 async def get_deep_agent(db_agent: DbAgent, checkpointer=None):
     model = get_llm_for(db_agent.api_key)
-    tools = await get_mcp_servers_tools(db_agent.mcp_servers) if db_agent.mcp_servers else []
+    tools = await get_mcp_servers_tools(db_agent.mcp_servers, db_agent.name) if db_agent.mcp_servers else []
 
     sub_agents = [link.sub_agent for link in (db_agent.sub_agents or [])]
     subagent_specs = [await _sub_agent_spec(a) for a in sub_agents]

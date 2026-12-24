@@ -130,16 +130,19 @@ async def seed_demo(session):
     await session.flush()
 
     note_taker = owned(Agent, name="Note Taker", description="Turns meeting notes into decisions and action items",
-                       role="Meeting assistant", task="Summarize meetings", agent_type="standard",
+                       role="a meeting assistant", task="to summarize meetings", agent_type="standard",
                        instructions="Use the meeting-notes skill. Ask for the notes if none were shared.",
+                       icon="copper-petals", settings={"documents": True},
                        publish_as_app=True, app_type="Productivity", api_key_id=openai_key.id)
     file_clerk = owned(Agent, name="File Clerk", description="Reads and saves files in the demo folder",
-                       role="File assistant", task="Read, list and save files", agent_type="standard",
+                       role="a file assistant", task="to read, list and save files", agent_type="standard",
                        instructions="Only touch files in the demo folder. Confirm what you changed.",
+                       icon="cobalt-star",
                        publish_as_app=False, app_type="Productivity", api_key_id=openai_key.id)
     researcher = owned(Agent, name="Research Analyst", description="Plans multi-step research and writes a report",
-                       role="Research analyst", task="Research a question and write a short report", agent_type="deep",
+                       role="a research analyst", task="to research a question and write a short report", agent_type="deep",
                        instructions="Plan with your todo list, keep notes in files, and finish with an executive summary.",
+                       icon="aubergine-compass",
                        publish_as_app=True, app_type="Research", api_key_id=openai_key.id)
     session.add_all([note_taker, file_clerk, researcher])
     await session.flush()

@@ -11,8 +11,8 @@ from src.orchestrator.llm_agents.ai_agent_generator_prompt import build_prompt
 class AgentSpec(BaseModel):
     name: str = Field(description="A short name for the agent, at most 60 characters")
     description: str = Field(description="What the agent does and when to use it, in two or three sentences")
-    role: str = Field(description="The agent's specialised role title")
-    task: str = Field(description="The agent's primary task in one sentence")
+    role: str = Field(description="Completes the sentence 'Your role is ...', e.g. 'a data analyst who explains numbers in plain words'")
+    task: str = Field(description="Completes the sentence 'Your task is ...', e.g. 'to turn a spreadsheet into a short summary'")
     instructions: list[str] = Field(description="Step-by-step, actionable instructions the agent follows")
     agent_type: Literal["standard", "deep"] = Field(
         description="'deep' for long multi-step work that needs planning, notes and sub-agents; otherwise 'standard'"

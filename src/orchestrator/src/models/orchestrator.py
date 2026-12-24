@@ -18,6 +18,9 @@ class Orchestrator(OwnedModel):
     # Node positions saved by the Studio designer: {"nodes": {"<node id>": {"x": 0, "y": 0}}}
     layout = Column(JSONB, nullable=False, default=dict, server_default='{}')
 
+    # A preset tile, see src/core/icons.py. Without one the web app shows its agents' tiles.
+    icon = Column(String(40))
+
     api_key = relationship("ApiKey")
 
     agent_associations = relationship(

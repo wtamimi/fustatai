@@ -5,9 +5,9 @@ def get_system_prompt(agent: DbAgent) -> str:
     """Convert agent config to a system instruction."""
     prompt = f"""You are {agent.name}. You act in a professional and concise manner.
 
-Your role is {agent.role}.
+Your role is {agent.role.strip().rstrip(".")}.
 
-Your task is {agent.task}
+Your task is {agent.task.strip().rstrip(".")}.
 
 Always follow these Instructions:
 {agent.instructions}

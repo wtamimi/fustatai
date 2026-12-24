@@ -20,8 +20,10 @@ class Agent(OwnedModel):
     app_type = Column(String(50), default="Productivity")
     # standard: a tool-calling agent; deep: a deepagents agent with planning, files and sub-agents
     agent_type = Column(String(20), nullable=False, default=AGENT_TYPE_STANDARD, server_default=AGENT_TYPE_STANDARD)
-    # Options for deep agents, e.g. {"general_purpose_subagent": true}
+    # Options, e.g. {"documents": true} lets a standard agent write documents
     settings = Column(JSONB, nullable=False, default=dict, server_default='{}')
+    # A preset tile, see src/core/icons.py
+    icon = Column(String(40), nullable=False)
     api_key_id = Column(ForeignKey('config.api_key.id', ondelete='RESTRICT'), nullable=False)
 
     api_key = relationship("ApiKey")

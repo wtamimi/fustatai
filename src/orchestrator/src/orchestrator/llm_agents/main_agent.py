@@ -10,6 +10,7 @@ from langchain_core.tools import StructuredTool
 from pydantic import BaseModel, Field
 
 from src.models.orchestrator import Orchestrator as DbOrchestrator
+from src.orchestrator.core.documents import collect_documents
 from src.orchestrator.core.llm_provider import get_llm_for
 from src.orchestrator.core.skills_service import skills_middleware_for_standard_agent
 from src.orchestrator.llm_agents.deep_agent import get_deep_agent
@@ -32,9 +33,13 @@ def final_text(messages) -> str:
 def sub_agent_tool(db_agent, graph) -> StructuredTool:
     name = f"ask_{agent_graph_name(db_agent.name)}".lower()[:64]
 
-    async def delegate(task: str, config: RunnableConfig = None) -> str:
+    async def delegate(task: str, config: RunnableConfig = None) -> tuple[str, dict]:
         result = await graph.ainvoke({"messages": [HumanMessage(content=task)]}, config)
-        return final_text(result.get("messages"))
+        documents = collect_documents(result.get("messages"), result.get("files"))
+        text = final_text(result.get("messages"))
+        if documents:
+            text += "\n\n(Documents the user can now read beside the chat: " + ", ".join(d["path"] for d in documents) + ")"
+        return text, {"documents": documents}
 
     description = (db_agent.description or db_agent.role or db_agent.name).strip()
     return StructuredTool.from_function(
@@ -42,6 +47,7 @@ def sub_agent_tool(db_agent, graph) -> StructuredTool:
         name=name,
         description=f"Delegate a task to the agent '{db_agent.name}'. {description}",
         args_schema=DelegateInput,
+        response_format="content_and_artifact",
     )
 
 
