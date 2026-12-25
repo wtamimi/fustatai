@@ -1,5 +1,6 @@
 """One run at a time per conversation, edits that land while an agent is being built, and lost connections."""
 import asyncio
+import time
 
 import psycopg
 from langchain_core.tools import tool
@@ -113,15 +114,23 @@ async def test_tool_server_down_frees_the_conversation(client, user, api_key, mo
     assert (await client.get(f"/chat/threads/{thread_id}", headers=headers)).json()["status"] == "idle"
 
 
-async def test_chats_survive_lost_connections(client, user, api_key, model):
+async def test_chats_survive_lost_connections(client, user, api_key, model, checkpointer):
     headers, _ = user
     agent = await make_agent(client, headers, api_key["id"])
     thread_id = (await client.post("/chat/threads", headers=headers, json={})).json()["thread_id"]
     model.queue("One", "Two")
     await run(client, headers, thread_id, agent["id"], "Hi")
+
+    async def use():
+        async with checkpointer.conn.connection():
+            await asyncio.sleep(0.2)
+
+    await asyncio.gather(*(use() for _ in range(10)))  # as after a busy moment: ten idle connections
     with psycopg.connect(settings.checkpointer_conninfo, autocommit=True) as admin:
         admin.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()")
+    started = time.monotonic()
     events = await run(client, headers, thread_id, agent["id"], "Still there?")
+    assert time.monotonic() - started < 5
     assert last_values(events)["messages"][-1]["content"] == "Two"
 
 
