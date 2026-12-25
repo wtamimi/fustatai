@@ -39,3 +39,13 @@ async def make_agent(client, headers, api_key_id, **overrides):
     response = await client.post("/agents/", headers=headers, json=body)
     assert response.status_code == 200, response.text
     return response.json()
+
+
+def ask(agent: dict) -> str:
+    """The tool a team's lead hands work to this agent with."""
+    return f"ask_{key(agent)}"
+
+
+def key(agent: dict) -> str:
+    """What an agent goes by inside a graph."""
+    return "agent_" + agent["id"].replace("-", "")[-12:]

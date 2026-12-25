@@ -27,7 +27,7 @@ from src.crud.thread import (
 from src.models.thread import Thread
 from src.models.user import User
 from src.orchestrator.core.checkpointer import get_saver
-from src.orchestrator.helpers.utils import message_text, serialize_message, sse, to_jsonable
+from src.orchestrator.helpers.utils import message_text, reason, serialize_message, sse, to_jsonable
 from src.orchestrator.runtime_service import AssistantNotFound, assistant_exists, get_agent
 
 logger = logging.getLogger(__name__)
@@ -112,14 +112,14 @@ async def _owned_thread(db: AsyncSession, thread_id: str, user: User) -> Thread:
 
 @router.post("/threads")
 async def create_thread_endpoint(body: ThreadCreateRequest, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
-    thread_id = body.thread_id or str(uuid.uuid4())
-    existing = await get_thread(db, thread_id, user.id)
-    if existing:
+    if body.thread_id:
+        existing = await get_thread(db, body.thread_id, user.id)
+        if not existing:
+            raise HTTPException(status_code=400, detail="The service picks the id of a new thread. Leave thread_id out.")
         if body.if_exists == "do_nothing":
             return thread_response(existing)
         raise HTTPException(status_code=409, detail="Thread already exists")
-    thread = await create_thread(db, thread_id, user.id, body.metadata)
-    return thread_response(thread)
+    return thread_response(await create_thread(db, user.id, body.metadata))
 
 
 @router.post("/threads/search")
@@ -134,10 +134,8 @@ async def get_thread_endpoint(thread_id: str, db: AsyncSession = Depends(get_db)
 
 
 @router.delete("/threads/{thread_id}")
-async def delete_thread_endpoint(thread_id: str, db: AsyncSession = Depends(get_db), user: User = CurrentUser, checkpointer=Depends(get_saver)):
-    thread = await _owned_thread(db, thread_id, user)
-    await checkpointer.adelete_thread(thread_id)
-    await delete_thread(db, thread)
+async def delete_thread_endpoint(thread_id: str, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
+    await delete_thread(db, await _owned_thread(db, thread_id, user))
     return {"status": "deleted", "thread_id": thread_id}
 
 
@@ -217,7 +215,6 @@ class RunCreateStateful(BaseModel):
     stream_subgraphs: Optional[bool] = False
     stream_resumable: Optional[bool] = False
     on_disconnect: Optional[str] = "cancel"
-    if_not_exists: Optional[str] = None
     checkpoint: Optional[Dict[str, Any]] = None
     checkpoint_id: Optional[str] = None
     interrupt_before: Optional[Any] = None
@@ -235,13 +232,6 @@ def _is_top_level(metadata: dict) -> bool:
     """True for model calls of the graph itself, false for nested runs (sub-agents)."""
     namespace = (metadata or {}).get("langgraph_checkpoint_ns", "")
     return "|" not in namespace
-
-
-def _reason(error: BaseException) -> str:
-    """The first real cause: connection errors arrive wrapped in groups that only count them."""
-    while isinstance(error, BaseExceptionGroup):
-        error = error.exceptions[0]
-    return str(error) or type(error).__name__
 
 
 def _first_human_text(input_data: Any) -> str | None:
@@ -281,12 +271,7 @@ _releases: set[asyncio.Task] = set()
 async def stream_run(thread_id: str, request: RunCreateStateful, http_request: Request,
                      db: AsyncSession = Depends(get_db), user: User = CurrentUser, checkpointer=Depends(get_saver)):
     """Stream a run with LangGraph API compatible server-sent events. A conversation has one run at a time."""
-    thread = await get_thread(db, thread_id, user.id)
-    if not thread:
-        if request.if_not_exists == "create":
-            thread = await create_thread(db, thread_id, user.id, {})
-        else:
-            raise HTTPException(status_code=404, detail=f"Thread {thread_id} not found")
+    thread = await _owned_thread(db, thread_id, user)
     if not await assistant_exists(db, request.assistant_id, user.id):
         raise HTTPException(status_code=404, detail="Assistant not found")
 
@@ -334,7 +319,7 @@ async def stream_run(thread_id: str, request: RunCreateStateful, http_request: R
                 graph = await get_agent(request.assistant_id, owner_id, checkpointer)
             except Exception as error:  # e.g. a tool server is down or turned off
                 logger.exception("Run %s could not start", run_id)
-                yield sse("error", {"error": type(error).__name__, "message": _reason(error)}, event_id + 1)
+                yield sse("error", {"error": type(error).__name__, "message": reason(error)}, event_id + 1)
                 return
             status = "idle"
             async for mode, chunk in graph.astream(graph_input, config=config, stream_mode=graph_modes):
@@ -358,7 +343,7 @@ async def stream_run(thread_id: str, request: RunCreateStateful, http_request: R
         except Exception as error:  # report the failure to the client instead of dropping the stream
             logger.exception("Run %s failed", run_id)
             status = "error"
-            yield sse("error", {"error": type(error).__name__, "message": _reason(error)}, event_id + 1)
+            yield sse("error", {"error": type(error).__name__, "message": reason(error)}, event_id + 1)
         finally:
             renewing.cancel()
             # In a task of its own: when the client is gone, this one is already being cancelled.

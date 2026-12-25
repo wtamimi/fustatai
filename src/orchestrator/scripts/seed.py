@@ -24,6 +24,7 @@ from sqlalchemy import delete, select  # noqa: E402
 
 from src.core.config import DEMO_USER_ID, settings  # noqa: E402
 from src.core.database import async_session  # noqa: E402
+from src.crud.thread import delete_leftover_messages  # noqa: E402
 from src.models.agent import Agent, AgentMcpServer, AgentSubAgent  # noqa: E402
 from src.models.api_key import ApiKey  # noqa: E402
 from src.models.mcp_server import McpServer  # noqa: E402
@@ -81,6 +82,7 @@ async def seed():
         await reset_demo(session)
         await seed_demo(session)
         await session.commit()
+        await delete_leftover_messages(session)
     print("Demo account reset and seeded.")
 
 
@@ -170,7 +172,7 @@ async def seed_file_clerk(session, model):
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "welcome.txt").write_text("Welcome to FustatAI. This file is served by the sample File System MCP server.\n")
     files = owned(McpServer, name="File System", description="Reads and writes files in the demo folder",
-                  transport="stdio", mode="supervised",
+                  transport="stdio", mode="supervised", tool_prefix="files",
                   config_json={"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", str(folder)]})
     file_clerk = owned(Agent, name="File Clerk", description="Reads and saves files in the demo folder",
                        role="a file assistant", task="to read, list and save files", agent_type="standard",

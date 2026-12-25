@@ -1,6 +1,6 @@
 from src.orchestrator.core.documents import clean_filename
 from tests.fakes import tool_call
-from tests.helpers import last_values, make_agent, run
+from tests.helpers import ask, last_values, make_agent, run
 
 
 def test_file_names_are_cleaned():
@@ -40,10 +40,10 @@ async def test_a_team_passes_on_its_agents_documents(client, user, api_key, mode
         "agents": [{"agent_id": writer["id"]}, {"agent_id": keeper["id"]}],
     })).json()
     model.queue(
-        tool_call("ask_writer", {"task": "write"}, "o1"),
+        tool_call(ask(writer), {"task": "write"}, "o1"),
         tool_call("write_document", {"filename": "plan.md", "content": "v1"}, "w1"),
         tool_call("write_document", {"filename": "plan.md", "content": "v2"}, "w2"), "Written",
-        tool_call("ask_keeper", {"task": "note"}, "o2"),
+        tool_call(ask(keeper), {"task": "note"}, "o2"),
         tool_call("write_file", {"file_path": "/notes.md", "content": "note"}, "k1"), "Noted",
         "All done",
     )

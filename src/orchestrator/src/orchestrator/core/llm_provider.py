@@ -1,6 +1,8 @@
 """LLM-agnostic model factory: one LLM connection row becomes a LangChain chat model."""
 from langchain_core.language_models.chat_models import BaseChatModel
 
+from src.core.encryption import Lost
+
 PROVIDER_ALIASES = {
     "openai": "openai",
     "anthropic": "anthropic",
@@ -52,6 +54,9 @@ def get_llm(provider: str, api_key: str | None, model: str, base_url: str | None
 
 def get_llm_for(api_key_row, connect: bool = True) -> BaseChatModel:
     """Without connect, the model is never called: it only completes a graph that reads a conversation."""
+    if connect and isinstance(api_key_row.secret_key, Lost):
+        raise ValueError(f"The saved key of {api_key_row.name} can't be read, because the key that encrypts it changed. "
+                         "Enter it again under Models.")
     return get_llm(
         provider=api_key_row.provider_name,
         api_key=api_key_row.secret_key if connect else "not-used",

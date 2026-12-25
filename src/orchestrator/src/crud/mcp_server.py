@@ -3,9 +3,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.crud.common import library_changed
 from src.models.mcp_server import McpServer
+from src.orchestrator.core.tool_secrets import uncover
 
 
 async def create_mcp_server(db: AsyncSession, data: dict, owner_id: UUID, actor: str):
+    data["config_json"] = uncover(data["config_json"], {})
     db_obj = McpServer(**data, owner_id=owner_id, created_by=actor, modified_by=actor)
     db.add(db_obj)
     await db.commit()
@@ -24,9 +26,11 @@ async def get_all_mcp_servers(db: AsyncSession, owner_id: UUID):
 
 
 async def update_mcp_server(db: AsyncSession, server_id: UUID, data: dict, owner_id: UUID, actor: str):
-    db_obj = await get_mcp_server(db, server_id, owner_id)
+    # Locked, so that nobody changes the address between the check in uncover() and the save.
+    db_obj = await db.scalar(select(McpServer).where(McpServer.id == server_id, McpServer.owner_id == owner_id).with_for_update())
     if not db_obj:
         return None
+    data["config_json"] = uncover(data["config_json"], db_obj.config_json)
     for field, value in data.items():
         setattr(db_obj, field, value)
     db_obj.modified_by = actor

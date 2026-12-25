@@ -3,10 +3,11 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from src.core.icons import pick_icon
-from src.crud.common import OwnershipError, ensure_owned, library_changed
+from src.crud.common import OwnershipError, ensure_owned, join_names, library_changed
 from src.models.agent import AGENT_TYPE_DEEP, Agent, AgentMcpServer, AgentSubAgent
 from src.models.api_key import ApiKey
 from src.models.mcp_server import McpServer
+from src.models.orchestrator import Orchestrator, OrchestratorSubAgent
 from src.models.skill import AgentSkill, Skill
 
 
@@ -102,10 +103,28 @@ async def update_agent(db: AsyncSession, agent_id: UUID | str, data: dict, owner
     return await get_agent(db, agent_uuid, owner_id)
 
 
+class AgentInUse(ValueError):
+    """Teams and deep agents keep their agents, so one of theirs isn't deleted."""
+
+
+async def _users_of(db: AsyncSession, agent_id: UUID) -> list[str]:
+    teams = await db.scalars(
+        select(Orchestrator.name).join(OrchestratorSubAgent, OrchestratorSubAgent.orchestrator_id == Orchestrator.id)
+        .where(OrchestratorSubAgent.agent_id == agent_id).order_by(Orchestrator.name)
+    )
+    deep_agents = await db.scalars(
+        select(Agent.name).join(AgentSubAgent, AgentSubAgent.agent_id == Agent.id)
+        .where(AgentSubAgent.sub_agent_id == agent_id).order_by(Agent.name)
+    )
+    return [f"the team {name}" for name in teams] + [f"the deep agent {name}" for name in deep_agents]
+
+
 async def delete_agent(db: AsyncSession, agent_id: UUID | str, owner_id: UUID) -> bool:
     db_agent = await db.scalar(select(Agent).where(Agent.id == UUID(str(agent_id)), Agent.owner_id == owner_id))
     if not db_agent:
         return False
+    if used_by := await _users_of(db, db_agent.id):
+        raise AgentInUse(f"{db_agent.name} is still used by {join_names(used_by)}. Take it off there first.")
     await db.delete(db_agent)
     await library_changed(db, owner_id)
     await db.commit()

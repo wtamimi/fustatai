@@ -59,6 +59,7 @@ async def test_saved_earlier_never_starts(client, user, api_key, model, switched
     model.queue("An answer from before")
     await run(client, headers, thread_id, plain["id"], "Hi")
     switched_off()
+    marker.unlink()  # it ran while saving the agents, to compare the names of their tools
 
     response = await client.get(f"/mcp-servers/{tool['id']}/tools", headers=headers)
     assert response.status_code == 403 and "turned off" in response.json()["detail"]

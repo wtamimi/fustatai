@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 from tests.fakes import tool_call
-from tests.helpers import last_values, make_agent, run
+from tests.helpers import ask, last_values, make_agent, run
 
 ECHO_SERVER = {"command": sys.executable, "args": [str(Path(__file__).with_name("mcp_echo_server.py"))]}
 
@@ -90,7 +90,7 @@ async def test_approval_inside_an_orchestrator_sub_agent(client, user, api_key, 
     })).json()
     thread_id = (await client.post("/chat/threads", headers=headers, json={})).json()["thread_id"]
 
-    model.queue(tool_call("ask_echoer", {"task": "echo hi"}, "o1"), tool_call("echo", {"text": "hi"}, "w1"))
+    model.queue(tool_call(ask(worker), {"task": "echo hi"}, "o1"), tool_call("echo", {"text": "hi"}, "w1"))
     events = await run(client, headers, thread_id, orchestrator["id"], "please echo")
     assert any(e == "values" and "__interrupt__" in data for e, data in events)
 

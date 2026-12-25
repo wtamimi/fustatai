@@ -27,13 +27,13 @@ async def test_everything_is_private_to_its_owner(client, user, api_key):
 async def test_secret_is_never_returned(client, user, api_key):
     headers, _ = user
     assert "secret_key" not in api_key
-    assert api_key["secret_key_hint"].endswith("7890")
+    assert api_key["key_state"] == "saved"
 
     # An empty secret on update keeps the stored one.
     response = await client.put(f"/api-keys/{api_key['id']}", headers=headers, json={
         "name": "Renamed", "provider_name": "openai", "model_name": "fake-model", "secret_key": "",
     })
-    assert response.json()["secret_key_hint"].endswith("7890")
+    assert response.json()["key_state"] == "saved"
     assert response.json()["name"] == "Renamed"
 
 

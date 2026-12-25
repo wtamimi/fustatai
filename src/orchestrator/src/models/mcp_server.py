@@ -1,5 +1,5 @@
 from sqlalchemy import Column, String, Text
-from sqlalchemy.dialects.postgresql import JSONB
+from src.core.encryption import EncryptedJson
 from src.models.base import OwnedModel
 
 
@@ -12,4 +12,7 @@ class McpServer(OwnedModel):
     transport = Column(String(50), default='stdio')
     # autonomous: tools run directly; supervised: each tool call waits for human approval
     mode = Column(String(50), default='autonomous')
-    config_json = Column(JSONB, nullable=False)
+    # Put before the name of each of its tools, e.g. "files" makes read_file files_read_file
+    tool_prefix = Column(String(20), nullable=False, default='', server_default='')
+    # Encrypted as a whole: a key can also sit in an address or an argument
+    config_json = Column(EncryptedJson, nullable=False)

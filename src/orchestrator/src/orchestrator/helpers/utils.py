@@ -1,6 +1,7 @@
 """Serialization helpers for the LangGraph-compatible chat API."""
 import dataclasses
 import json
+import re
 import uuid
 from datetime import date, datetime
 from typing import Any
@@ -8,6 +9,8 @@ from uuid import UUID
 
 from langchain_core.messages import BaseMessage, HumanMessage
 from pydantic import BaseModel
+
+from src.orchestrator.core.tool_secrets import cover_address
 
 
 def serialize_message(message: BaseMessage) -> dict:
@@ -52,6 +55,15 @@ def to_jsonable(value: Any) -> Any:
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     return str(value)
+
+
+def reason(error: BaseException) -> str:
+    """The first real cause: connection errors arrive wrapped in groups that only count them. An address in it
+    can hold a key, so it is covered."""
+    while isinstance(error, BaseExceptionGroup):
+        error = error.exceptions[0]
+    text = str(error) or type(error).__name__
+    return re.sub(r"https?://[^\s'\"<>]+", lambda found: cover_address(found[0]), text)
 
 
 def sse(event: str, data: Any, event_id: int) -> str:

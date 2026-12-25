@@ -37,11 +37,8 @@ class Agent(OwnedModel):
         cascade="all, delete-orphan",
     )
 
-    orchestrator_associations = relationship(
-        "OrchestratorSubAgent",
-        back_populates="agent",
-        cascade="all, delete-orphan"
-    )
+    # Never removed with the agent: a team keeps its agents, so the database refuses the delete.
+    orchestrator_associations = relationship("OrchestratorSubAgent", back_populates="agent", passive_deletes="all")
 
 
 class AgentMcpServer(Base):

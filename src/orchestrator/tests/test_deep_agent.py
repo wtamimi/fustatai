@@ -1,5 +1,5 @@
 from tests.fakes import tool_call
-from tests.helpers import last_values, make_agent, run
+from tests.helpers import key, last_values, make_agent, run
 
 SKILL = {"name": "house-style", "description": "Writing rules for reports", "content": "Write short sentences."}
 
@@ -15,7 +15,7 @@ async def test_deep_agent_plans_uses_files_skills_and_sub_agents(client, user, a
     model.queue(
         tool_call("write_todos", {"todos": [{"content": "Find facts", "status": "in_progress"}]}, "c1"),
         tool_call("read_file", {"file_path": "/skills/house-style/SKILL.md"}, "c2"),
-        tool_call("task", {"description": "Find three facts about Cairo", "subagent_type": "fact_finder"}, "c3"),
+        tool_call("task", {"description": "Find three facts about Cairo", "subagent_type": key(worker)}, "c3"),
         "Cairo is old.",  # the sub-agent's answer
         tool_call("write_file", {"file_path": "/report.md", "content": "Cairo is old."}, "c4"),
         "The report is in /report.md",

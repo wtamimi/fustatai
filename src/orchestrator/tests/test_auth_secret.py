@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from src.core import auth_secret
+from src.core.local_secret import local_secret
 
 
 @pytest.fixture
@@ -54,3 +55,9 @@ def test_emptied_file_is_refused(configure, tmp_path):
     configure(auth_secret_file=str(tmp_path / "empty"))
     with pytest.raises(RuntimeError, match="too short"):
         auth_secret.get_auth_secret()
+
+
+def test_each_setting_has_its_own_file(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    assert local_secret("AUTH_SECRET", "", "") != local_secret("SECRETS_KEY", "", "")
+    assert sorted(f.name for f in (tmp_path / ".fustatai").iterdir()) == ["auth_secret", "secrets_key"]

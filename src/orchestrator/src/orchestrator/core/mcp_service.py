@@ -1,11 +1,13 @@
 """MCP tools for agents, with human approval for servers in supervised mode."""
-from typing import Iterable
+from typing import Iterable, Mapping
 
 from langchain_core.tools import tool
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
 from src.core.config import settings
+from src.core.encryption import Lost
 from src.models.mcp_server import McpServer
+from src.orchestrator.core.tool_names import check_tool_names
 from src.orchestrator.helpers.hitl import add_human_in_the_loop
 
 # The adapters call the HTTP transport "streamable_http"; accept the shorter spelling too.
@@ -21,6 +23,10 @@ class LocalToolsOff(RuntimeError):
         super().__init__(f"{name}: {LOCAL_TOOLS_OFF}" if name else LOCAL_TOOLS_OFF)
 
 
+class SettingsLost(RuntimeError):
+    pass
+
+
 @tool("unavailable")
 def _placeholder() -> str:
     """Stands in for an agent's tools when its graph is only used to read a conversation."""
@@ -32,25 +38,29 @@ def server_connection(server: McpServer) -> dict:
     transport = TRANSPORT_ALIASES.get(server.transport or "stdio", server.transport or "stdio")
     if transport == "stdio" and not settings.allow_local_tools:
         raise LocalToolsOff(server.name)
+    if isinstance(server.config_json, Lost):
+        raise SettingsLost(f"The saved settings of {server.name} can't be read, because the key that encrypts them changed. "
+                           "Open it under Tools and enter them again.")
     return {**(server.config_json or {}), "transport": transport}
 
 
 async def get_server_tools(server: McpServer):
-    client = MultiServerMCPClient({server.name: server_connection(server)})
+    prefix = server.tool_prefix
+    client = MultiServerMCPClient({prefix or server.name: server_connection(server)}, tool_name_prefix=bool(prefix))
     return await client.get_tools()
 
 
-async def get_mcp_servers_tools(links: Iterable, agent_name: str | None = None, connect: bool = True) -> list:
-    """links are AgentMcpServer rows (with .mcp_server) or McpServer rows. Approval requests name the agent.
-    Without connect, no server is contacted: enough to read a conversation, not to run one."""
+async def get_mcp_servers_tools(links: Iterable, agent_name: str, built_in: Mapping[str, str], connect: bool = True) -> list:
+    """The tools behind an agent's AgentMcpServer rows. built_in are the names it has already, see tool_names.
+    Approval requests name the agent. Without connect, no server is contacted: enough to read a conversation, not to run one."""
     if not connect:
         return [_placeholder] if links else []
-    tools = []
-    for link in links:
-        server = getattr(link, "mcp_server", link)
-        for tool in await get_server_tools(server):
-            tools.append(add_human_in_the_loop(tool, agent_name=agent_name) if server.mode == "supervised" else tool)
-    return tools
+    found = [(link.mcp_server, await get_server_tools(link.mcp_server)) for link in links]
+    check_tool_names(agent_name, built_in, [(server.name, [tool.name for tool in tools]) for server, tools in found])
+    return [
+        add_human_in_the_loop(tool, agent_name=agent_name) if server.mode == "supervised" else tool
+        for server, tools in found for tool in tools
+    ]
 
 
 async def get_mcp_server_tools_info(server: McpServer) -> list[dict]:

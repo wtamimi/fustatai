@@ -9,6 +9,11 @@ class OwnershipError(ValueError):
     """A referenced record doesn't exist or belongs to another user."""
 
 
+def join_names(names: list[str]) -> str:
+    """"a, b and c"."""
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+
+
 async def ensure_owned(db: AsyncSession, model, ids: Iterable, owner_id: UUID, label: str) -> None:
     wanted = {UUID(str(i)) for i in ids if i is not None}
     if not wanted:

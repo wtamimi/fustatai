@@ -1,5 +1,5 @@
 """Password hashing, access tokens and the current-user dependency."""
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from uuid import UUID
 
 import jwt
@@ -30,28 +30,28 @@ def verify_password(password: str, password_hash: str | None) -> bool:
         return False
 
 
-def create_access_token(user_id: UUID | str, username: str) -> tuple[str, int]:
-    expires_in = settings.auth_token_minutes * 60
-    now = datetime.now(timezone.utc)
+def create_access_token(session_id: UUID, user_id: UUID | str, username: str, expires_at: datetime) -> str:
     payload = {
+        "sid": str(session_id),
         "sub": str(user_id),
         "username": username,
-        "iat": now,
-        "exp": now + timedelta(seconds=expires_in),
+        "iat": datetime.now(timezone.utc),
+        "exp": expires_at,
     }
-    return jwt.encode(payload, get_auth_secret(), algorithm=ALGORITHM), expires_in
+    return jwt.encode(payload, get_auth_secret(), algorithm=ALGORITHM)
 
 
 def decode_access_token(token: str) -> dict:
     return jwt.decode(token, get_auth_secret(), algorithms=[ALGORITHM])
 
 
-async def get_current_user(
+async def get_current_session(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     db: AsyncSession = Depends(get_db),
 ):
+    """The sign-in a request belongs to. Signing out deletes it, and its token stops working at once."""
     # Imported here to avoid a circular import between models and core.
-    from src.crud.user import get_user_by_id
+    from src.crud.session import get_session
 
     unauthorized = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -62,10 +62,14 @@ async def get_current_user(
         raise unauthorized
     try:
         payload = decode_access_token(credentials.credentials)
-        user_id = UUID(payload["sub"])
+        session_id = UUID(str(payload["sid"]))
     except (jwt.PyJWTError, KeyError, ValueError):
         raise unauthorized
-    user = await get_user_by_id(db, user_id)
-    if user is None:
+    session = await get_session(db, session_id)
+    if session is None or (session.user.is_demo and not settings.demo_enabled):
         raise unauthorized
-    return user
+    return session
+
+
+async def get_current_user(session=Depends(get_current_session)):
+    return session.user

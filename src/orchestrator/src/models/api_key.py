@@ -1,4 +1,5 @@
 from sqlalchemy import Column, String, UniqueConstraint
+from src.core.encryption import EncryptedText
 from src.models.base import OwnedModel
 
 
@@ -14,4 +15,4 @@ class ApiKey(OwnedModel):
     provider_name = Column(String(100), nullable=False)
     model_name = Column(String(100), nullable=False)
     base_url = Column(String(255), nullable=True)
-    secret_key = Column(String(255), nullable=False)
+    secret_key = Column(EncryptedText, nullable=False)

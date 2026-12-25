@@ -23,7 +23,7 @@ async def test_another_target_needs_the_key_again(client, user, api_key, changes
 
     response = await change(client, headers, api_key, **changes | {"secret_key": "sk-new-0000004321"})
     assert response.status_code == 200
-    assert response.json()["secret_key_hint"].endswith("4321")
+    assert response.json()["key_state"] == "saved"
 
 
 async def test_same_target_keeps_the_key(client, user, api_key):
@@ -31,13 +31,13 @@ async def test_same_target_keeps_the_key(client, user, api_key):
     for changes in ({"name": "Renamed"}, {"model_name": "other"}, {"provider_name": "OpenAI"}, {"base_url": " "}):
         response = await change(client, headers, api_key, **changes)
         assert response.status_code == 200, response.text
-        assert response.json()["secret_key_hint"] == api_key["secret_key_hint"]
+        assert response.json()["key_state"] == "saved"
 
 
 async def test_moving_to_ollama_forgets_the_key(client, user, api_key):
     headers, _ = user
     moved = (await change(client, headers, api_key, provider_name="ollama", base_url="http://localhost:11434")).json()
-    assert moved["secret_key_hint"] == ""
+    assert moved["key_state"] == "none"
     # So the way back can't pick it up again.
     assert (await change(client, headers, moved, provider_name="openai", base_url=None)).status_code == 400
 

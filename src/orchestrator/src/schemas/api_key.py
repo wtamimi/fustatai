@@ -1,5 +1,7 @@
+from typing import Literal
 from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
+from src.core.encryption import Lost
 from src.schemas.common import OrmModel
 
 SUPPORTED_PROVIDERS = ["openai", "anthropic", "google", "gemini", "groq", "ollama"]
@@ -7,14 +9,6 @@ SUPPORTED_PROVIDERS = ["openai", "anthropic", "google", "gemini", "groq", "ollam
 
 def needs_key(provider: str) -> bool:
     return not provider.strip().lower().startswith("ollama")
-
-
-def mask_secret(secret: str | None) -> str:
-    if not secret:
-        return ""
-    if len(secret) <= 8:
-        return "••••"
-    return f"{secret[:3]}••••{secret[-4:]}"
 
 
 class ApiKeyBase(BaseModel):
@@ -34,24 +28,15 @@ class ApiKeyUpdate(ApiKeyBase):
 
 
 class ApiKey(ApiKeyBase, OrmModel):
-    """Never carries the secret itself, only a masked hint."""
+    """Never carries the key itself, only whether there is one."""
     id: UUID
-    secret_key_hint: str = ""
+    # lost: there is one, but it can't be read any more and has to be entered again
+    key_state: Literal["saved", "none", "lost"]
 
     @model_validator(mode="before")
     @classmethod
-    def _mask(cls, data):
-        if not isinstance(data, dict):
-            data = {
-                "id": data.id,
-                "name": data.name,
-                "provider_name": data.provider_name,
-                "model_name": data.model_name,
-                "base_url": data.base_url,
-                "secret_key_hint": mask_secret(getattr(data, "secret_key", "")),
-            }
-        else:
-            data = {k: v for k, v in data.items() if k != "secret_key"} | {
-                "secret_key_hint": data.get("secret_key_hint") or mask_secret(data.get("secret_key"))
-            }
-        return data
+    def _without_key(cls, row):
+        if isinstance(row, (dict, cls)):
+            return row
+        fields = {name: getattr(row, name) for name in ("id", "name", "provider_name", "model_name", "base_url")}
+        return fields | {"key_state": "lost" if isinstance(row.secret_key, Lost) else "saved" if row.secret_key else "none"}

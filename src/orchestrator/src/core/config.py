@@ -29,6 +29,9 @@ class Settings:
     # Signs the sign-in tokens. Left empty, the service makes one and keeps it: see core/auth_secret.py.
     auth_secret: str = field(default_factory=lambda: os.getenv("AUTH_SECRET", "").strip())
     auth_secret_file: str = field(default_factory=lambda: os.getenv("AUTH_SECRET_FILE", "").strip())
+    # Encrypts model keys and tool settings in the database. Left empty, it works like the one above.
+    secrets_key: str = field(default_factory=lambda: os.getenv("SECRETS_KEY", "").strip())
+    secrets_key_file: str = field(default_factory=lambda: os.getenv("SECRETS_KEY_FILE", "").strip())
     auth_token_minutes: int = field(default_factory=lambda: int(os.getenv("AUTH_TOKEN_MINUTES", "720")))
     allow_signup: bool = field(default_factory=lambda: _bool("ALLOW_SIGNUP", True))
     demo_enabled: bool = field(default_factory=lambda: _bool("DEMO_ENABLED", True))

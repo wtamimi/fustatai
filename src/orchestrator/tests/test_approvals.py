@@ -4,7 +4,7 @@ import pytest
 from langchain_core.messages import AIMessage
 
 from tests.fakes import tool_call
-from tests.helpers import last_values, make_agent, run
+from tests.helpers import ask, last_values, make_agent, run
 from tests.test_mcp_and_generate import make_server
 
 DECISIONS = {
@@ -64,7 +64,7 @@ async def test_each_decision_inside_a_team(client, user, api_key, model, kind):
         "name": "Boss", "description": "d", "instructions": "i", "api_key_id": api_key["id"], "agents": [{"agent_id": worker["id"]}],
     })).json()
     thread_id = await new_thread(client, headers)
-    model.queue(tool_call("ask_echoer", {"task": "echo hi"}, "o1"), tool_call("echo", {"text": "hi"}, "w1"))
+    model.queue(tool_call(ask(worker), {"task": "echo hi"}, "o1"), tool_call("echo", {"text": "hi"}, "w1"))
     await run(client, headers, thread_id, team["id"], "please echo")
     [request] = await pending(client, headers, thread_id)
     assert request["value"][0]["agent"] == "Echoer"

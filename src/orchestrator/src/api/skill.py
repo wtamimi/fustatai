@@ -11,6 +11,7 @@ from src.crud.api_key import get_api_key
 from src.crud.skill import create_skill, delete_skill, get_all_skills, get_skill, get_skill_by_name, update_skill
 from src.models.user import User
 from src.orchestrator.core.skills_service import build_skill_md, parse_skill_upload
+from src.orchestrator.helpers.utils import reason
 from src.orchestrator.llm_agents.skill_tester import test_skill
 from src.schemas.skill import Skill, SkillCreate, SkillTestRequest, SkillTestResponse, SkillUpdate
 
@@ -94,4 +95,4 @@ async def test(skill_id: UUID, body: SkillTestRequest, db: AsyncSession = Depend
     try:
         return await test_skill(skill, api_key, body.message)
     except Exception as error:
-        raise HTTPException(status_code=502, detail=f"The test run failed: {error}")
+        raise HTTPException(status_code=502, detail=f"The test run failed: {reason(error)}")

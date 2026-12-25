@@ -7,6 +7,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from src.api import agent, api_key, apps, auth, chat, mcp_server, orchestrator, skill, version
 from src.core.auth_secret import get_auth_secret
 from src.core.config import settings
+from src.core.database import async_session
+from src.core.encryption import check_secrets_key
+from src.crud.thread import delete_leftover_messages
 from src.orchestrator.core.checkpointer import open_checkpointer
 
 logging.basicConfig(level=logging.INFO)
@@ -14,8 +17,11 @@ logging.basicConfig(level=logging.INFO)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    get_auth_secret()  # stop here if it is not usable
+    get_auth_secret()  # stop here if one of these is not usable
+    check_secrets_key()
     async with open_checkpointer():
+        async with async_session() as session:
+            await delete_leftover_messages(session)
         yield
 
 

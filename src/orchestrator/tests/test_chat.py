@@ -1,6 +1,6 @@
 from src.orchestrator import runtime_service
 from tests.fakes import tool_call
-from tests.helpers import last_values, make_agent, run
+from tests.helpers import ask, last_values, make_agent, run
 
 
 async def new_thread(client, headers):
@@ -68,7 +68,7 @@ async def test_orchestrator_delegates_to_sub_agent(client, user, api_key, model)
     thread_id = await new_thread(client, headers)
 
     model.queue(
-        tool_call("ask_researcher", {"task": "Find the answer"}),  # orchestrator delegates
+        tool_call(ask(worker), {"task": "Find the answer"}),  # orchestrator delegates
         "The answer is 42",                                        # sub-agent replies
         "Researcher says 42",                                      # orchestrator wraps up
     )
@@ -76,6 +76,7 @@ async def test_orchestrator_delegates_to_sub_agent(client, user, api_key, model)
     messages = last_values(events)["messages"]
     tool_messages = [m for m in messages if m["type"] == "tool"]
     assert tool_messages[0]["content"] == "The answer is 42"
+    assert tool_messages[0]["artifact"]["agent"] == "Researcher"
     assert messages[-1]["content"] == "Researcher says 42"
     # Only the orchestrator's own model output is streamed as chat messages.
     streamed = {data[0]["content"] for e, data in events if e == "messages" and data[0]["type"].startswith("AI")}
