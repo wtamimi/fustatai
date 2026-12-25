@@ -120,8 +120,11 @@ test("two actions with one name are refused, and a prefix solves it", async ({ p
   await press(page, "Save");
   await see(page, "Use English letters, digits and underscores");
   await fill(page, "Prefix (optional)", "second");
-  await see(page, "is called second_read_file");
   await press(page, "Save");
+  await noDialog(page);
+  await press(page, "Second echo");
+  await see(page, "is called second_read_file");
+  await page.keyboard.press("Escape");
   await noDialog(page);
   await seeWhatItCanDo(page, "Second echo", "second_echo");
   await add();

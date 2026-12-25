@@ -129,7 +129,14 @@ export async function openChat(page: Page, assistant: Row) {
 export async function say(page: Page, text: string) {
   const message = control(page, "Message", "textbox");
   await message.fill(text);
+  await expect(control(page, "Send")).toBeEnabled(); // not while an answer is being written
   await message.press("Enter");
+}
+
+/** Waits for this text and for the end of the answer: leaving the page earlier stops the agent. */
+export async function answers(page: Page, text: string) {
+  await see(page, text);
+  await expect(control(page, "Send")).toBeVisible();
 }
 
 /** The requests that wait for an answer in the open chat. */

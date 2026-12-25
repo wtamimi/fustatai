@@ -23,6 +23,8 @@ export default defineConfig({
     baseURL: WEB,
     actionTimeout: 15_000,
     trace: "retain-on-failure",
+    // For a Chrome you already have, where Playwright can't download its own.
+    launchOptions: { executablePath: process.env.CHROME_PATH || undefined },
   },
   webServer: [
     {
@@ -30,12 +32,14 @@ export default defineConfig({
       cwd: "../orchestrator",
       url: SERVICE,
       timeout: 60_000,
+      reuseExistingServer: !inCI,
     },
     {
       command: "npm run build && npx next start -H 127.0.0.1 -p 3100",
       url: `${WEB}/login`,
       env: { ORCHESTRATOR_API_URL: `${SERVICE}/api/v1`, COOKIE_SECURE: "false" },
       timeout: 240_000,
+      reuseExistingServer: !inCI,
     },
   ],
 });

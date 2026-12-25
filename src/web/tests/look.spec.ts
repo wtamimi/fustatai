@@ -3,7 +3,7 @@
  * and nothing is wider than the screen, also with long names and Arabic text.
  */
 import type { Page } from "@playwright/test";
-import { api, control, expect, newAgent, newTeam, noDialog, press, say, see, test, type Account } from "./app";
+import { type Account, answers, api, control, expect, newAgent, newTeam, noDialog, press, say, see, test } from "./app";
 
 const SCREENS = {
   computer: { viewport: { width: 1440, height: 900 } },
@@ -103,7 +103,7 @@ for (const [screen, use] of Object.entries(SCREENS)) {
       await check(page, "an edited request");
       await page.goto(`/hub/c/${arabic.id}`);
       await say(page, "اكتب تقرير report من فضلك");
-      await see(page, "Done. I got back");
+      await answers(page, "Done. I got back");
       await check(page, "a chat in Arabic");
       if (screen === "phone") await press(page, "Open practice-report.md");
       await see(page, "Alexandria");
@@ -132,7 +132,7 @@ for (const [screen, use] of Object.entries(SCREENS)) {
       await visit(page, "/studio/teams", "Launch Team");
       await visit(page, `/studio/teams/${account.team.id}`, "Launch Team");
       await visit(page, "/studio/skills", "meeting-notes");
-      await visit(page, `/studio/skills/${account.skill.id}`, "Write them up.");
+      await visit(page, `/studio/skills/${account.skill.id}`, "Supporting files");
       await visit(page, "/studio/tools", "Echo");
       await press(page, "Connect a tool");
       await check(page, "the tool form");

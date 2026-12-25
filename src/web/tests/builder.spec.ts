@@ -1,5 +1,5 @@
 /** The agent builder. */
-import { api, control, expect, fill, gone, noDialog, pick, press, say, see, signUp, test } from "./app";
+import { answers, api, control, expect, fill, gone, noDialog, pick, press, say, see, signUp, test } from "./app";
 
 const open = (page: Parameters<typeof api>[0], agent: { id: string }) => page.goto(`/studio/agents/${agent.id}`);
 
@@ -75,7 +75,7 @@ test("a blank deep agent with a helper, and back to a plain agent", async ({ pag
   await press(page, "Save");
   await expect(page).toHaveURL(/agents\/[0-9a-f-]{36}/);
   await say(page, "Look into it");
-  await see(page, "The note is ready");
+  await answers(page, "The note is ready");
 
   await pick(page, "Kind of agent", "Agent, one job in one go");
   await gone(page, "gets handed tasks");

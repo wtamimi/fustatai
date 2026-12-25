@@ -1,5 +1,5 @@
 /** From an empty account to a published agent, with the practice model. */
-import { api, control, expect, fill, noDialog, PASSWORD, pick, press, say, see, signUp, test } from "./app";
+import { answers, api, control, expect, fill, noDialog, PASSWORD, pick, press, say, see, signUp, test } from "./app";
 
 test("signing up lands on Home with three first steps", async ({ page }) => {
   await page.goto("/home");
@@ -67,7 +67,7 @@ test("a draft, a try and a published agent", async ({ page }) => {
   await expect(page).toHaveURL(/studio\/agents\/[0-9a-f-]{36}/);
   await see(page, "Not published yet");
   await say(page, "Hello there");
-  await see(page, "You said: Hello there");
+  await answers(page, "You said: Hello there");
   await see(page, "Practice model, not a real one");
 
   await press(page, "Publish");
@@ -81,12 +81,12 @@ test("a draft, a try and a published agent", async ({ page }) => {
   await expect(control(page, "Ask Practice Draft. Change who you ask")).toBeVisible();
   await say(page, "Who was there?");
   await expect(page).toHaveURL(/\/hub\/c\/.*threadId=/);
-  await see(page, "You said: Who was there?");
+  await answers(page, "You said: Who was there?");
   await expect(page.locator("[data-slot=bubble]")).toHaveCount(1); // sent once
 
   await page.goto("/home");
   await press(page, "Who was there?", "link");
-  await see(page, "You said: Who was there?");
+  await answers(page, "You said: Who was there?");
 });
 
 test("a draft that is being changed isn't lost without a question", async ({ page, account }) => {

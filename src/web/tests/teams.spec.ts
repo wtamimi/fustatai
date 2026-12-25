@@ -66,7 +66,7 @@ test("a moved card stays where it was put", async ({ page, account }) => {
   const from = await middle(card(page, "Budget Clerk"));
   await drag(page, card(page, "Budget Clerk"), { x: from.x + 60, y: from.y + 40 });
   await press(page, "Save");
-  const place = async () => ((await api(page, "GET", `/orchestrators/${account.team.id}`)).layout as { nodes: Record<string, { x: number }> } | null)?.nodes[`agent:${account.clerk.id}`];
+  const place = async () => ((await api(page, "GET", `/orchestrators/${account.team.id}`)).layout as { nodes?: Record<string, { x: number }> } | null)?.nodes?.[`agent:${account.clerk.id}`];
   await expect.poll(place).toBeTruthy();
   const { x } = (await place())!;
   await page.reload();

@@ -1,6 +1,6 @@
 /** People stay in charge: nothing runs before the answer, alone, several at once, in a team and in a deep agent. */
 import type { Page } from "@playwright/test";
-import { api, control, expect, fill, gone, newAgent, newTeam, openChat, press, requests, say, see, test } from "./app";
+import { answers, api, control, expect, fill, gone, newAgent, newTeam, openChat, press, requests, say, see, test } from "./app";
 
 const CHOICES: { name: string; act: (page: Page) => Promise<void>; shows: string[] }[] = [
   { name: "Allow", act: (page) => press(page, "Allow"), shows: ["Done. I got back: echo: practice text 1", "You allowed it"] },
@@ -26,7 +26,7 @@ for (const { name, act, shows } of CHOICES) {
     await see(page, "Nothing runs until you answer.");
     await expect(control(page, "Message", "textbox")).toBeDisabled();
     await act(page);
-    await see(page, "Done. I got back");
+    await answers(page, "Done. I got back");
     await expect(requests(page)).toHaveCount(0);
     for (const text of shows) await see(page, text);
     await page.reload();
@@ -39,7 +39,7 @@ for (const { name, act, shows } of CHOICES) {
     await expect(requests(page)).toHaveCount(1);
     await expect(requests(page)).toContainText("Can Meeting Scribe use echo?");
     await act(page);
-    await see(page, "Done. I got back");
+    await answers(page, "Done. I got back");
     await expect(requests(page)).toHaveCount(0);
   });
 }
@@ -62,7 +62,7 @@ test("two requests at once are answered one by one", async ({ page, account }) =
   await see(page, "Answered, goes on after the other requests");
   await gone(page, "Done. I got back");
   await press(page, "Skip");
-  await see(page, "Done. I got back: echo: practice text 1");
+  await answers(page, "Done. I got back: echo: practice text 1");
   await gone(page, "echo: practice text 2");
 });
 
@@ -76,7 +76,7 @@ test("a team where both agents ask at once, also with the same Arabic name", asy
   await press(page, "Allow");
   await expect(requests(page)).toHaveCount(1);
   await press(page, "Allow");
-  await see(page, "Done. I got back");
+  await answers(page, "Done. I got back");
   await see(page, "Asked كاتب المحاضر");
   await gone(page, /agent_[0-9a-f]/); // how agents are called inside a graph
 });
@@ -87,7 +87,7 @@ test("a deep agent's plan shows that it waits for you", async ({ page, account }
   await expect(requests(page)).toHaveCount(1);
   await see(page, "waiting for you");
   await press(page, "Allow");
-  await see(page, "The note is ready");
+  await answers(page, "The note is ready");
   await see(page, "3 of 3 done");
 });
 
@@ -97,7 +97,7 @@ test("a helper of a deep agent asks too", async ({ page, account }) => {
   await say(page, "Let your helper use a tool");
   await expect(requests(page)).toContainText("Can Meeting Scribe use echo?");
   await press(page, "Allow");
-  await see(page, "The note is ready");
+  await answers(page, "The note is ready");
 });
 
 test("a waiting request is on Home and in the menu", async ({ page, account }) => {
@@ -109,7 +109,7 @@ test("a waiting request is on Home and in the menu", async ({ page, account }) =
   await see(page, "Wants to use echo");
   await press(page, "Review", "link");
   await press(page, "Allow");
-  await see(page, "Done. I got back");
+  await answers(page, "Done. I got back");
   await page.goto("/home");
   await see(page, "Recent chats");
   await gone(page, "Waiting for you");

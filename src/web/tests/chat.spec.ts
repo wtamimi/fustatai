@@ -1,6 +1,6 @@
 /** The chat and the documents beside it. */
 import { readFile } from "node:fs/promises";
-import { control, expect, fill, gone, noDialog, openChat, press, say, see, test } from "./app";
+import { answers, control, expect, fill, gone, noDialog, openChat, press, say, see, test } from "./app";
 
 test("a report opens beside the chat, and its versions can be compared", async ({ page, account }) => {
   await openChat(page, account.scribe);
@@ -63,17 +63,17 @@ test("a team's agent can write a document too", async ({ page, account }) => {
 test("editing a message and asking again keep the earlier version", async ({ page, account }) => {
   await openChat(page, account.scribe);
   await say(page, "First question");
-  await see(page, "You said: First question");
+  await answers(page, "You said: First question");
   await press(page, "Edit your message");
   await fill(page, "Edit your message", "Better question");
   await press(page, "Send again");
-  await see(page, "You said: Better question");
+  await answers(page, "You said: Better question");
   await gone(page, "You said: First question");
   await see(page, "2 of 2");
   await press(page, "Earlier version");
-  await see(page, "You said: First question");
+  await answers(page, "You said: First question");
   await press(page, "Later version");
-  await see(page, "You said: Better question");
+  await answers(page, "You said: Better question");
   await press(page, "Write it again");
   await expect(page.getByText("2 of 2")).toHaveCount(2);
 });
@@ -86,12 +86,12 @@ test("a long answer can be stopped, and an error doesn't end the chat", async ({
   await press(page, "Stop");
   await expect(control(page, "Send")).toBeVisible();
   await say(page, "Short please");
-  await see(page, "You said: Short please");
+  await answers(page, "You said: Short please");
   await say(page, "Please fail");
   await see(page, "The agent couldn't finish.");
   await press(page, "Dismiss");
   await say(page, "Are you back?");
-  await see(page, "You said: Are you back?");
+  await answers(page, "You said: Are you back?");
 });
 
 test("an image and a PDF can be attached, and stay when the message is edited", async ({ page, account }) => {
@@ -105,23 +105,23 @@ test("an image and a PDF can be attached, and stay when the message is edited", 
   await press(page, "Remove dot.png");
   await gone(page, "dot.png");
   await say(page, "Read this");
-  await see(page, "You said: Read this");
+  await answers(page, "You said: Read this");
   await press(page, "Edit your message");
   await fill(page, "Edit your message", "Read this twice");
   await press(page, "Send again");
-  await see(page, "You said: Read this twice");
+  await answers(page, "You said: Read this twice");
   await see(page, "tender.pdf");
 });
 
 test("earlier chats can be opened, searched and deleted", async ({ page, account }) => {
   await openChat(page, account.scribe);
   await say(page, "First question");
-  await see(page, "You said: First question");
+  await answers(page, "You said: First question");
   await press(page, "New chat");
   await gone(page, "You said: First question");
   await press(page, "Show earlier chats");
   await control(page, "Earlier chats", "complementary").getByRole("button", { name: /First question/ }).first().click();
-  await see(page, "You said: First question");
+  await answers(page, "You said: First question");
 
   await page.goto("/hub");
   await see(page, "Earlier chats");
