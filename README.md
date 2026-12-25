@@ -89,16 +89,16 @@ The [setup guide](./docs/install/SETUP.md) explains what the scripts do and how 
 
 FustatAI is here to learn from. Try an idea in the app, then read the file that makes it work. All of these run on the practice model, so you need no key.
 
-| The idea | Try it | Read it |
+| The idea | Try it | Read the code |
 |---|---|---|
-| An agent is a model that uses tools in a loop | Send **Note Taker** "Use a tool" | [`sub_agent.py`](./src/orchestrator/src/orchestrator/llm_agents/sub_agent.py) |
-| People decide before anything happens | Answer its request with **Edit request** | [`hitl.py`](./src/orchestrator/src/orchestrator/helpers/hitl.py) |
-| Skills are read only when they are needed | Send **Note Taker** "Read a skill" | [`skills_service.py`](./src/orchestrator/src/orchestrator/core/skills_service.py) |
-| Long work needs a plan | Send **Research Analyst** "Write a note" | [`deep_agent.py`](./src/orchestrator/src/orchestrator/llm_agents/deep_agent.py) |
-| A team is an agent whose tools are agents | Send **Office Manager** "Write a report" | [`main_agent.py`](./src/orchestrator/src/orchestrator/llm_agents/main_agent.py) |
-| What an agent writes can't be trusted | Send **Note Taker** "Build a page" | [`document-view.tsx`](./src/web/src/hub/chat/document-view.tsx) |
+| An agent is a model that uses tools in a loop | Send **Note Taker** "Use a tool" | [The agent](./src/orchestrator/src/orchestrator/llm_agents/sub_agent.py) |
+| People decide before anything happens | Answer its request with **Edit request** | [The approval](./src/orchestrator/src/orchestrator/helpers/hitl.py) |
+| Skills are read only when they are needed | Send **Note Taker** "Read a skill" | [Skills](./src/orchestrator/src/orchestrator/core/skills_service.py) |
+| Long work needs a plan | Send **Research Analyst** "Write a note" | [The deep agent](./src/orchestrator/src/orchestrator/llm_agents/deep_agent.py) |
+| A team is an agent whose tools are agents | Send **Office Manager** "Write a report" | [The team](./src/orchestrator/src/orchestrator/llm_agents/main_agent.py) |
+| What an agent writes can't be trusted | Send **Note Taker** "Build a page" | [The sealed page](./src/web/src/hub/chat/document-view.tsx) |
 
-[**Learn agents with FustatAI**](./docs/learn.md) goes through them one by one, with something to change in each.
+[**Learn agents with FustatAI**](./docs/learn.md) goes through them one by one, adds a seventh, and gives you something to change in each.
 
 ## For developers
 
@@ -123,7 +123,7 @@ FustatAI is here to learn from. Try an idea in the app, then read the file that 
 
 ## The journey
 
-FustatAI is an open source journey into large language models, agents, multi-agent systems, orchestration, human-in-the-loop work and vibe coding. It was rebuilt on three frameworks along the way:
+FustatAI is an open source journey into large language models, agents, multi-agent systems, orchestration, human-in-the-loop work and vibe coding. It has moved through three frameworks along the way:
 
 1. **OpenAI Agents SDK**: the first experiment
 2. **Google ADK**: the second prototype
