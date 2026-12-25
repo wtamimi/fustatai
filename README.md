@@ -10,12 +10,7 @@
 > [!IMPORTANT]
 > FustatAI is made to run on your own computer, and not on the internet. The [setup guide](./docs/install/SETUP.md#41-who-can-open-it) says who can open it.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/demo-dark.gif">
-  <img src="./docs/assets/readme/demo-light.gif" alt="A chat with an agent called History Guide. Someone asks for a one-page story about Fustat. The agent plans three steps and asks to read a web page. The person allows it, and the finished page opens beside the chat." width="100%">
-</picture>
-
-<sub>Recorded in the app, with a scripted stand-in for the model.</sub>
+<img src="./docs/assets/readme/look.webp" alt="The Home page, half in light and half in dark, with recent chats and agents. In front of it, a phone shows an agent that asks before it reads a page." width="100%">
 
 ## What you can do
 
