@@ -52,7 +52,7 @@ def sub_agent_tool(db_agent, graph) -> StructuredTool:
 
 
 async def get_main_agent(db_orchestrator: DbOrchestrator, checkpointer=None, connect: bool = True):
-    model = get_llm_for(db_orchestrator.api_key)
+    model = get_llm_for(db_orchestrator.api_key, connect)
     tools = []
     for link in db_orchestrator.agents or []:
         agent = link.agent

@@ -2,6 +2,7 @@
 import pytest
 
 from src.orchestrator.core.llm_provider import get_llm
+from tests.helpers import make_agent, run
 
 
 async def change(client, headers, key, **changes):
@@ -47,3 +48,14 @@ def test_the_servers_own_keys_are_never_used(monkeypatch, provider):
         monkeypatch.setenv(name, "from-the-server")
     with pytest.raises(ValueError, match="no key yet"):
         get_llm(provider, "", "a-model", "https://elsewhere.example")
+
+
+async def test_a_chat_opens_after_its_model_lost_its_key(client, user):
+    headers, _ = user
+    key = (await client.post("/api-keys/", headers=headers, json={"name": "No key", "provider_name": "openai", "model_name": "m"})).json()
+    agent = await make_agent(client, headers, key["id"])
+    thread_id = (await client.post("/chat/threads", headers=headers, json={})).json()["thread_id"]
+    events = await run(client, headers, thread_id, agent["id"], "Hi")
+    assert events[-1][0] == "error" and "no key yet" in events[-1][1]["message"]
+    assert (await client.get(f"/chat/threads/{thread_id}/state", headers=headers)).status_code == 200
+    assert (await client.post(f"/chat/threads/{thread_id}/history", headers=headers, json={})).status_code == 200

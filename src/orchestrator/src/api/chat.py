@@ -180,6 +180,7 @@ async def get_thread_history(thread_id: str, body: HistoryRequest, db: AsyncSess
                              user: User = CurrentUser, checkpointer=Depends(get_saver)):
     """Checkpoints of a thread, most recent first."""
     thread = await _owned_thread(db, thread_id, user)
+    await db.close()  # building the graph uses a connection of its own
     graph = await _thread_graph(thread, user, checkpointer)
     if graph is None:
         return []
@@ -193,6 +194,7 @@ async def get_thread_history(thread_id: str, body: HistoryRequest, db: AsyncSess
 @router.get("/threads/{thread_id}/state")
 async def get_thread_state(thread_id: str, db: AsyncSession = Depends(get_db), user: User = CurrentUser, checkpointer=Depends(get_saver)):
     thread = await _owned_thread(db, thread_id, user)
+    await db.close()  # building the graph uses a connection of its own
     graph = await _thread_graph(thread, user, checkpointer)
     if graph is None:
         return {"values": {}, "next": [], "tasks": [], "metadata": {}, "checkpoint": None, "interrupts": []}

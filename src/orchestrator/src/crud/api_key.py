@@ -36,7 +36,8 @@ class KeyNeeded(ValueError):
 
 
 async def update_api_key(db: AsyncSession, key_id: UUID, api_key: ApiKeyUpdate, owner_id: UUID, actor: str):
-    db_obj = await get_api_key(db, key_id, owner_id)
+    # Locked, so that nobody changes the address between the check below and the save.
+    db_obj = await db.scalar(select(ApiKey).where(ApiKey.id == key_id, ApiKey.owner_id == owner_id).with_for_update())
     if not db_obj:
         return None
     data = api_key.model_dump()

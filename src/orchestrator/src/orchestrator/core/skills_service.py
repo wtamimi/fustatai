@@ -4,7 +4,6 @@ Skills live in the database. When a graph is built, its skills are copied into a
 store mounted at /skills/<name>/. Agents can read them; nothing in a skill is ever executed.
 """
 import io
-import lzma
 import re
 import zipfile
 import zlib
@@ -23,7 +22,7 @@ from src.schemas.skill import MAX_FILE_BYTES, MAX_FILES, normalize_skill_name
 SKILLS_ROOT = "/skills/"
 MAX_UNPACKED_BYTES = 10_000_000
 MAX_FRONTMATTER_CHARS = 20_000
-FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n?", re.DOTALL)
+FRONTMATTER_RE = re.compile(r"^---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)", re.DOTALL)
 NO_SCRIPTS_NOTE = (
     "Scripts in skills are reference material only. You cannot run them: read them and apply "
     "what they describe yourself."
@@ -81,13 +80,22 @@ def parse_skill_upload(filename: str, data: bytes) -> ParsedSkill:
     if filename.lower().endswith(".zip"):
         try:
             return _parse_zip(data)
-        except (zipfile.BadZipFile, zlib.error, lzma.LZMAError, EOFError, OSError, NotImplementedError, RuntimeError):
+        except (zipfile.BadZipFile, zlib.error, EOFError, OSError, NotImplementedError, RuntimeError):
             raise ValueError("The zip is damaged, or protected with a password")
     if len(data) > MAX_FILE_BYTES:
         raise ValueError(f"SKILL.md is larger than {MAX_FILE_BYTES} bytes")
     text = data.decode("utf-8")
     meta, body = split_skill_md(text)
     return _parsed(meta, body, {}, [], fallback_name=filename.rsplit(".", 1)[0])
+
+
+def _unpack(archive: zipfile.ZipFile, info: zipfile.ZipInfo) -> bytes:
+    """Read one file, never more than the limit: a zip can state a smaller size than it holds. Python can
+    stop halfway only for the two usual ways to pack a file, so others are refused."""
+    if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+        raise ValueError("The zip is packed in an unusual way. Make it again as an ordinary zip")
+    with archive.open(info) as file:
+        return file.read(MAX_FILE_BYTES + 1)
 
 
 def _parse_zip(data: bytes) -> ParsedSkill:
@@ -99,9 +107,8 @@ def _parse_zip(data: bytes) -> ParsedSkill:
         root = skill_md[0].rsplit("/", 1)[0] + "/" if "/" in skill_md[0] else ""
         if archive.getinfo(skill_md[0]).file_size > MAX_FILE_BYTES:
             raise ValueError(f"SKILL.md is larger than {MAX_FILE_BYTES} bytes")
-        # Unpacking stops at the size a file declares, so adding up those sizes is enough.
         unpacked = archive.getinfo(skill_md[0]).file_size
-        meta, body = split_skill_md(archive.read(skill_md[0]).decode("utf-8"))
+        meta, body = split_skill_md(_unpack(archive, archive.getinfo(skill_md[0])).decode("utf-8"))
         files, skipped = {}, []
         for name in names:
             if name == skill_md[0] or not name.startswith(root):
@@ -115,7 +122,7 @@ def _parse_zip(data: bytes) -> ParsedSkill:
             if unpacked > MAX_UNPACKED_BYTES:
                 raise ValueError(f"The files in the zip add up to more than {MAX_UNPACKED_BYTES // 1_000_000} MB")
             try:
-                files[relative] = archive.read(name).decode("utf-8")
+                files[relative] = _unpack(archive, info).decode("utf-8")
             except UnicodeDecodeError:
                 skipped.append(relative)  # binary files are not stored
         fallback = root.rstrip("/").split("/")[-1] if root else "skill"

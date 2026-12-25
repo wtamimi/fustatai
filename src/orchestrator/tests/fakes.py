@@ -50,6 +50,6 @@ def patch_models(monkeypatch, model: ScriptedModel):
     import importlib
     for module_name in MODULES:
         module = importlib.import_module(module_name)
-        monkeypatch.setattr(module, "get_llm_for", lambda _row, _m=model: _m)
+        monkeypatch.setattr(module, "get_llm_for", lambda *_: model)
     from src.orchestrator import runtime_service
     runtime_service.graph_store.clear()

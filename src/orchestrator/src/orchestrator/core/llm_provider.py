@@ -50,10 +50,11 @@ def get_llm(provider: str, api_key: str | None, model: str, base_url: str | None
     return ChatOllama(model=model, **kwargs)
 
 
-def get_llm_for(api_key_row) -> BaseChatModel:
+def get_llm_for(api_key_row, connect: bool = True) -> BaseChatModel:
+    """Without connect, the model is never called: it only completes a graph that reads a conversation."""
     return get_llm(
         provider=api_key_row.provider_name,
-        api_key=api_key_row.secret_key,
+        api_key=api_key_row.secret_key if connect else "not-used",
         model=api_key_row.model_name,
         base_url=api_key_row.base_url,
     )

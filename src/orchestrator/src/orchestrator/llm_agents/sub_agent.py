@@ -16,7 +16,7 @@ def agent_graph_name(name: str) -> str:
 async def get_sub_agent(db_agent: DbAgent, checkpointer=None, connect: bool = True):
     """Build a standard agent. Pass a checkpointer when it runs on its own (chat); leave it
     out when it runs inside an orchestrator, which owns the conversation state."""
-    model = get_llm_for(db_agent.api_key)
+    model = get_llm_for(db_agent.api_key, connect)
     tools = await get_mcp_servers_tools(db_agent.mcp_servers, db_agent.name, connect) if db_agent.mcp_servers else []
     if writes_documents(db_agent):
         tools = [*tools, write_document]

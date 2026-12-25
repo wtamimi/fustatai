@@ -1,8 +1,12 @@
 import io
+import struct
+import time
+import tracemalloc
 import zipfile
 
 import pytest
 
+from src.orchestrator.core.skills_service import parse_skill_upload
 from tests.fakes import tool_call
 from tests.helpers import last_values, make_agent, run
 
@@ -93,17 +97,26 @@ HEAD = b"---\nname: big\ndescription: d\n---\n"
 REFERENCES = b"---\na: &a [x, x]\nname: n\ndescription: *a\n---\nhi"
 
 
+def zipped_with(method: int) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", method) as archive:
+        archive.writestr("SKILL.md", HEAD)
+    return buffer.getvalue()
+
+
 @pytest.mark.parametrize("filename, data, message", [
     ("x.zip", zipped({"SKILL.md": HEAD + b"a" * 5_000_000}), "SKILL.md is larger"),
     ("x.zip", zipped({"SKILL.md": HEAD} | {f"f{i}.bin": b"\xff" * 199_000 for i in range(60)}), "more than 10 MB"),
     ("x.zip", zipped({"SKILL.md": REFERENCES}), "References"),
     ("x.zip", b"not a zip", "damaged"),
+    ("x.zip", zipped_with(zipfile.ZIP_LZMA), "unusual way"),
+    ("x.zip", zipped_with(zipfile.ZIP_BZIP2), "unusual way"),
     ("SKILL.md", REFERENCES, "References"),
     ("SKILL.md", HEAD + b"a" * 300_000, "SKILL.md is larger"),
     ("SKILL.md", b"---\na: " + b"[" * 5000 + b"\n---\nhi", "nested too deeply"),
     ("SKILL.md", b"---\nname: n\ndescription: [a, b]\n---\nhi", "plain text"),
     ("SKILL.md", b"---\nname: n\nx: " + b"a" * 30_000 + b"\ndescription: d\n---\nhi", "frontmatter is longer"),
-], ids=["large file", "large total", "references in zip", "not a zip", "references", "large SKILL.md", "deep", "list", "long frontmatter"])
+], ids=["large file", "large total", "references in zip", "not a zip", "lzma", "bzip2", "references", "large SKILL.md", "deep", "list", "long frontmatter"])
 async def test_import_limits(client, user, filename, data, message):
     headers, _ = user
     response = await client.post("/skills/import", headers=headers, files={"file": (filename, data)})
@@ -115,3 +128,34 @@ async def test_import_upload_limit(client, user):
     headers, _ = user
     response = await client.post("/skills/import", headers=headers, files={"file": ("x.zip", b"a" * 5_000_001)})
     assert response.status_code == 413
+
+
+def test_import_stops_reading_when_a_zip_states_a_wrong_size():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("SKILL.md", HEAD)
+        archive.writestr("big.txt", b"a" * 50_000_000)
+    data = bytearray(buffer.getvalue())
+    size_at = data.rfind(b"PK\x01\x02") + 24  # the last entry of the zip's own list of files
+    data[size_at:size_at + 4] = struct.pack("<I", 1000)
+    tracemalloc.start()
+    try:
+        with pytest.raises(ValueError, match="damaged"):
+            parse_skill_upload("x.zip", bytes(data))
+        assert tracemalloc.get_traced_memory()[1] < 5_000_000
+    finally:
+        tracemalloc.stop()
+
+
+def test_import_is_quick_for_a_file_of_blank_lines():
+    started = time.monotonic()
+    with pytest.raises(ValueError):
+        parse_skill_upload("SKILL.md", b"---" + b"\n" * 190_000 + b"x")
+    assert time.monotonic() - started < 1
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_frontmatter_line_endings(newline):
+    text = newline.join(["---", "name: n", "description: d", "---", "", "Body"])
+    parsed = parse_skill_upload("SKILL.md", text.encode())
+    assert (parsed.name, parsed.description, parsed.content) == ("n", "d", "Body")

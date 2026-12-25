@@ -144,3 +144,31 @@ async def test_streaming_holds_no_database_connection(client, user, api_key, mod
     in_use = engine.pool.checkedout()
     await task
     assert in_use == 0
+
+
+async def test_many_chats_opened_at_once(client, user, api_key, model):
+    headers, _ = user
+    agents = [await make_agent(client, headers, api_key["id"], name=f"Helper {i}") for i in range(30)]
+    threads = [(await client.post("/chat/threads", headers=headers, json={"metadata": {"assistant_id": agent["id"]}})).json()
+               for agent in agents]
+    started = time.monotonic()
+    responses = await asyncio.gather(*(client.get(f"/chat/threads/{t['thread_id']}/state", headers=headers) for t in threads),
+                                     *(client.post(f"/chat/threads/{t['thread_id']}/history", headers=headers, json={}) for t in threads))
+    assert {r.status_code for r in responses} == {200}
+    assert time.monotonic() - started < 20
+
+
+async def test_a_late_answer_does_not_settle_the_next_request(client, user, api_key, model, monkeypatch):
+    headers, _ = user
+    calls = patch_echo(monkeypatch)
+    _, agent, thread_id = await start(client, headers, api_key, "supervised")
+    model.queue(tool_call("echo", {"text": "one"}), tool_call("echo", {"text": "two"}, "call-2"), "Done")
+    await run(client, headers, thread_id, agent["id"], "go")
+    waiting = (await client.get(f"/chat/threads/{thread_id}/state", headers=headers)).json()["interrupts"]
+    answer = {"resume": {waiting[0]["id"]: ACCEPT}}
+    await stream(client, headers, thread_id, agent, command=answer)
+    await stream(client, headers, thread_id, agent, command=answer)  # again, e.g. from a second tab
+    assert calls == ["one"]
+    state = (await client.get(f"/chat/threads/{thread_id}/state", headers=headers)).json()
+    assert [i["value"][0]["action_request"]["args"] for i in state["interrupts"]] == [{"text": "two"}]
+    assert (await client.get(f"/chat/threads/{thread_id}", headers=headers)).json()["status"] == "interrupted"

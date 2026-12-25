@@ -25,7 +25,7 @@ async def _sub_agent_spec(db_agent: DbAgent, connect: bool) -> SubAgent:
         "description": (db_agent.description or db_agent.role or db_agent.name).strip(),
         "system_prompt": sub_agent_prompt(db_agent),
         "tools": tools,
-        "model": get_llm_for(db_agent.api_key),
+        "model": get_llm_for(db_agent.api_key, connect),
     }
     if db_agent.skills:
         spec["skills"] = [SKILLS_ROOT]
@@ -33,7 +33,7 @@ async def _sub_agent_spec(db_agent: DbAgent, connect: bool) -> SubAgent:
 
 
 async def get_deep_agent(db_agent: DbAgent, checkpointer=None, connect: bool = True):
-    model = get_llm_for(db_agent.api_key)
+    model = get_llm_for(db_agent.api_key, connect)
     tools = await get_mcp_servers_tools(db_agent.mcp_servers, db_agent.name, connect) if db_agent.mcp_servers else []
 
     sub_agents = [link.sub_agent for link in (db_agent.sub_agents or [])]
