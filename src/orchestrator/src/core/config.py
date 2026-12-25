@@ -1,7 +1,10 @@
 """Application settings, read once from the environment (.env is loaded on import)."""
 import os
 from dataclasses import dataclass, field
+
 from dotenv import load_dotenv
+from psycopg.conninfo import make_conninfo
+from sqlalchemy.engine import URL
 
 load_dotenv(override=False)
 
@@ -43,20 +46,23 @@ class Settings:
     # The browser talks to the web app, which proxies to this service, so only the web app origin is needed.
     cors_origins: list[str] = field(default_factory=lambda: _list("CORS_ORIGINS", "http://localhost:3000"))
 
+    def _database_url(self, driver: str) -> str:
+        """Built from its parts, so a password can hold any character."""
+        return URL.create(f"postgresql+{driver}", self.db_user, self.db_password, self.db_host, int(self.db_port),
+                          self.db_name).render_as_string(hide_password=False)
+
     @property
     def async_database_url(self) -> str:
-        return f"postgresql+asyncpg://{self.db_user}:{self.db_password}@{self.db_host}:{self.db_port}/{self.db_name}"
+        return self._database_url("asyncpg")
 
     @property
     def sync_database_url(self) -> str:
-        return f"postgresql+psycopg://{self.db_user}:{self.db_password}@{self.db_host}:{self.db_port}/{self.db_name}"
+        return self._database_url("psycopg")
 
     @property
     def checkpointer_conninfo(self) -> str:
-        return (
-            f"host={self.db_host} port={self.db_port} dbname={self.db_name} "
-            f"user={self.db_user} password={self.db_password}"
-        )
+        return make_conninfo(host=self.db_host, port=self.db_port, dbname=self.db_name, user=self.db_user,
+                             password=self.db_password)
 
 
 settings = Settings()

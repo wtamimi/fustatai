@@ -13,17 +13,39 @@ The browser only talks to the web app. The web app forwards API calls to the orc
 
 See the [environment guide](PREREQUISITES.md), or make sure you have:
 
-- Python 3.13+ and [`uv`](https://docs.astral.sh/uv/getting-started/installation/)
+- [`uv`](https://docs.astral.sh/uv/getting-started/installation/), which can also download Python 3.13 for you
 - Node.js 22+
-- PostgreSQL 16+
+- PostgreSQL 16+, or Docker to run it in
 - Optional: `npx` (Node) for the sample File System MCP server, only where local tools are allowed (see 3.2)
 
-## 2. Clone the repo
+## 2. Quick start (Mac and Linux)
 
 ```bash
 git clone https://github.com/wtamimi/fustatai.git
 cd fustatai
+./setup.sh
+./start.sh
 ```
+
+On Windows, do this inside WSL.
+
+**`./setup.sh`** you run once. It:
+
+1. Checks for uv, Node.js and Python. It tells you what is missing and where to get it, and installs none of them without asking.
+2. Installs the service's libraries.
+3. Asks for your PostgreSQL login, or starts a PostgreSQL in Docker if you choose that, and creates the database. The login goes into `src/orchestrator/.env`.
+4. Creates the tables, and adds the sample agents the first time.
+5. Installs the web app's libraries.
+
+You can run it again at any time. It keeps your settings, secrets and data, and doesn't bring back samples you changed or deleted.
+
+**`./start.sh`** starts the service and the web app, and opens http://localhost:3000. Ctrl+C stops both. Continue with [First steps](#6-first-steps).
+
+**After an update**: stop FustatAI, `git pull`, then `./setup.sh`. If the database needs an update too, setup asks first. The upgrade notes in 3.3 say what to look out for.
+
+**PostgreSQL in Docker**: the container and the volume with its data are both named `fustatai-db`. It only answers on this computer, and starts again with Docker. To remove it with all its data: `docker rm -f fustatai-db && docker volume rm fustatai-db`.
+
+The next two parts do the same by hand. The code is in:
 
 ```
 src/
@@ -31,7 +53,7 @@ src/
 └── web/            # Web app – Hub (src/hub) and Studio (src/studio)
 ```
 
-## 3. Orchestration Service
+## 3. Orchestration Service, by hand
 
 ### 3.1 Create the database
 
@@ -102,7 +124,7 @@ uv run pytest
 
 Set `TEST_DB_USER`, `TEST_DB_PASSWORD`, `TEST_DB_HOST`, `TEST_DB_PORT` or `TEST_DB_NAME` if your server differs from `.env`.
 
-## 4. Web app
+## 4. Web app, by hand
 
 ```bash
 cd src/web
@@ -127,15 +149,16 @@ COOKIE_SECURE=false npm start -- -H 0.0.0.0
 
 `COOKIE_SECURE=false` is needed because the address has no TLS. Anyone on that network can then reach the sign-in page, so set `DEMO_ENABLED=false` and `ALLOW_SIGNUP=false` first, once you have your own account. Leave the orchestration service on `127.0.0.1`: only the web app calls it. Don't put FustatAI on the internet.
 
-## 5. Both at once
+## 5. Debug both in VS Code
 
-From the repo root:
+1. Run `./setup.sh` once, and stop FustatAI if `./start.sh` is running.
+2. Install the [Python](https://marketplace.visualstudio.com/items?itemName=ms-python.python) extension, which brings the Python Debugger. Debugging the web app and Chrome is built into VS Code.
+3. Open the root folder of the repo, not `src/web` or `src/orchestrator`.
+4. Press F5. If VS Code asks what to run, or shows another name in **Run and Debug**, choose **FustatAI**.
 
-```bash
-./scripts/dev.sh
-```
+This starts the service, the web app and a Chrome window, with breakpoints in all three: the Python code, the web app's server code and the code in the browser. Stopping one stops them all. **Service** and **Web app** in the same list start only that part.
 
-It starts the orchestration service and the web app together and stops both on Ctrl+C.
+The settings are in `.vscode/launch.json`. The ones in `src/orchestrator` and `src/web` are for when you open only that folder.
 
 ## 6. First steps
 
@@ -173,7 +196,8 @@ async for chunk in client.runs.stream(thread["thread_id"], "<agent id>", command
 
 ## 8. Troubleshooting
 
-- **Database connection failures**: check `.env` and that PostgreSQL is running.
+- **Database connection failures**: check `.env` and that PostgreSQL is running. If the login changed, `./setup.sh` asks for the new one.
+- **Port 8000 or 3000 is in use**: something else, or another FustatAI, uses it. `lsof -i :3000` shows what.
 - **You have to sign in again**: your session expired, or your password was changed on another device. If it happens after every restart, check that `AUTH_SECRET` didn't change, or that `~/.fustatai/auth_secret` was kept.
 - **The web app can't reach the service**: check `ORCHESTRATOR_API_URL` in `src/web/.env.local`.
 - **MCP server tools don't load**: open **Tools**, then the three dots on the tool and **See what it can do**, to see the error. A tool marked **Turned off** runs beside the service, which needs `ALLOW_LOCAL_TOOLS=true`.

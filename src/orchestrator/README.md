@@ -27,6 +27,8 @@ Windows 11 WSL Ubuntu24 (tested environment), Linux and Mac should be fine.
 
 ## Project Setup
 
+`./setup.sh` in the root folder does these steps for you on Mac and Linux. By hand:
+
 1. open /src/orchestrator folder in VS Code as a stand-alone project
 
 ```bash

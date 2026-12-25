@@ -21,7 +21,16 @@ FustatAI is a sandbox environment for curiosity — to explore how AI agents and
 
 ## Getting Started
 
-Follow our getting started guide [here](./docs/README.md).
+On Mac or Linux (on Windows, inside WSL), with [uv](https://docs.astral.sh/uv/getting-started/installation/), [Node.js 22+](https://nodejs.org/en/download) and PostgreSQL 16+ or Docker:
+
+```bash
+git clone https://github.com/wtamimi/fustatai.git
+cd fustatai
+./setup.sh    # once, and again after an update
+./start.sh    # every time: opens http://localhost:3000, Ctrl+C stops it
+```
+
+The [setup guide](./docs/install/SETUP.md) explains what they do, how to do it by hand, and how to debug both parts in VS Code. New to all this? Start with the [getting started guide](./docs/README.md).
 
 To learn how to use the app, with two step-by-step walkthroughs (a market research deep agent, and a proposal team), read the [user guide](./docs/user-guide/README.md).
 
@@ -89,6 +98,7 @@ LLM / Agent Integrations
 - `refresh/v2-glazed-tiles`: `refresh/v2` with the new front end, under review. See section 12 of the spec.
 - `refresh/v2-review-fixes`: `refresh/v2-glazed-tiles` with fixes from a code review and the latest stable libraries, under review. See section 13 of the spec.
 - `refresh/v2-remaining-fixes`: `refresh/v2-review-fixes` with the remaining fixes for teams, tool names, saved keys and sessions, under review. See section 14 of the spec.
+- `refresh/v2-setup-scripts`: `refresh/v2-remaining-fixes` with `setup.sh`, `start.sh` and one debug setting for both parts, under review. See section 15 of the spec.
 
 ## Fun Facts
 

@@ -1,6 +1,7 @@
 """Reset the shared demo account and fill it with sample data.
 
     uv run scripts/seed.py
+    uv run scripts/seed.py --first-time    # does nothing if there were samples before, or the demo user owns something
 
 The demo user is created by the migrations. This script deletes everything the demo user owns
 and recreates the samples, so it also works as a reset. Other users are never touched.
@@ -73,8 +74,11 @@ SKILLS = [
 ]
 
 
-async def seed():
+async def seed(first_time: bool = False):
     async with async_session() as session:
+        if first_time and await used_before(session):
+            print("Kept the demo account as it is.")
+            return
         await seed_versions(session)
         demo = await session.get(User, DEMO)
         if demo is None:
@@ -83,7 +87,17 @@ async def seed():
         await seed_demo(session)
         await session.commit()
         await delete_leftover_messages(session)
-    print("Demo account reset and seeded.")
+    print("Added the sample agents to the demo account.")
+
+
+async def used_before(session) -> bool:
+    """The seed always writes versions, so they show that it ran, even if the samples were deleted since."""
+    if await session.scalar(select(Version.version_number).limit(1)):
+        return True
+    for model in (Agent, Orchestrator, Skill, McpServer, ApiKey, Thread):
+        if await session.scalar(select(model.owner_id).where(model.owner_id == DEMO).limit(1)):
+            return True
+    return False
 
 
 async def seed_versions(session):
@@ -185,4 +199,4 @@ async def seed_file_clerk(session, model):
 
 
 if __name__ == "__main__":
-    asyncio.run(seed())
+    asyncio.run(seed(first_time="--first-time" in sys.argv[1:]))

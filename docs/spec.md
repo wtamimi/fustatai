@@ -408,3 +408,28 @@ Cut from `refresh/v2-review-fixes`, not merged.
 
 - Real hosted models.
 - Firefox and Safari.
+
+---
+
+## 15. Setup scripts and debugging on `refresh/v2-setup-scripts` (2026-12-25)
+
+Cut from `refresh/v2-remaining-fixes`, not merged.
+
+### What Waleed chose
+
+1. Two scripts in the root folder: one for a one-time setup, one that runs both parts. Mac and Linux only.
+2. One debug setting in the root folder that starts the service, the web app and the browser together.
+
+### How it works
+
+- **`setup.sh`**: checks programs, installs from the two lock files, prepares the database, migrates, seeds. It stops at the first problem and can be run again.
+- **`src/orchestrator/scripts/setup_database.py`**: asks for the PostgreSQL login or starts `postgres:16` in Docker, and creates the database. It writes `.env` only once a login works, and changes only its `DB_` lines. With `--check`, for `start.sh`, it asks nothing.
+- **Samples**: `seed.py --first-time` does nothing when the seed ran before, or when the demo user owns anything.
+- **`start.sh`** replaces `scripts/dev.sh`. Each part runs in its own process group, so Ctrl+C also stops the programs that uv and npm started. If one part stops by itself, the other is stopped too.
+- **Database passwords** can hold any character: the addresses in `config.py` are built from their parts.
+- **`.vscode/launch.json`**: the service runs in a child process because of its reload, so the debugger follows child processes. Chrome opens when the web app is ready.
+
+### Not verified
+
+- A real Mac, and PostgreSQL in a real Docker (tried with a stand-in).
+- Pressing F5 in VS Code itself. A breakpoint in the service was reached through the same Python debugger.
