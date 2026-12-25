@@ -7,18 +7,19 @@ run.py                  starts it on port 8000
 scripts/                seed the samples, prepare the database, set a password
 migrations/versions/    database changes (Alembic)
 tests/                  see testing.md
+logs/                   what the service did, see debugging.md. Not in Git
 src/
   main.py               the app: routers and what happens at start
   api/                  one router for each kind of thing: checks the request, answers with errors people can read
   schemas/              what requests and answers look like (Pydantic)
   crud/                 database reads and writes
   models/               tables (SQLAlchemy)
-  core/                 settings, database, sign-in, encryption, icons
+  core/                 settings, database, sign-in, encryption, the log, icons
   orchestrator/         running agents
     runtime_service.py  finds or builds the graph for an id
     llm_agents/         builders and prompts: agent, deep agent, team, draft writer, skill tester
     core/               models, MCP tools, skills, documents, the chat store
-    helpers/            approvals, and turning messages into JSON
+    helpers/            approvals, what a run writes to the log, and turning messages into JSON
 ```
 
 A request goes `api` → `crud` → `models`. `schemas` guard the way in and out.
@@ -59,6 +60,7 @@ src/
 | Colors, light and dark | `src/web/src/app/globals.css` |
 | Icons for agents | `src/web/src/shared/brand/icon-presets.json` and its copy, `src/orchestrator/src/core/icon_presets.json`. Keep the two the same |
 | The samples | `src/orchestrator/scripts/seed.py` |
+| The log | `src/orchestrator/src/core/logs.py`, and [how to write to it](debugging.md#the-log) |
 | Settings | `src/orchestrator/src/core/config.py` and `src/orchestrator/.env.example` |
 | `setup.sh` and the database login | `src/orchestrator/scripts/setup_database.py` |
 

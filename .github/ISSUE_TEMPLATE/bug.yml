@@ -22,7 +22,7 @@ body:
     id: log
     attributes:
       label: Errors
-      description: From the terminal of ./start.sh or the browser's console. Take out keys and passwords first.
+      description: From the terminal of ./start.sh, src/orchestrator/logs/fustatai.log or the browser's console. Take out keys and passwords first.
       render: text
   - type: input
     id: setup

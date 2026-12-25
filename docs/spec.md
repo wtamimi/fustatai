@@ -467,3 +467,28 @@ Cut from `refresh/v2-setup-scripts`, not merged.
 - The checks on GitHub themselves: they hadn't started when this was written. Their commands were run by hand.
 - Real hosted models.
 - Firefox and Safari.
+
+---
+
+## 17. Logging in the service, on `refresh/v2-logging` (2026-12-25)
+
+Cut from `refresh/v2-developer-docs`, not merged.
+
+### What Waleed chose
+
+1. Python's own `logging` module, so no new library.
+2. Log files in `src/orchestrator/logs`, which Git ignores, except its `.gitkeep`.
+
+### How it works
+
+- **One setup file**, `core/logs.py`: the terminal and `logs/fustatai.log` get the same lines. 5 MB a file, and three old ones.
+- **`LOG_LEVEL`** is for our own code. Libraries stay at warnings, because at `DEBUG` some write whole requests, chat text included.
+- **One id for each request**, in every line it causes.
+- **Tools and models** are logged by a LangChain callback, `helpers/run_log.py`, so teams and helpers are covered too.
+- **Nothing private**: of an error the log has its type, status and place, not its message. Queries of `DB_ECHO` come without their values, also in error messages.
+
+### Not verified
+
+- Errors of real hosted models.
+- The browser tests: no browser was at hand.
+- A Mac.

@@ -71,6 +71,7 @@ cp .env.example .env
 Edit `.env`:
 
 - `DB_*`: your PostgreSQL connection.
+- `LOG_LEVEL`: how much the service writes to its terminal and to `src/orchestrator/logs/fustatai.log`. `INFO` by default, `DEBUG` for more. [What is in it](../developer/debugging.md#the-log).
 - `AUTH_SECRET` (optional): signs the sign-in tokens, at least 32 characters, for example the output of `openssl rand -hex 32`. Left empty, the service makes a random one on its first start and keeps it in `~/.fustatai/auth_secret`, or in the file named by `AUTH_SECRET_FILE`. Set it yourself when the service runs on several machines or in a container that doesn't keep its files.
 - `SECRETS_KEY` (optional): encrypts model keys and tool settings in the database. It works like `AUTH_SECRET`, with the file `~/.fustatai/secrets_key` or the one named by `SECRETS_KEY_FILE`. Keep a copy of it with your database backups: without it, those keys and settings have to be entered again.
 - `ALLOW_SIGNUP` and `DEMO_ENABLED`: turn self sign-up and the shared demo account on or off.
@@ -99,6 +100,8 @@ Upgrading from `refresh/v2-review-fixes`:
 The first start also deletes messages left over from demo chats that no longer exist. `uv run alembic downgrade c4d2e3f5a6b7` goes back, and needs the same key. Database backups from before the upgrade still hold the keys as plain text.
 
 Upgrading from `refresh/v2-setup-scripts`: nothing to migrate. The demo account keeps its samples as they are. To get the new ones, which answer without a key, run `scripts/seed.py`.
+
+Upgrading from `refresh/v2-developer-docs`: nothing to do. The service now also writes its log to `src/orchestrator/logs`.
 
 Upgrading from v1: `alembic upgrade head` keeps your data and gives it to a private account named `v1-owner`. Set its password, then sign in with it:
 

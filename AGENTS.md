@@ -23,6 +23,7 @@ Read first: [the code map](docs/developer/code-map.md). For the kind of change y
 - Make every tool connection through `mcp_service.server_connection()`.
 - Keep the wrapper for supervised tools: nothing runs before the person answers.
 - Never return, log or put in an error message a model key or a tool's settings.
+- Never log chat text or `str(error)`, which can repeat it. Use `logger.exception` or `error_kind` ([how](docs/developer/debugging.md#the-log)).
 - Keep `sandbox="allow-scripts"` and the content policy on pages that agents write.
 - Keep the two icon lists the same: `src/web/src/shared/brand/icon-presets.json` and `src/orchestrator/src/core/icon_presets.json`.
 - On screen it's Team, Tool and Model. In code it's orchestrator, MCP server and API key. Don't mix them.
