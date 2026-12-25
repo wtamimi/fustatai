@@ -460,7 +460,10 @@ Cut from `refresh/v2-setup-scripts`, not merged.
 - **Migrations**: `alembic revision --autogenerate` now compares the right schemas. Before, it wanted to make every table again and drop the chat tables. A test checks that no migration is missing.
 - **Test database**: the service tests take the login from `.env`.
 
+- **Reloading**: `run.py` watches only `src`. It watched every installed library too, which kept a processor busy.
+
 ### Not verified
 
+- The checks on GitHub themselves: they hadn't started when this was written. Their commands were run by hand.
 - Real hosted models.
 - Firefox and Safari.
