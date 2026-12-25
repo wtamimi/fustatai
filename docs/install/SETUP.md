@@ -1,6 +1,6 @@
-# FustatAI – Local Development Setup (v2)
+# Setup guide
 
-FustatAI v2 has two parts:
+FustatAI has two parts:
 
 - **Orchestration Service** (`src/orchestrator`): FastAPI backend and agent runtime, port 8000
 - **Web app** (`src/web`): Hub and Studio in one Next.js app, port 3000
@@ -41,7 +41,7 @@ You can run it again at any time. It keeps your settings, secrets and data, and 
 
 **`./start.sh`** starts the service and the web app, and opens http://localhost:3000. Ctrl+C stops both. Sign in with username `demo` and password `demo`. Continue with [First steps](#6-first-steps).
 
-**After an update**: stop FustatAI, `git pull`, then `./setup.sh`. If the database needs an update too, setup asks first. The upgrade notes in 3.3 say what to look out for.
+**After an update**: stop FustatAI, `git pull`, then `./setup.sh`. If the database needs an update too, setup asks first. Coming from the first version? Read [what to look out for](#upgrading-from-the-first-version).
 
 **PostgreSQL in Docker**: the container and the volume with its data are both named `fustatai-db`. It only answers on this computer, and starts again with Docker. To remove it with all its data: `docker rm -f fustatai-db && docker volume rm fustatai-db`.
 
@@ -91,31 +91,17 @@ Run `scripts/seed.py` again at any time to get the samples back. It first delete
 
 The samples run on the practice model, a script that needs no key. For real answers, open **Practice model** under **Models**, pick a provider and enter your key: all the samples then use it. With `ALLOW_LOCAL_TOOLS=true`, the seed also adds a sample File System tool and an agent that uses it.
 
-Upgrading from `refresh/v2`: `alembic upgrade head` also gives every existing agent one of the ready-made icons.
+#### Upgrading from the first version
 
-Upgrading from `refresh/v2-glazed-tiles`: `alembic upgrade head` as well. Tools that run beside the service stay saved, and stay off until you set `ALLOW_LOCAL_TOOLS=true`. `OPENAI_API_KEY` is no longer read. If `AUTH_SECRET` is shorter than 32 characters, the service asks for a longer one at start. Everyone signs in again after it changes.
+1. Back up your database. Keep that backup safe, or delete it later: the first version kept model keys in it as plain text.
+2. Run `./setup.sh` in the root folder. Or by hand: `uv sync` and `uv run alembic upgrade head`, as the same user that runs the service. Either way it keeps your data, gives it to a private account named `v1-owner`, and encrypts the model keys and tool settings.
+3. Set the password of that account, in `src/orchestrator`, then sign in with it:
 
-Upgrading from `refresh/v2-review-fixes`:
+   ```bash
+   uv run scripts/set_password.py v1-owner
+   ```
 
-1. Answer the requests that wait for you in chats with a **team**. A team's request from before the upgrade can't be answered after it, so you would have to ask the team again. Other chats aren't affected.
-2. Stop the service, then run `uv sync` and `uv run alembic upgrade head`, as the same user that runs the service. This encrypts the model keys and tool settings you already saved, and makes `~/.fustatai/secrets_key` if `SECRETS_KEY` isn't set.
-3. Start it again. Everyone signs in once more.
-
-The first start also deletes messages left over from chats that no longer exist. `uv run alembic downgrade c4d2e3f5a6b7` goes back, and needs the same key. Database backups from before the upgrade still hold the keys as plain text.
-
-Upgrading from `refresh/v2-setup-scripts`: nothing to migrate. The samples stay as they are. To get the new ones, which answer without a key, run `scripts/seed.py`.
-
-Upgrading from `refresh/v2-developer-docs`: nothing to do. The service now also writes its log to `src/orchestrator/logs`.
-
-Upgrading from `refresh/v2-logging` or earlier: the demo account becomes the default user, and keeps its agents, chats and keys. `./setup.sh` does this. By hand, run `uv run alembic upgrade head`, then `uv run scripts/seed.py --first-time`, which gives it the password `demo` and deletes nothing. `DEMO_ENABLED` is no longer read: if you had set it to `false`, choose a password of your own with `uv run scripts/set_password.py demo`.
-
-Upgrading from v1: `alembic upgrade head` keeps your data and gives it to a private account named `v1-owner`. Set its password, then sign in with it:
-
-```bash
-uv run scripts/set_password.py v1-owner
-```
-
-If you upgraded from v1 with an earlier version of v2, your v1 data belongs to the default user, `demo`. Look there under **Models** and **Tools**, and delete any key of your own.
+Tools that run beside the service stay saved, and stay off until you set `ALLOW_LOCAL_TOOLS=true`. `OPENAI_API_KEY` is no longer read from `.env`: enter your key under **Models**. Chats from the first version aren't kept.
 
 ### 3.4 Run
 

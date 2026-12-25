@@ -1,35 +1,19 @@
-# Getting started
+# FustatAI documentation
 
-To help you get started with FustatAI, we'll cover a few important topics:
+| You want to… | Go to |
+|---|---|
+| Install it | The [setup guide](install/SETUP.md), and the [environment guide](install/PREREQUISITES.md) for a fresh Windows or Ubuntu computer |
+| Use it | The [user guide](user-guide/README.md), with two walkthroughs from start to finish |
+| Learn how agents work | [Learn agents with FustatAI](learn.md): seven ideas to try, read and change |
+| Change the code | The [developer guide](developer/README.md), and [how to contribute](../CONTRIBUTING.md) |
+| Know how it got here | [The journey so far](journey.md) |
+| See what it can do | The [README](../README.md) |
 
-- Installing FustatAI
+Prefer to watch? Builder tutorials and the developer series are on our [YouTube channel](https://www.youtube.com/@fustatai-eg).
 
-    - Prerequisites: [Environment Guide](./install/PREREQUISITES.md)
+## Get help, or say hello
 
-    - Local Development Setup: [FustatAI Setup Guide](./install/SETUP.md)
-
-- First steps after installation
-
-    - How to use FustatAI, with walkthroughs: [User Guide](./user-guide/README.md)
-
-    - Watch our Builder tutorials and Developer series at our [YouTube Channel](https://www.youtube.com/@fustatai-eg)
-
-- Changing the code
-
-    - How it works, where things are and how to test: [Developer Guide](./developer/README.md)
-
-    - How to send a change: [Contributing](../CONTRIBUTING.md)
-
-- An overview of FustatAI features
-
-    - Check our README: [Overview](../README.md)
-
-- How to get help
-
-    - Create an issue [Here](https://github.com/wtamimi/fustatai/issues/new)
-
-    - Ask questions or share ideas [Here](https://github.com/wtamimi/fustatai/discussions)
-
-    - Add comments at our [YouTube Channel](https://www.youtube.com/@fustatai-eg)
-
-    - Send me a message at [LinkedIn](https://www.linkedin.com/in/wtamimi/)
+- Ask questions and share ideas in the [discussions](https://github.com/wtamimi/fustatai/discussions).
+- Show what you built in [Show and tell](https://github.com/wtamimi/fustatai/discussions/categories/show-and-tell).
+- Something is broken? [Open an issue](https://github.com/wtamimi/fustatai/issues/new/choose).
+- Comment on a video, or send me a message on [LinkedIn](https://www.linkedin.com/in/wtamimi/).

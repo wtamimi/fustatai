@@ -42,6 +42,8 @@ Two step-by-step examples that build something useful from an empty account:
 - [Walkthrough 1: a market research deep agent](walkthrough-1-market-research-deep-agent.md). It plans its work, reads web pages with your approval, uses a market-sizing skill, hands competitor research to another agent and writes a market brief.
 - [Walkthrough 2: a proposal team](walkthrough-2-proposal-team.md). An RFP Analyst and a Proposal Writer, led by a Proposal Lead, put together on the team canvas.
 
+Curious how it works inside? [Learn agents with FustatAI](../learn.md) goes from using an idea to reading its code.
+
 ## Before you start
 
 - You need a running FustatAI, and an account on it. A new copy comes with [one](01-getting-started.md#the-default-user).

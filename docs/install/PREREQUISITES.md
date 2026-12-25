@@ -1,6 +1,6 @@
-# FustatAI – Prerequisites (First-Time Setup)
+# Environment guide
 
-This document covers **one-time system setup** required before working on FustatAI project.
+The **one-time setup** of a computer for FustatAI, on Ubuntu or on Windows with WSL. On a Mac, or if you already have these programs, go straight to the [setup guide](SETUP.md).
 
 > You only need to complete this once per machine.
 
@@ -43,7 +43,7 @@ sudo apt update && sudo apt upgrade -y
 
 ⚠️ Do not skip this step on a new distro. It prevents package, SSL, and dependency issues later.
 
-### 1.5 Install Utilities
+### 1.4 Install Utilities
 
 ```bash
 sudo apt install build-essential libssl-dev libffi-dev pkg-config -y
@@ -213,4 +213,4 @@ npm -v
 
 Your machine is now ready for FustatAI development.
 
-Proceed to [Setup Guide](SETUP.md) to configure and run the projects.
+Go on with the [setup guide](SETUP.md) to install and start FustatAI.

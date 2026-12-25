@@ -1,8 +1,27 @@
 # Contributing to FustatAI
 
-Fixes, ideas, docs and questions are all welcome, and so is your first pull request.
+Fixes, ideas, docs and questions are all welcome, and so is your first ever pull request.
 
 FustatAI is a one-person project for learning and experimenting, made to run on your own computer. Small, clear changes fit it best.
+
+## Ways to help
+
+Without code:
+
+- **Tell us how it went.** Try FustatAI with your model provider, on a Mac, or in Firefox or Safari, and write it in the [discussions](https://github.com/wtamimi/fustatai/discussions). What worked is as useful as what didn't.
+- **Share an agent, a team or a skill** in [Show and tell](https://github.com/wtamimi/fustatai/discussions/categories/show-and-tell), so that others can learn from it.
+- **Answer someone's question**, or ask one that others will have too.
+- **Fix the docs.** If a sentence confused you, it confuses others. You can edit a page right on GitHub.
+
+With code, small places to begin:
+
+- Go through [Learn agents with FustatAI](docs/learn.md). Each part ends with something to change.
+- [Add a model provider](docs/developer/recipes.md#add-a-model-provider) that you use.
+- Pick an issue labeled [good first issue](https://github.com/wtamimi/fustatai/labels/good%20first%20issue), when there is one.
+
+## How we treat each other
+
+Be kind and patient. People come here to learn, so no question is too simple. Talk about the work, not the person, and give credit for ideas.
 
 ## Before you start
 

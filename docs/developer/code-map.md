@@ -64,4 +64,4 @@ src/
 | Settings | `src/orchestrator/src/core/config.py` and `src/orchestrator/.env.example` |
 | `setup.sh` and the database login | `src/orchestrator/scripts/setup_database.py` |
 
-`api-keys-2` in a file name is a leftover from v1. It is about models.
+`api-keys-2` in a file name is a leftover from the first version. It is about models.
