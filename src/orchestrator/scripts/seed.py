@@ -189,7 +189,7 @@ async def seed_demo(session):
 
 async def seed_file_clerk(session, model):
     """An agent with a tool that runs a command on this machine, so only when those are allowed."""
-    folder = Path(os.getenv("SEED_FILESYSTEM_PATH", ROOT / "data" / "fileserver")).resolve()
+    folder = Path(os.getenv("SEED_FILESYSTEM_PATH") or ROOT / "data" / "fileserver").resolve()
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "welcome.txt").write_text("Welcome to FustatAI. This file is served by the sample File System MCP server.\n")
     files = owned(McpServer, name="File System", description="Reads and writes files in the demo folder",

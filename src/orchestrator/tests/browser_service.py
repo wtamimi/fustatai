@@ -4,6 +4,7 @@ so your own FustatAI can keep running. Playwright starts it (src/web/playwright.
     uv run tests/browser_service.py
 """
 import asyncio
+import logging
 import os
 import sys
 from pathlib import Path
@@ -27,5 +28,6 @@ async def prepare():
     await engine.dispose()  # its connections belong to this event loop
 
 
+logging.disable(logging.INFO)  # only what went wrong, between the results of the tests
 asyncio.run(prepare())
 uvicorn.run("src.main:app", host="127.0.0.1", port=settings.service_port, log_level="warning")
