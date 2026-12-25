@@ -7,7 +7,6 @@ export interface SessionUser {
   id: string;
   username: string;
   display_name?: string | null;
-  is_demo: boolean;
 }
 
 interface SessionContextValue {
@@ -43,7 +42,7 @@ export function useSession() {
   return useContext(SessionContext);
 }
 
-export async function startSession(action: "login" | "signup" | "demo", body?: object): Promise<string | null> {
+export async function startSession(action: "login" | "signup", body?: object): Promise<string | null> {
   const response = await fetch(`/api/session/${action}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

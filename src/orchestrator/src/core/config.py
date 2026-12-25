@@ -43,7 +43,6 @@ class Settings:
     secrets_key_file: str = field(default_factory=lambda: os.getenv("SECRETS_KEY_FILE", "").strip())
     auth_token_minutes: int = field(default_factory=lambda: int(os.getenv("AUTH_TOKEN_MINUTES", "720")))
     allow_signup: bool = field(default_factory=lambda: _bool("ALLOW_SIGNUP", True))
-    demo_enabled: bool = field(default_factory=lambda: _bool("DEMO_ENABLED", True))
 
     # Tools that run a command on this machine (MCP over stdio). Anyone who can sign in could then run
     # programs here, so this stays off unless every user is trusted.
@@ -72,7 +71,3 @@ class Settings:
 
 
 settings = Settings()
-
-# Fixed id of the shared demo account, created by the v2 migration.
-DEMO_USER_ID = "01900000-0000-7000-8000-000000000001"
-DEMO_USERNAME = "demo"

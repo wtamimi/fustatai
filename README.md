@@ -30,6 +30,8 @@ cd fustatai
 ./start.sh    # every time: opens http://localhost:3000, Ctrl+C stops it
 ```
 
+Sign in with username `demo` and password `demo`, or create your own account.
+
 The [setup guide](./docs/install/SETUP.md) explains what they do, how to do it by hand, and how to debug both parts in VS Code. New to all this? Start with the [getting started guide](./docs/README.md).
 
 To learn how to use the app, with two step-by-step walkthroughs (a market research deep agent, and a proposal team), read the [user guide](./docs/user-guide/README.md).
@@ -44,7 +46,7 @@ FustatAI v2 is two services: one web app and one orchestration service.
 
 ![Home, with a request that waits for an answer, recent chats and your agents](./docs/user-guide/images/04-home.png)
 
-One app with one menu, on computers and phones, in a light and a dark look. Sign in with a username and password, create an account, or continue as the shared demo user. Everything you create belongs to your account.
+One app with one menu, on computers and phones, in a light and a dark look. Sign in with the default user, `demo`, or create an account. Everything you create belongs to your account.
 
 - **Home**: ask an agent something, answer requests that wait for you, and go back to recent chats.
 - **Chats** (Hub): chat with any published agent or team.
@@ -108,6 +110,8 @@ LLM / Agent Integrations
 - `refresh/v2-remaining-fixes`: `refresh/v2-review-fixes` with the remaining fixes for teams, tool names, saved keys and sessions, under review. See section 14 of the spec.
 - `refresh/v2-setup-scripts`: `refresh/v2-remaining-fixes` with `setup.sh`, `start.sh` and one debug setting for both parts, under review. See section 15 of the spec.
 - `refresh/v2-developer-docs`: `refresh/v2-setup-scripts` with the developer guide, a practice model, browser tests and checks on GitHub, under review. See section 16 of the spec.
+- `refresh/v2-logging`: `refresh/v2-developer-docs` with a log for the service, under review. See section 17 of the spec.
+- `refresh/v2-default-user`: `refresh/v2-logging` with a default user in place of the demo login, under review. See section 18 of the spec.
 
 ## Fun Facts
 

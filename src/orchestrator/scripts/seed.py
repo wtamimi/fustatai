@@ -1,10 +1,10 @@
-"""Reset the shared demo account and fill it with sample data.
+"""Create the default user and fill it with sample data.
 
     uv run scripts/seed.py
-    uv run scripts/seed.py --first-time    # does nothing if there were samples before, or the demo user owns something
+    uv run scripts/seed.py --first-time    # no samples if there were some before, or the default user owns something
 
-The demo user is created by the migrations. This script deletes everything the demo user owns
-and recreates the samples, so it also works as a reset. Other users are never touched.
+This deletes everything the default user owns and recreates the samples, so it also works as a reset. A password
+that someone chose stays: scripts/set_password.py sets a forgotten one. Other users are never touched.
 
 The samples run on the practice model, which needs no key. Give that connection a real provider under Models
 and they all move over.
@@ -25,8 +25,9 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from sqlalchemy import delete, select  # noqa: E402
 
 from src.api.practice_tool import URL as PRACTICE_TOOL_URL  # noqa: E402
-from src.core.config import DEMO_USER_ID, settings  # noqa: E402
+from src.core.config import settings  # noqa: E402
 from src.core.database import async_session  # noqa: E402
+from src.core.security import hash_password  # noqa: E402
 from src.crud.thread import delete_leftover_messages  # noqa: E402
 from src.models.agent import Agent, AgentMcpServer, AgentSubAgent  # noqa: E402
 from src.models.api_key import ApiKey  # noqa: E402
@@ -37,7 +38,12 @@ from src.models.thread import Thread  # noqa: E402
 from src.models.user import User  # noqa: E402
 from src.models.version import Version  # noqa: E402
 
-DEMO = UUID(DEMO_USER_ID)
+# The account everyone starts with. Its password is public, so sign-up's 8 characters would add nothing.
+DEFAULT_USER_ID = UUID("01900000-0000-7000-8000-000000000001")  # the same as in the v2 migration
+USERNAME = "demo"
+PASSWORD = "demo"
+DISPLAY_NAME = "FustatAI"
+
 ROOT = Path(__file__).resolve().parents[1]
 
 VERSIONS = [
@@ -78,18 +84,30 @@ SKILLS = [
 
 async def seed(first_time: bool = False):
     async with async_session() as session:
+        await create_default_user(session)
         if first_time and await used_before(session):
-            print("Kept the demo account as it is.")
+            await session.commit()
+            print("Kept the agents and chats of the default user.")
             return
         await seed_versions(session)
-        demo = await session.get(User, DEMO)
-        if demo is None:
-            raise SystemExit("The demo user is missing. Run `uv run alembic upgrade head` first.")
-        await reset_demo(session)
-        await seed_demo(session)
+        await reset(session)
+        await add_samples(session)
         await session.commit()
         await delete_leftover_messages(session)
-    print("Added the sample agents to the demo account.")
+    print("Added the sample agents to the default user.")
+
+
+async def create_default_user(session):
+    """The v2 migration makes the user without a password ("!"). Only then does it get this one."""
+    user = await session.get(User, DEFAULT_USER_ID)
+    if user is None:
+        user = User(id=DEFAULT_USER_ID, username=USERNAME, password_hash="!")
+        session.add(user)
+    if user.password_hash == "!":
+        user.password_hash = hash_password(PASSWORD)
+        user.display_name = DISPLAY_NAME
+        await session.flush()
+        print(f"The default user is ready: username {USERNAME}, password {PASSWORD}.")
 
 
 async def used_before(session) -> bool:
@@ -97,7 +115,7 @@ async def used_before(session) -> bool:
     if await session.scalar(select(Version.version_number).limit(1)):
         return True
     for model in (Agent, Orchestrator, Skill, McpServer, ApiKey, Thread):
-        if await session.scalar(select(model.owner_id).where(model.owner_id == DEMO).limit(1)):
+        if await session.scalar(select(model.owner_id).where(model.owner_id == DEFAULT_USER_ID).limit(1)):
             return True
     return False
 
@@ -109,28 +127,28 @@ async def seed_versions(session):
             session.add(Version(version_number=number, release_date=released, release_description=description))
 
 
-async def reset_demo(session):
-    agent_ids = select(Agent.id).where(Agent.owner_id == DEMO)
-    orch_ids = select(Orchestrator.id).where(Orchestrator.owner_id == DEMO)
-    await session.execute(delete(Thread).where(Thread.owner_id == DEMO))
+async def reset(session):
+    agent_ids = select(Agent.id).where(Agent.owner_id == DEFAULT_USER_ID)
+    orch_ids = select(Orchestrator.id).where(Orchestrator.owner_id == DEFAULT_USER_ID)
+    await session.execute(delete(Thread).where(Thread.owner_id == DEFAULT_USER_ID))
     await session.execute(delete(OrchestratorSubAgent).where(OrchestratorSubAgent.orchestrator_id.in_(orch_ids)))
     await session.execute(delete(OrchestratorSkill).where(OrchestratorSkill.orchestrator_id.in_(orch_ids)))
-    await session.execute(delete(Orchestrator).where(Orchestrator.owner_id == DEMO))
+    await session.execute(delete(Orchestrator).where(Orchestrator.owner_id == DEFAULT_USER_ID))
     await session.execute(delete(AgentSubAgent).where(AgentSubAgent.agent_id.in_(agent_ids)))
     await session.execute(delete(AgentMcpServer).where(AgentMcpServer.agent_id.in_(agent_ids)))
     await session.execute(delete(AgentSkill).where(AgentSkill.agent_id.in_(agent_ids)))
-    await session.execute(delete(Agent).where(Agent.owner_id == DEMO))
-    await session.execute(delete(Skill).where(Skill.owner_id == DEMO))
-    await session.execute(delete(McpServer).where(McpServer.owner_id == DEMO))
-    await session.execute(delete(ApiKey).where(ApiKey.owner_id == DEMO))
+    await session.execute(delete(Agent).where(Agent.owner_id == DEFAULT_USER_ID))
+    await session.execute(delete(Skill).where(Skill.owner_id == DEFAULT_USER_ID))
+    await session.execute(delete(McpServer).where(McpServer.owner_id == DEFAULT_USER_ID))
+    await session.execute(delete(ApiKey).where(ApiKey.owner_id == DEFAULT_USER_ID))
     await session.flush()
 
 
 def owned(model, **fields):
-    return model(owner_id=DEMO, created_by="seed", modified_by="seed", **fields)
+    return model(owner_id=DEFAULT_USER_ID, created_by="seed", modified_by="seed", **fields)
 
 
-async def seed_demo(session):
+async def add_samples(session):
     practice = owned(ApiKey, name="Practice model", provider_name="practice", model_name="practice",
                      base_url=None, secret_key="")
     ollama = owned(ApiKey, name="Local Ollama", provider_name="ollama", model_name="llama3.2",
@@ -192,12 +210,12 @@ async def seed_file_clerk(session, model):
     folder = Path(os.getenv("SEED_FILESYSTEM_PATH") or ROOT / "data" / "fileserver").resolve()
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "welcome.txt").write_text("Welcome to FustatAI. This file is served by the sample File System MCP server.\n")
-    files = owned(McpServer, name="File System", description="Reads and writes files in the demo folder",
+    files = owned(McpServer, name="File System", description="Reads and writes files in the sample folder",
                   transport="stdio", mode="supervised", tool_prefix="files",
                   config_json={"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", str(folder)]})
-    file_clerk = owned(Agent, name="File Clerk", description="Reads and saves files in the demo folder",
+    file_clerk = owned(Agent, name="File Clerk", description="Reads and saves files in the sample folder",
                        role="a file assistant", task="to read, list and save files", agent_type="standard",
-                       instructions="Only touch files in the demo folder. Confirm what you changed.",
+                       instructions="Only touch files in the sample folder. Confirm what you changed.",
                        icon="olive-petals", publish_as_app=False, app_type="Productivity", api_key_id=model.id)
     session.add_all([files, file_clerk])
     await session.flush()

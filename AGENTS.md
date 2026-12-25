@@ -47,4 +47,4 @@ Read first: [the code map](docs/developer/code-map.md). For the kind of change y
 - Commit to `main`, push, or open a pull request without being asked.
 - Commit `.env`, keys, or anything from `~/.fustatai`.
 - Skip or delete a failing test to get a green check.
-- Run `scripts/seed.py` without asking: it resets the demo account and its chats.
+- Run `scripts/seed.py` without asking: it deletes the agents and chats of the default user, `demo`.

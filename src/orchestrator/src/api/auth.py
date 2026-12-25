@@ -9,7 +9,7 @@ from src.core.config import settings
 from src.core.database import get_db
 from src.core.security import create_access_token, hash_password, verify_password
 from src.crud.session import create_session, delete_session, delete_sessions
-from src.crud.user import create_user, get_demo_user, get_user_by_username
+from src.crud.user import create_user, get_user_by_username
 from src.models.session import UserSession
 from src.models.user import User as DbUser
 from src.schemas.user import PasswordChange, Token, User, UserCreate, UserLogin
@@ -42,26 +42,16 @@ async def signup(body: UserCreate, db: AsyncSession = Depends(get_db)):
 @router.post("/login", response_model=Token)
 async def login(body: UserLogin, db: AsyncSession = Depends(get_db)):
     user = await get_user_by_username(db, body.username)
-    if not user or user.is_demo or not verify_password(body.password, user.password_hash):
+    if not user or not verify_password(body.password, user.password_hash):
         # Not the name they typed if it isn't an account: people type their password there by mistake.
         logger.warning("Sign-in refused for %s", user.username if user else "an unknown username")
         raise HTTPException(status_code=401, detail="Wrong username or password")
     return await _sign_in(db, user)
 
 
-@router.post("/demo", response_model=Token)
-async def demo(db: AsyncSession = Depends(get_db)):
-    if not settings.demo_enabled:
-        raise HTTPException(status_code=403, detail="The demo account is turned off")
-    user = await get_demo_user(db)
-    if not user:
-        raise HTTPException(status_code=503, detail="The demo account hasn't been created. Run the migrations.")
-    return await _sign_in(db, user)
-
-
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(db: AsyncSession = Depends(get_db), session: UserSession = CurrentSession):
-    """Ends this sign-in only: the same person stays signed in elsewhere, and so do others in the demo."""
+    """Ends this sign-in only: the same person stays signed in elsewhere."""
     username = session.user.username
     await delete_session(db, session.id)
     logger.info("%s signed out", username)
@@ -71,8 +61,6 @@ async def logout(db: AsyncSession = Depends(get_db), session: UserSession = Curr
 async def change_password(body: PasswordChange, db: AsyncSession = Depends(get_db), session: UserSession = CurrentSession):
     """Also ends the user's other sign-ins, in case someone else knew the old password."""
     user = session.user
-    if user.is_demo:
-        raise HTTPException(status_code=403, detail="The demo account has no password")
     if not verify_password(body.current_password, user.password_hash):
         raise HTTPException(status_code=400, detail="That isn't your current password")
     user.password_hash = hash_password(body.new_password)
@@ -87,4 +75,4 @@ async def me(user: DbUser = CurrentUser):
 
 @router.get("/config")
 async def auth_config():
-    return {"allow_signup": settings.allow_signup, "demo_enabled": settings.demo_enabled}
+    return {"allow_signup": settings.allow_signup}

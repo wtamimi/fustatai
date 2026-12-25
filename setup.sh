@@ -57,3 +57,4 @@ npm ci --no-audit --no-fund --loglevel=error
 cd ../..
 
 say "FustatAI is ready. Start it with ./start.sh"
+echo "Sign in with username demo and password demo, unless you changed it."

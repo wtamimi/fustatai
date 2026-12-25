@@ -9,7 +9,7 @@ src/
     (app)/home                      ask an agent, requests that wait, recent chats
     (app)/hub, (app)/hub/c/[id]     every chat, and one chat
     (app)/studio/...                agents, teams, skills, tools and models
-    api/session/[action]            sign in, sign up, demo, sign out (keeps the token in an httpOnly cookie)
+    api/session/[action]            sign in, sign up, sign out (keeps the token in an httpOnly cookie)
     api/proxy/[...path]             forwards API calls to the orchestration service with the token
   proxy.ts                          sends signed-out visitors to /login
   hub/chat/                         the chat: messages, steps, approvals, plan and documents

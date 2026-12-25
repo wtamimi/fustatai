@@ -1,16 +1,12 @@
-"""A sign-in ends when someone signs out, changes the password or turns the demo off."""
-import dataclasses
+"""A sign-in ends when someone signs out or changes the password."""
 from datetime import datetime, timedelta, timezone
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import jwt
 import pytest
 from sqlalchemy import text
 
-from src.api import auth as auth_api
-from src.core import security
 from src.core.auth_secret import get_auth_secret
-from src.core.config import DEMO_USER_ID
 from src.core.database import async_session
 
 
@@ -32,22 +28,6 @@ async def test_signing_out_ends_one_session(client, user):
     assert await works(client, second)
 
 
-async def test_demo_visitors_sign_out_one_by_one(client):
-    visitors = [{"Authorization": f"Bearer {(await client.post('/auth/demo')).json()['access_token']}"} for _ in range(2)]
-    await client.post("/auth/logout", headers=visitors[0])
-    assert [await works(client, v) for v in visitors] == [False, True]
-
-
-async def test_turning_the_demo_off_ends_its_sessions(client, user, monkeypatch):
-    mine, _ = user
-    demo = {"Authorization": f"Bearer {(await client.post('/auth/demo')).json()['access_token']}"}
-    off = dataclasses.replace(security.settings, demo_enabled=False)
-    for module in (security, auth_api):
-        monkeypatch.setattr(module, "settings", off)
-    assert not await works(client, demo) and await works(client, mine)
-    assert (await client.post("/auth/demo")).status_code == 403
-
-
 async def test_a_new_password(client, user):
     here, me = user
     elsewhere = await sign_in(client, me["username"])
@@ -66,12 +46,6 @@ async def test_a_new_password(client, user):
     assert await sign_in(client, me["username"], "new-password-1")
 
 
-async def test_the_demo_has_no_password(client):
-    demo = {"Authorization": f"Bearer {(await client.post('/auth/demo')).json()['access_token']}"}
-    response = await client.post("/auth/password", headers=demo, json={"current_password": "!", "new_password": "new-password-1"})
-    assert response.status_code == 403
-
-
 async def test_the_password_script_ends_sessions(client, user):
     from scripts.set_password import set_password
     headers, me = user
@@ -80,10 +54,10 @@ async def test_the_password_script_ends_sessions(client, user):
     assert await sign_in(client, me["username"], "from-the-script")
 
 
-@pytest.mark.parametrize("claims", [{}, {"sid": DEMO_USER_ID}, {"sid": "junk"}, {"sid": None}])
+@pytest.mark.parametrize("claims", [{}, {"sid": str(uuid4())}, {"sid": "junk"}, {"sid": None}])
 async def test_tokens_without_a_session(client, claims):
     """Also those from before the update, which only named the user."""
-    token = jwt.encode({"sub": DEMO_USER_ID, "exp": datetime.now(timezone.utc) + timedelta(hours=1)} | claims, get_auth_secret(), algorithm="HS256")
+    token = jwt.encode({"sub": str(uuid4()), "exp": datetime.now(timezone.utc) + timedelta(hours=1)} | claims, get_auth_secret(), algorithm="HS256")
     assert not await works(client, {"Authorization": f"Bearer {token}"})
 
 

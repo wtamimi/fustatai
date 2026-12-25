@@ -50,7 +50,7 @@ For an error, `logger.exception("...")` adds where it happened, and `error_kind(
 | An agent keeps old settings after a change you added | The change doesn't call `library_changed()` before its commit |
 | "This chat is still working on the last request" | A run holds the chat. A run that was killed lets go after 90 seconds |
 | `alembic` says "Target database is not up to date" | Run `uv run alembic upgrade head` in `src/orchestrator` first |
-| The demo account is a mess | `uv run scripts/seed.py` in `src/orchestrator` resets it, chats included. Other accounts stay |
+| The samples are a mess | `uv run scripts/seed.py` in `src/orchestrator` deletes everything the default user has, chats included, and brings the samples back. Its password and other accounts stay |
 | You want an empty start | Delete the database named in `src/orchestrator/.env`, then run `./setup.sh` again. Every account goes with it |
 
 More in the setup guide, under [Troubleshooting](../install/SETUP.md#8-troubleshooting).

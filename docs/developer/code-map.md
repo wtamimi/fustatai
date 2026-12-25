@@ -4,7 +4,7 @@
 
 ```
 run.py                  starts it on port 8000
-scripts/                seed the samples, prepare the database, set a password
+scripts/                make the default user and the samples, prepare the database, set a password
 migrations/versions/    database changes (Alembic)
 tests/                  see testing.md
 logs/                   what the service did, see debugging.md. Not in Git
@@ -59,7 +59,7 @@ src/
 | The menu | `src/web/src/shared/layout/navigation.ts` |
 | Colors, light and dark | `src/web/src/app/globals.css` |
 | Icons for agents | `src/web/src/shared/brand/icon-presets.json` and its copy, `src/orchestrator/src/core/icon_presets.json`. Keep the two the same |
-| The samples | `src/orchestrator/scripts/seed.py` |
+| The default user and the samples | `src/orchestrator/scripts/seed.py` |
 | The log | `src/orchestrator/src/core/logs.py`, and [how to write to it](debugging.md#the-log) |
 | Settings | `src/orchestrator/src/core/config.py` and `src/orchestrator/.env.example` |
 | `setup.sh` and the database login | `src/orchestrator/scripts/setup_database.py` |

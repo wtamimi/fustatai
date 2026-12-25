@@ -103,12 +103,15 @@ test("a draft that is being changed isn't lost without a question", async ({ pag
   expect(await api<unknown[]>(page, "GET", "/agents/")).toHaveLength(3);
 });
 
-test("the demo account answers right after setup", async ({ page }) => {
+test("the default user has samples that answer right after setup", async ({ page }) => {
   await page.goto("/login");
-  await press(page, "Continue as demo user");
+  await expect(page.getByRole("button", { name: "demo" })).toHaveCount(0);
+  await page.getByLabel("Username").fill("demo");
+  await page.getByLabel("Password").fill("demo");
+  await press(page, "Sign in");
   await see(page, "Note Taker");
   await see(page, "Office Manager");
-  await expect(control(page, "Change password")).toHaveCount(0); // it is shared and has none
+  await expect(control(page, "Change password")).toBeVisible();
   await page.goto("/hub");
   await page.getByRole("link", { name: /Note Taker/ }).first().click();
   await say(page, "Use a tool");

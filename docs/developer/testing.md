@@ -11,7 +11,7 @@ No test calls a real model. GitHub runs all of these on every pull request: `.gi
 
 ## The practice model
 
-A script that behaves like a model. Choose **Practice, not a real model** as the provider under **Models**. The samples of the demo account use it from the start.
+A script that behaves like a model. Choose **Practice, not a real model** as the provider under **Models**. The samples of the default user use it from the start.
 
 It looks for a few words in your last message:
 

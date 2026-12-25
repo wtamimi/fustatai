@@ -34,12 +34,12 @@ On Windows, do this inside WSL.
 1. Checks for uv, Node.js and Python. It tells you what is missing and where to get it, and installs none of them without asking.
 2. Installs the service's libraries.
 3. Asks for your PostgreSQL login, or starts a PostgreSQL in Docker if you choose that, and creates the database. The login goes into `src/orchestrator/.env`.
-4. Creates the tables, and adds the sample agents the first time.
+4. Creates the tables, the default user and, the first time, the sample agents.
 5. Installs the web app's libraries.
 
 You can run it again at any time. It keeps your settings, secrets and data, and doesn't bring back samples you changed or deleted.
 
-**`./start.sh`** starts the service and the web app, and opens http://localhost:3000. Ctrl+C stops both. Continue with [First steps](#6-first-steps).
+**`./start.sh`** starts the service and the web app, and opens http://localhost:3000. Ctrl+C stops both. Sign in with username `demo` and password `demo`. Continue with [First steps](#6-first-steps).
 
 **After an update**: stop FustatAI, `git pull`, then `./setup.sh`. If the database needs an update too, setup asks first. The upgrade notes in 3.3 say what to look out for.
 
@@ -74,18 +74,22 @@ Edit `.env`:
 - `LOG_LEVEL`: how much the service writes to its terminal and to `src/orchestrator/logs/fustatai.log`. `INFO` by default, `DEBUG` for more. [What is in it](../developer/debugging.md#the-log).
 - `AUTH_SECRET` (optional): signs the sign-in tokens, at least 32 characters, for example the output of `openssl rand -hex 32`. Left empty, the service makes a random one on its first start and keeps it in `~/.fustatai/auth_secret`, or in the file named by `AUTH_SECRET_FILE`. Set it yourself when the service runs on several machines or in a container that doesn't keep its files.
 - `SECRETS_KEY` (optional): encrypts model keys and tool settings in the database. It works like `AUTH_SECRET`, with the file `~/.fustatai/secrets_key` or the one named by `SECRETS_KEY_FILE`. Keep a copy of it with your database backups: without it, those keys and settings have to be entered again.
-- `ALLOW_SIGNUP` and `DEMO_ENABLED`: turn self sign-up and the shared demo account on or off.
+- `ALLOW_SIGNUP`: lets people create their own account on the sign-in page. `true` by default.
 - `ALLOW_LOCAL_TOOLS`: `false` by default. `true` allows tools that run beside the service, started with a command such as `npx` or `uvx`. Everyone who can sign in could then run programs on this machine, so turn it on only when you trust all of them. Tools at a web address work either way.
 
 ### 3.3 Install, migrate and seed
 
 ```bash
 uv sync
-uv run alembic upgrade head     # creates the tables and the shared demo user
-uv run scripts/seed.py          # optional: sample agents and skills for the demo user
+uv run alembic upgrade head     # creates the tables
+uv run scripts/seed.py          # creates the default user, with sample agents and skills
 ```
 
-Run `scripts/seed.py` again at any time to reset the demo account. It never touches other users. It also deletes the demo account's chats. The samples run on the practice model, a script that needs no key. For real answers, open **Practice model** under **Models**, pick a provider and enter your key: all the samples then use it. The demo account is shared, so whoever uses it uses that key too. With `ALLOW_LOCAL_TOOLS=true`, the seed also adds a sample File System tool and an agent that uses it.
+The default user has username `demo`, password `demo` and the name FustatAI. It is an account like any other, so you can change its password in the menu.
+
+Run `scripts/seed.py` again at any time to get the samples back. It first deletes everything the default user has, chats included. It keeps a password you chose, and never touches other users. Forgot that password? `uv run scripts/set_password.py demo` sets a new one.
+
+The samples run on the practice model, a script that needs no key. For real answers, open **Practice model** under **Models**, pick a provider and enter your key: all the samples then use it. With `ALLOW_LOCAL_TOOLS=true`, the seed also adds a sample File System tool and an agent that uses it.
 
 Upgrading from `refresh/v2`: `alembic upgrade head` also gives every existing agent one of the ready-made icons.
 
@@ -97,11 +101,13 @@ Upgrading from `refresh/v2-review-fixes`:
 2. Stop the service, then run `uv sync` and `uv run alembic upgrade head`, as the same user that runs the service. This encrypts the model keys and tool settings you already saved, and makes `~/.fustatai/secrets_key` if `SECRETS_KEY` isn't set.
 3. Start it again. Everyone signs in once more.
 
-The first start also deletes messages left over from demo chats that no longer exist. `uv run alembic downgrade c4d2e3f5a6b7` goes back, and needs the same key. Database backups from before the upgrade still hold the keys as plain text.
+The first start also deletes messages left over from chats that no longer exist. `uv run alembic downgrade c4d2e3f5a6b7` goes back, and needs the same key. Database backups from before the upgrade still hold the keys as plain text.
 
-Upgrading from `refresh/v2-setup-scripts`: nothing to migrate. The demo account keeps its samples as they are. To get the new ones, which answer without a key, run `scripts/seed.py`.
+Upgrading from `refresh/v2-setup-scripts`: nothing to migrate. The samples stay as they are. To get the new ones, which answer without a key, run `scripts/seed.py`.
 
 Upgrading from `refresh/v2-developer-docs`: nothing to do. The service now also writes its log to `src/orchestrator/logs`.
+
+Upgrading from `refresh/v2-logging` or earlier: the demo account becomes the default user, and keeps its agents, chats and keys. `./setup.sh` does this. By hand, run `uv run alembic upgrade head`, then `uv run scripts/seed.py --first-time`, which gives it the password `demo` and deletes nothing. `DEMO_ENABLED` is no longer read: if you had set it to `false`, choose a password of your own with `uv run scripts/set_password.py demo`.
 
 Upgrading from v1: `alembic upgrade head` keeps your data and gives it to a private account named `v1-owner`. Set its password, then sign in with it:
 
@@ -109,7 +115,7 @@ Upgrading from v1: `alembic upgrade head` keeps your data and gives it to a priv
 uv run scripts/set_password.py v1-owner
 ```
 
-If you upgraded from v1 with an earlier version of v2, your v1 data is in the shared demo account. Look there under **Models** and **Tools**, and delete any key of your own.
+If you upgraded from v1 with an earlier version of v2, your v1 data belongs to the default user, `demo`. Look there under **Models** and **Tools**, and delete any key of your own.
 
 ### 3.4 Run
 
@@ -132,7 +138,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Sign in, create an account, or choose **Continue as demo user**.
+Open http://localhost:3000. Sign in with username `demo` and password `demo`, or create an account.
 
 Production build: `npm run build` then `npm start`.
 
@@ -146,7 +152,12 @@ To open the web app from another device, such as your phone, give the address yo
 COOKIE_SECURE=false npm start -- -H 0.0.0.0
 ```
 
-`COOKIE_SECURE=false` is needed because the address has no TLS. Anyone on that network can then reach the sign-in page, so set `DEMO_ENABLED=false` and `ALLOW_SIGNUP=false` first, once you have your own account. Leave the orchestration service on `127.0.0.1`: only the web app calls it. Don't put FustatAI on the internet.
+`COOKIE_SECURE=false` is needed because the address has no TLS. Anyone on that network can then reach the sign-in page, so do two things first:
+
+1. Change the password of the default user: sign in as `demo` and choose **Change password** in the menu, or run `uv run scripts/set_password.py demo`. Everyone can read the first one in this guide.
+2. Set `ALLOW_SIGNUP=false`, once you have your own account.
+
+Leave the orchestration service on `127.0.0.1`: only the web app calls it. Don't put FustatAI on the internet.
 
 ## 5. Debug both in VS Code
 
@@ -161,7 +172,7 @@ The settings are in `.vscode/launch.json`. The ones in `src/orchestrator` and `s
 
 ## 6. First steps
 
-Just looking around? Choose **Continue as demo user**, open **Note Taker** and send "Use a tool". The samples run on a practice model that needs no key.
+Just looking around? Sign in with username `demo` and password `demo`, open **Note Taker** and send "Use a tool". The samples run on a practice model that needs no key.
 
 1. **Models → Connect a model**: for example OpenAI with your key, Ollama with base URL `http://localhost:11434`, or the practice model.
 2. **New agent**: describe the agent and get a draft, or start from a blank one. Add skills and tools under **What it can use**.

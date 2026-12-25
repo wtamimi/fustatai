@@ -24,7 +24,7 @@ def use_test_database(name: str) -> None:
     os.environ.setdefault("AUTH_SECRET", "test-secret-test-secret-test-secret")
     os.environ["SECRETS_KEY"] = "test-secrets-key-test-secrets-key"
     os.environ["LANGSMITH_TRACING"] = "false"
-    os.environ["ALLOW_SIGNUP"] = os.environ["DEMO_ENABLED"] = "true"
+    os.environ["ALLOW_SIGNUP"] = "true"
     os.environ["ALLOW_LOCAL_TOOLS"] = "true"  # for the echo server; test_local_tools.py turns it off
 
 

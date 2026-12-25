@@ -1,7 +1,5 @@
-from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from src.core.config import DEMO_USER_ID
 from src.core.security import hash_password
 from src.models.user import User
 
@@ -17,9 +15,3 @@ async def create_user(db: AsyncSession, username: str, password: str, display_na
     await db.commit()
     await db.refresh(user)
     return user
-
-
-async def get_demo_user(db: AsyncSession) -> User | None:
-    return await db.get(User, UUID(DEMO_USER_ID))
-
-

@@ -20,8 +20,8 @@ from src.crud.user import get_user_by_username  # noqa: E402
 async def set_password(username: str, password: str) -> None:
     async with async_session() as session:
         user = await get_user_by_username(session, username)
-        if user is None or user.is_demo:
-            raise SystemExit(f"There is no account named {username} that signs in with a password.")
+        if user is None:
+            raise SystemExit(f"There is no account named {username}.")
         user.password_hash = hash_password(password)
         await delete_sessions(session, user.id)
 

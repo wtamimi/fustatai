@@ -9,7 +9,6 @@ import { useSession } from "@/shared/auth/session";
 import { LogoMark } from "@/shared/brand/logo";
 import { useWaiting } from "@/shared/data/waiting";
 import { ThemeToggle } from "@/shared/theme/theme-toggle";
-import { Badge } from "@/shared/ui/badge";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarMenu,
   SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarRail, useSidebar,
@@ -66,15 +65,12 @@ export function AppSidebar() {
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#e9c48f] text-sm font-medium text-[#3a1a31]">
               {name.slice(0, 1).toUpperCase()}
             </span>
-            <span className="min-w-0 group-data-[collapsible=icon]:hidden">
-              <span className="block truncate text-sm">{name}</span>
-              {user?.is_demo && <Badge className="mt-0.5 border-transparent bg-sidebar-accent text-sidebar-accent-foreground">Shared demo</Badge>}
-            </span>
+            <span className="min-w-0 truncate text-sm group-data-[collapsible=icon]:hidden">{name}</span>
             <ThemeToggle className="ml-auto md:hidden" />
           </div>
         )}
         <SidebarMenu>
-          {user && !user.is_demo && (
+          {user && (
             <SidebarMenuItem>
               <SidebarMenuButton tooltip="Change password" onClick={() => { setOpenMobile(false); setChangingPassword(true); }} className="h-9 gap-3">
                 <KeyRound />

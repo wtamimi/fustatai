@@ -35,7 +35,6 @@ class User(OrmModel):
     id: UUID
     username: str
     display_name: str | None = None
-    is_demo: bool = False
     created_at: datetime | None = None
 
 

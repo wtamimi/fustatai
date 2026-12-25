@@ -2,20 +2,16 @@
 
 ## Sign in
 
-Open FustatAI in your browser (for a local install, http://localhost:3000). You have three ways in:
-
-1. **Sign in** with your username and password.
-2. **Continue as demo user** to look around without an account.
-3. **Create one** to make your own account.
+Open FustatAI in your browser (for a local install, http://localhost:3000). **Sign in** with your username and password, or choose **Create one** to make your own account.
 
 ![The sign-in page](images/01-sign-in.png)
 
-### The demo account
+### The default user
 
-The demo account is shared: anyone who continues as the demo user sees and can change the same agents. It comes with a few sample agents, such as an Office Manager team, a Note Taker agent and a Research Analyst deep agent. Use it to explore, and use your own account for real work.
+A new copy of FustatAI comes with one account: username `demo`, password `demo`. It has a few sample agents, such as an Office Manager team, a Note Taker agent and a Research Analyst deep agent.
 
 > [!TIP]
-> The samples run on a [practice model](02-models.md#the-practice-model), so you can try them right away without a key. Open **Note Taker** and send "Use a tool" to see how an agent asks before it acts. For real work, create your own account and connect your model there: a key added to the shared demo account works for everyone who uses it.
+> The samples run on a [practice model](02-models.md#the-practice-model), so you can try them right away without a key. Open **Note Taker** and send "Use a tool" to see how an agent asks before it acts.
 
 ### Create your own account
 
@@ -41,7 +37,7 @@ The menu on the left is the same on every page.
 
 The button at the top left of a page folds the menu to icons. **Change password** and **Sign out** are at the bottom of the menu.
 
-Signing out ends your session on this device. Changing your password signs you out everywhere else. The demo account has no password to change.
+Signing out ends your session on this device. Changing your password signs you out everywhere else. If other people can open your FustatAI, change the password of the default user too.
 
 ![Changing your password](images/43-change-password.png)
 

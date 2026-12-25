@@ -2,8 +2,6 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE, USER_COOKIE, backendUrl } from "@/shared/auth/constants";
 
-type Action = "login" | "signup" | "demo" | "logout";
-
 /** Signs in against the orchestration service and keeps the token in an httpOnly cookie. */
 export async function POST(request: NextRequest, context: { params: Promise<{ action: string }> }) {
   const { action } = await context.params;
@@ -19,14 +17,14 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ac
     jar.delete(USER_COOKIE);
     return NextResponse.json({ ok: true });
   }
-  if (!["login", "signup", "demo"].includes(action)) {
+  if (!["login", "signup"].includes(action)) {
     return NextResponse.json({ detail: "Not found" }, { status: 404 });
   }
 
-  const body = action === "demo" ? "{}" : await request.text();
+  const body = await request.text();
   let response: Response;
   try {
-    response = await fetch(`${backendUrl()}/auth/${action as Action}`, {
+    response = await fetch(`${backendUrl()}/auth/${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body,

@@ -8,6 +8,7 @@ from src.core.database import async_session
 from src.crud.thread import delete_leftover_messages
 from tests.helpers import make_agent, run
 from tests.test_runs import patch_echo, start
+from tests.test_sessions import sign_in
 from tests.fakes import tool_call
 
 TABLES = ("checkpoints", "checkpoint_blobs", "checkpoint_writes")
@@ -51,7 +52,7 @@ async def test_old_leftovers_go_and_chats_stay(client, user, api_key, model):
     headers, _ = user
     agent = await make_agent(client, headers, api_key["id"])
     orphan, kept = await chat(client, headers, agent), await chat(client, headers, agent)
-    async with async_session() as db:  # as the demo reset did before
+    async with async_session() as db:  # as the reset of the samples did before
         await db.execute(text("DELETE FROM runtime.thread WHERE thread_id = :t"), {"t": orphan})
         await db.commit()
         assert all(await saved(orphan))
@@ -59,17 +60,18 @@ async def test_old_leftovers_go_and_chats_stay(client, user, api_key, model):
     assert await saved(orphan) == [0, 0, 0] and all(await saved(kept))
 
 
-async def test_the_demo_reset(client, user, api_key, model):
+async def test_resetting_the_samples(client, user, api_key, model):
     from scripts.seed import seed
     headers, _ = user
     mine = await chat(client, headers, await make_agent(client, headers, api_key["id"]))
-    demo = {"Authorization": f"Bearer {(await client.post('/auth/demo')).json()['access_token']}"}
-    key = (await client.post("/api-keys/", headers=demo, json={"name": "k", "provider_name": "openai", "model_name": "m", "secret_key": "x"})).json()
-    theirs = await chat(client, demo, await make_agent(client, demo, key["id"]))
+    await seed()
+    default = await sign_in(client, "demo", "demo")
+    key = (await client.post("/api-keys/", headers=default, json={"name": "k", "provider_name": "openai", "model_name": "m", "secret_key": "x"})).json()
+    theirs = await chat(client, default, await make_agent(client, default, key["id"]))
     await seed()
     assert await saved(theirs) == [0, 0, 0] and all(await saved(mine))
-    assert (await client.get("/auth/me", headers=demo)).status_code == 200
-    assert {a["name"] for a in (await client.get("/agents/", headers=demo)).json()} >= {"Note Taker", "File Clerk"}
+    assert (await client.get("/auth/me", headers=default)).status_code == 200
+    assert {a["name"] for a in (await client.get("/agents/", headers=default)).json()} >= {"Note Taker", "File Clerk"}
 
 
 async def test_a_client_cannot_pick_an_id(client, user, api_key, model):

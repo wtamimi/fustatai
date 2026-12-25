@@ -12,7 +12,7 @@ FustatAI is one web app with one menu:
 - **Hub**: **Chats** holds every conversation, and starts new ones.
 - **Studio**: where you build things: **Agents**, **Teams**, **Skills**, **Tools** and **Models**.
 
-Everything you create belongs to your account. Nobody else sees it, except in the shared demo account.
+Everything you create belongs to your account. Nobody else sees it.
 
 ### The words the app uses
 
@@ -27,7 +27,7 @@ Everything you create belongs to your account. Nobody else sees it, except in th
 
 ## Guide pages
 
-1. [Getting started](01-getting-started.md): sign in, the demo account, finding your way around, light and dark, phones.
+1. [Getting started](01-getting-started.md): sign in, the default user, finding your way around, light and dark, phones.
 2. [Models](02-models.md): connect the model your agents run on.
 3. [Agents](03-agents.md): describe one and get a draft, change its settings, pick its icon, try it and publish it.
 4. [Skills](04-skills.md): reusable instructions in the Agent Skills format.
@@ -44,7 +44,7 @@ Two step-by-step examples that build something useful from an empty account:
 
 ## Before you start
 
-- You need an account on a running FustatAI, or the shared demo account.
+- You need a running FustatAI, and an account on it. A new copy comes with [one](01-getting-started.md#the-default-user).
 - You need a key for a model provider, such as OpenAI, Anthropic, Google Gemini or Groq, or a local Ollama server. To look around first, the [practice model](02-models.md#the-practice-model) needs neither.
 
 > [!NOTE]

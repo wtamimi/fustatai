@@ -9,7 +9,6 @@ from pwdlib import PasswordHash
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.auth_secret import get_auth_secret
-from src.core.config import settings
 from src.core.database import get_db
 
 _password_hash = PasswordHash.recommended()
@@ -66,7 +65,7 @@ async def get_current_session(
     except (jwt.PyJWTError, KeyError, ValueError):
         raise unauthorized
     session = await get_session(db, session_id)
-    if session is None or (session.user.is_demo and not settings.demo_enabled):
+    if session is None:
         raise unauthorized
     return session
 

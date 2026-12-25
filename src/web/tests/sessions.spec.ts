@@ -1,4 +1,4 @@
-/** Signing out, passwords and the shared demo account. */
+/** Signing out and passwords. */
 import type { Page } from "@playwright/test";
 import { control, expect, noDialog, PASSWORD, press, see, test } from "./app";
 
@@ -49,18 +49,4 @@ test("signing out ends the session, also for a copy of its token", async ({ page
   await press(page, "Sign out");
   await expect(control(page, "Username", "textbox")).toBeVisible();
   expect(await status()).toBe(401);
-});
-
-test("demo visitors sign out one by one", async ({ page, browser, baseURL }) => {
-  const second = await (await browser.newContext({ baseURL })).newPage();
-  for (const visitor of [page, second]) {
-    await visitor.goto("/login");
-    await press(visitor, "Continue as demo user");
-    await see(visitor, "Shared demo");
-  }
-  await press(page, "Sign out");
-  await expect(control(page, "Username", "textbox")).toBeVisible();
-  await second.reload();
-  await see(second, "Shared demo");
-  await second.context().close();
 });

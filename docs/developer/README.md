@@ -13,7 +13,7 @@ cd fustatai
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), Node.js 22 and PostgreSQL 16 or Docker. The [setup guide](../install/SETUP.md) has the details, and the same steps by hand.
 
-Choose **Continue as demo user**, open **Note Taker** and send "Use a tool". It asks before it runs, and you see an approval. The samples run on the **practice model**, a script that behaves like a model, so nothing here needs a key or costs money. [What you can ask it](testing.md#the-practice-model).
+Sign in with username `demo` and password `demo`, open **Note Taker** and send "Use a tool". It asks before it runs, and you see an approval. The samples run on the **practice model**, a script that behaves like a model, so nothing here needs a key or costs money. [What you can ask it](testing.md#the-practice-model).
 
 ## Two parts
 

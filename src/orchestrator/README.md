@@ -7,8 +7,8 @@ The backend of FustatAI: it stores agents, teams, skills, tools, models and chat
 ```bash
 uv sync
 cp .env.example .env              # then fill in the database login
-uv run alembic upgrade head       # creates the tables and the demo user
-uv run scripts/seed.py            # optional: samples for the demo user
+uv run alembic upgrade head       # creates the tables
+uv run scripts/seed.py            # the default user (demo / demo) and the samples
 uv run run.py                     # http://127.0.0.1:8000/docs
 ```
 
@@ -16,7 +16,7 @@ uv run run.py                     # http://127.0.0.1:8000/docs
 |---|---|
 | `uv run pytest` | Runs the tests. They use a database of their own |
 | `uv run alembic revision --autogenerate -m "..."` | Writes a migration for what changed in `src/models` |
-| `uv run scripts/seed.py` | Resets the demo account and its chats |
+| `uv run scripts/seed.py` | Creates the default user and the samples. Again: deletes that user's agents and chats, and brings the samples back |
 | `uv run scripts/set_password.py <username>` | Sets someone's password |
 
 `test.http` has requests to try with the REST Client extension of VS Code.

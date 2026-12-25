@@ -492,3 +492,20 @@ Cut from `refresh/v2-developer-docs`, not merged.
 - Errors of real hosted models.
 - The browser tests: no browser was at hand.
 - A Mac.
+
+---
+
+## 18. A default user, on `refresh/v2-default-user` (2026-12-25)
+
+Cut from `refresh/v2-logging`, not merged. It replaces the demo user of section 9 and point 4 of section 10.
+
+### What Waleed chose
+
+1. No **Continue as demo user** on the sign-in page.
+2. The seed creates a default user: username `demo`, password `demo`, shown as FustatAI.
+
+### How it works
+
+- **A normal account**: `/auth/demo`, `DEMO_ENABLED` and `is_demo` are gone, with every exception they needed.
+- **The seed** gives the user its password only while it has none. That covers a new copy and an older demo account, which keeps what it owns. A password that someone chose stays, also when the samples are reset.
+- **Four characters**: sign-up and **Change password** still ask for eight. The seed is the only exception.
