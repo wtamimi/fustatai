@@ -13,7 +13,8 @@ from src.crud.thread import delete_leftover_messages
 from src.orchestrator.core.checkpointer import open_checkpointer
 
 logging.basicConfig(level=logging.INFO, force=True)  # instead of the settings that the MCP library makes when it is imported
-logging.getLogger("mcp.server").setLevel(logging.WARNING)
+for name in ("httpx", "mcp"):  # they write a line for each request, with its whole address
+    logging.getLogger(name).setLevel(logging.WARNING)
 
 
 @asynccontextmanager
