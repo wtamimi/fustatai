@@ -15,7 +15,7 @@ Open FustatAI in your browser (for a local install, http://localhost:3000). You 
 The demo account is shared: anyone who continues as the demo user sees and can change the same agents. It comes with a few sample agents, such as an Office Manager team, a Note Taker agent and a Research Analyst deep agent. Use it to explore, and use your own account for real work.
 
 > [!TIP]
-> The demo agents' sample OpenAI connection only works if whoever installed FustatAI added an OpenAI key for it. If the demo agents don't answer, connect your own model in your own account.
+> The demo account's sample model has no key. The demo account is shared, so a key added there works for everyone who uses it. To keep your key to yourself, create your own account and connect your model there.
 
 ### Create your own account
 

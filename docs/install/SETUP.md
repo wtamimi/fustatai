@@ -16,7 +16,7 @@ See the [environment guide](PREREQUISITES.md), or make sure you have:
 - Python 3.13+ and [`uv`](https://docs.astral.sh/uv/getting-started/installation/)
 - Node.js 22+
 - PostgreSQL 16+
-- Optional: `npx` (Node) for the sample File System MCP server
+- Optional: `npx` (Node) for the sample File System MCP server, only where local tools are allowed (see 3.2)
 
 ## 2. Clone the repo
 
@@ -49,23 +49,31 @@ cp .env.example .env
 Edit `.env`:
 
 - `DB_*`: your PostgreSQL connection.
-- `AUTH_SECRET`: a long random string, for example the output of `openssl rand -hex 32`. Tokens are signed with it.
+- `AUTH_SECRET` (optional): signs the sign-in tokens, at least 32 characters, for example the output of `openssl rand -hex 32`. Left empty, the service makes a random one on its first start and keeps it in `~/.fustatai/auth_secret`, or in the file named by `AUTH_SECRET_FILE`. Set it yourself when the service runs on several machines or in a container that doesn't keep its files.
 - `ALLOW_SIGNUP` and `DEMO_ENABLED`: turn self sign-up and the shared demo account on or off.
-- `OPENAI_API_KEY` (optional): used for the demo account's sample OpenAI connection.
+- `ALLOW_LOCAL_TOOLS`: `false` by default. `true` allows tools that run beside the service, started with a command such as `npx` or `uvx`. Everyone who can sign in could then run programs on this machine, so turn it on only when you trust all of them. Tools at a web address work either way.
 
 ### 3.3 Install, migrate and seed
 
 ```bash
 uv sync
 uv run alembic upgrade head     # creates the tables and the shared demo user
-uv run scripts/seed.py          # optional: sample agents, skills and an MCP server for the demo user
+uv run scripts/seed.py          # optional: sample agents and skills for the demo user
 ```
 
-Run `scripts/seed.py` again at any time to reset the demo account. It never touches other users.
+Run `scripts/seed.py` again at any time to reset the demo account. It never touches other users. The sample model connection has no key, so add one under **Models** before you chat with the sample agents. The demo account is shared, so whoever uses it uses that key too. With `ALLOW_LOCAL_TOOLS=true`, the seed also adds a sample File System tool and an agent that uses it.
 
 Upgrading from `refresh/v2`: `alembic upgrade head` also gives every existing agent one of the ready-made icons.
 
-Upgrading from v1: `alembic upgrade head` keeps your data and assigns everything that existed to the demo user.
+Upgrading from `refresh/v2-glazed-tiles`: `alembic upgrade head` as well. Tools that run beside the service stay saved, and stay off until you set `ALLOW_LOCAL_TOOLS=true`. `OPENAI_API_KEY` is no longer read. If `AUTH_SECRET` is shorter than 32 characters, the service asks for a longer one at start. Everyone signs in again after it changes.
+
+Upgrading from v1: `alembic upgrade head` keeps your data and gives it to a private account named `v1-owner`. Set its password, then sign in with it:
+
+```bash
+uv run scripts/set_password.py v1-owner
+```
+
+If you upgraded from v1 with an earlier version of v2, your v1 data is in the shared demo account. Look there under **Models** and **Tools**, and delete any key of your own.
 
 ### 3.4 Run
 
@@ -143,6 +151,8 @@ async for chunk in client.runs.stream(thread["thread_id"], "<agent id>", command
 ## 8. Troubleshooting
 
 - **Database connection failures**: check `.env` and that PostgreSQL is running.
-- **401 in the web app**: your session expired; sign in again. Check that `AUTH_SECRET` didn't change.
+- **401 in the web app**: your session expired; sign in again. Check that `AUTH_SECRET` didn't change, or that `~/.fustatai/auth_secret` was kept.
 - **The web app can't reach the service**: check `ORCHESTRATOR_API_URL` in `src/web/.env.local`.
-- **MCP server tools don't load**: open **Tools**, then the three dots on the tool and **See what it can do**, to see the error.
+- **MCP server tools don't load**: open **Tools**, then the three dots on the tool and **See what it can do**, to see the error. A tool marked **Turned off** runs beside the service, which needs `ALLOW_LOCAL_TOOLS=true`.
+- **This model has no key yet**: open **Models** and add the key.
+- **Certificate errors from a model provider**: some providers' libraries use the system's certificates, so a small container image needs its `ca-certificates` package.

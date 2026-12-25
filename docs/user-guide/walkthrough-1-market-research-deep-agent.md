@@ -17,7 +17,7 @@ The prompts follow the pattern of LangChain's deep research examples: a clear ro
 | | Why | Where |
 |---|---|---|
 | A capable model | Deep agents plan and call tools many times, so a model that handles tool calls well matters | [Models](02-models.md) |
-| The Fetch tool | Lets the agent read web pages. Needs `uvx` ([uv](https://docs.astral.sh/uv/)) on the machine that runs the orchestration service | Step 1 |
+| The Fetch tool | Lets the agent read web pages. Needs `uvx` ([uv](https://docs.astral.sh/uv/)) on the machine that runs the orchestration service, with `ALLOW_LOCAL_TOOLS=true` in its settings ([setup guide](../install/SETUP.md)) | Step 1 |
 | The market-sizing skill | A repeatable method for market size | Step 2 |
 | The Competitor Analyst agent | Takes on competitor profiles | Step 3 |
 
@@ -41,7 +41,7 @@ The prompts follow the pattern of LangChain's deep research examples: a clear ro
 
 ![Connecting the Fetch server](images/30-connect-tool.png)
 
-4. Open the three dots on **Web Fetch** and choose **See what it can do**. You should see one action, `fetch`. If you see an error instead, check that `uvx` is installed on the machine that runs the service.
+4. Open the three dots on **Web Fetch** and choose **See what it can do**. You should see one action, `fetch`. If you see an error instead, check that `uvx` is installed on the machine that runs the service. If **Beside the service** is turned off, set `ALLOW_LOCAL_TOOLS=true` there and restart it, or connect a Fetch server at a web address.
 
 ![The fetch action](images/31-tool-actions.png)
 

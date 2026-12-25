@@ -9,14 +9,17 @@ Tools are what agents can reach outside the chat: web pages, search, a database,
 3. **Before it runs**: **Asks you first** pauses before every use and waits for your answer in the chat. **Runs on its own** lets agents use it freely.
 4. **Where it runs**:
    - **At a web address**: the server already runs somewhere. Give its address, and headers such as `Authorization` if it needs them.
-   - **Beside the service**: FustatAI starts it with a command on the machine where the orchestration service runs. Give the command, its arguments (one on each line) and any environment variables, such as an API key.
+   - **Beside the service**: FustatAI starts it with a command on the machine where the orchestration service runs. Give the command, its arguments (one on each line) and any environment variables, such as an API key. This choice is turned off unless whoever installed FustatAI allows it.
 5. Choose **Connect**.
+
+> [!NOTE]
+> A tool that runs beside the service can run programs on that machine, so new installations have it turned off. Whoever runs FustatAI can allow it with `ALLOW_LOCAL_TOOLS=true` ([setup guide](../install/SETUP.md)). A saved tool that isn't allowed shows **Turned off** on its card, and agents that use it say so in the chat. Tools at a web address always work.
 
 This example connects the [Fetch](https://github.com/modelcontextprotocol/servers/tree/main/src/fetch) reference server, which reads web pages. The command is `uvx`, with `mcp-server-fetch` as its only argument.
 
 ![Connecting the Fetch server so that it asks first](images/30-connect-tool.png)
 
-A tool that runs beside the service needs its program (`uvx`, `npx` and so on) installed on that machine.
+A tool that runs beside the service needs its program (`uvx`, `npx` and so on) installed on that machine, and local tools allowed.
 
 ## See what it can do
 

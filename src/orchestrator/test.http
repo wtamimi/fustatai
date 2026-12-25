@@ -64,7 +64,7 @@ DELETE http://127.0.0.1:8000/api/v1/api-keys/0197dc7e-bce3-7774-a94f-64ca2856ffc
 Authorization: Bearer {{token}}
 
 
-### Create McpServer
+### Create McpServer (this one runs a command, so it needs ALLOW_LOCAL_TOOLS=true)
 POST http://localhost:8000/api/v1/mcp-servers
 Authorization: Bearer {{token}}
 Content-Type: application/json

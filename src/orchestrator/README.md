@@ -75,7 +75,7 @@ alembic upgrade head
 6. Run Database Seed Script (Optional)
 
 ```bash
-# DB seed with initial API Key and MCP Server
+# Sample agents and skills for the demo user
 uv run ./scripts/seed.py
 ```
 

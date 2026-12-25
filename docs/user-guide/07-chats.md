@@ -10,7 +10,7 @@ Inside a chat, the clock at the top right shows earlier chats with the same agen
 
 ## Write a message
 
-Enter sends, and Shift+Enter starts a new line. Add images and PDFs with the paper clip, by dropping them on the box or by pasting. While the agent is writing, the send button becomes **Stop**.
+Enter sends, and Shift+Enter starts a new line. Add images and PDFs with the paper clip, by dropping them on the box or by pasting. While the agent is writing, the send button becomes **Stop**. A chat works on one request at a time, so if it is open twice, the second one asks you to wait.
 
 ## Follow the work
 

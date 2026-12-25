@@ -19,7 +19,7 @@ Skills are reference material. Agents can't run scripts from a skill. If a skill
 5. **Supporting files**: choose **Add a file**, give it a path such as `reference/sizing-table.md`, and paste its content. Refer to it from the instructions by that path.
 6. Choose **Save**.
 
-You can also bring one in: **Import a file** on the Skills page takes a `SKILL.md` file or a zip of a skill folder.
+You can also bring one in: **Import a file** on the Skills page takes a `SKILL.md` file or a zip of a skill folder. A file can be up to 5 MB. Unpacked, a skill can hold up to 10 MB of text, with up to 200 KB in each file.
 
 ## Try a skill
 

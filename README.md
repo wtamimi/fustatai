@@ -48,7 +48,7 @@ One app with one menu, on computers and phones, in a light and a dark look. Sign
 ### Orchestration Service (FastAPI + LangGraph, `src/orchestrator`)
 
 - LLM-agnostic: OpenAI (and OpenAI-compatible servers through a base URL), Anthropic, Google Gemini, Groq and Ollama.
-- MCP servers over stdio, streamable HTTP or SSE, autonomous or supervised (each tool call waits for approval, and the decision is kept with the result).
+- MCP servers over streamable HTTP or SSE, and over stdio where the installation allows local tools (`ALLOW_LOCAL_TOOLS`, off by default), autonomous or supervised (each tool call waits for approval, and the decision is kept with the result).
 - Orchestrators that delegate to their agents (sub-agents as tools), and deep agents.
 - Users with sign-in tokens; every agent, skill, MCP server, LLM connection and conversation belongs to one user.
 - A LangGraph-compatible chat API: every agent and orchestrator can be called by any LangGraph SDK client with its id.
@@ -83,6 +83,7 @@ LLM / Agent Integrations
 - `archive/v1`: v1 as it was before the v2 refresh, kept unchanged.
 - `refresh/v2`: the v2 refresh under review. The plan and decisions are in [docs/spec.md](./docs/spec.md).
 - `refresh/v2-glazed-tiles`: `refresh/v2` with the new front end, under review. See section 12 of the spec.
+- `refresh/v2-review-fixes`: `refresh/v2-glazed-tiles` with fixes from a code review and the latest stable libraries, under review. See section 13 of the spec.
 
 ## Fun Facts
 

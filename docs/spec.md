@@ -333,3 +333,39 @@ All of this ran in Chromium with a stand-in model.
 
 - Real hosted models.
 - Firefox and Safari.
+
+---
+
+## 13. Review fixes on `refresh/v2-review-fixes` (2026-12-25)
+
+Cut from `refresh/v2-glazed-tiles`, not merged.
+
+### What Waleed chose
+
+1. Local tools: one setting, `ALLOW_LOCAL_TOOLS`, off by default and checked in code before any MCP server runs. No list of allowed commands.
+2. No model key in the seed or the settings. A connection asks for its key again when its address or provider changes.
+3. A sign-in secret is always there. If none is configured, the service makes its own.
+4. A skill zip can be up to 5 MB.
+5. The latest stable libraries in both parts.
+6. The chat store and approvals as recommended by the review.
+7. Rules for internal addresses and hardening of the environment are out of scope for now.
+
+### How it works
+
+- **Local tools**: the check is in `mcp_service.server_connection()`, which every use goes through. Saving one is refused too. `GET /mcp-servers/options` tells the web app what is allowed.
+- **Sign-in secret**: `AUTH_SECRET` if set (at least 32 characters), else a random one made on the first start and kept in `~/.fustatai/auth_secret`, readable only by the service's user.
+- **Skill imports**: 5 MB as a file, 10 MB of text unpacked, 200 KB for each file.
+- **Chat store**: a pool of up to 10 connections, which reconnects by itself after the database restarts. A streaming answer holds none of the service's other connections.
+- **One run at a time**: a run claims its conversation (`run_id`, `busy_until` on `runtime.thread`) and renews the claim while it works. Another request gets 409. An answer to an approval therefore counts once.
+- **Edits reach running agents**: every edit raises `library_version` on the user in the same transaction, and built agents are kept per version. An agent never runs with settings from before the last edit, also with several workers.
+- **Errors in a chat** arrive in the stream with their reason, and the conversation stays usable.
+- **Upgrading from v1**: the data goes to a private account, `v1-owner`, not to the shared demo.
+
+### Libraries held back
+
+| Library | Used | Why |
+|---|---|---|
+| `mcp` | 1.x | `langchain-mcp-adapters` doesn't support 2.x yet |
+| TypeScript | 6.0 | Next.js and typescript-eslint don't support 7 yet |
+| ESLint | 9 | the plugins that Next.js uses don't support 10 yet |
+| `@types/node` | 22 | matches Node.js 22 |
