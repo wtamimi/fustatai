@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Cpu, Plus, Trash2 } from "lucide-react";
 import { useAssistants } from "@/shared/data/assistants";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDelete } from "@/shared/ui/confirm-delete";
 import { ItemMedia } from "@/shared/ui/item";
@@ -36,6 +37,7 @@ export default function ModelsPage() {
             description={<>{PROVIDERS.find((p) => p.value === normalizeProvider(model.provider_name))?.label ?? model.provider_name}, <span className="font-mono text-xs">{model.model_name}</span></>}
             footer={
               <>
+                {model.key_state === "lost" && <Badge variant="outline" className="rounded-full border-destructive text-destructive">Enter the key again</Badge>}
                 <span>{usedBy(model.id) ? `Used by ${usedBy(model.id)}` : "Not used yet"}</span>
                 {model.base_url && <span className="truncate">{model.base_url}</span>}
               </>

@@ -82,7 +82,7 @@ export function Chat({ assistant, compact = false, disabledReason }: ChatProps) 
   const files = stream.values?.files;
 
   const blocks = useMemo(() => buildBlocks(messages, {
-    isLoading, waiting: requests.filter((r) => r !== null), members: assistant?.members.map((m) => m.name) ?? [],
+    isLoading, waiting: requests.filter((r) => r !== null), members: assistant?.members ?? [],
   // requests are new objects on every render; their ids say whether they changed.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [messages, isLoading, assistant, requestIds]);

@@ -18,6 +18,7 @@ import { ToolActionsDialog } from "@/studio/tools/tool-actions-dialog";
 import { ToolForm } from "@/studio/tools/tool-form";
 
 function whereItRuns(tool: McpServer) {
+  if (tool.config_lost) return null;
   if (tool.transport === "stdio") return tool.config_json.command?.split("/").pop();
   try {
     return new URL(tool.config_json.url ?? "").host;
@@ -50,6 +51,7 @@ export default function ToolsPage() {
             description={tool.description}
             footer={
               <>
+                {tool.config_lost && <Badge variant="outline" className="rounded-full border-destructive text-destructive">Enter its settings again</Badge>}
                 {tool.transport === "stdio" && allowLocal === false && <Badge variant="outline" className="rounded-full text-muted-foreground">Turned off</Badge>}
                 {tool.mode === "supervised" ? <AsksFirst /> : <Badge variant="secondary" className="rounded-full">Runs on its own</Badge>}
                 <span className="inline-flex min-w-0 items-center gap-1.5 [&_svg]:size-3.5">{tool.transport === "stdio" ? <SquareTerminal /> : <Globe />}<span className="truncate">{whereItRuns(tool)}</span></span>
@@ -71,7 +73,7 @@ export default function ToolsPage() {
       {open?.dialog === "form" && <ToolForm tool={open.tool} allowLocal={allowLocal !== false} onClose={close} onSaved={reload} />}
       {open?.dialog === "actions" && <ToolActionsDialog tool={open.tool!} onClose={close} />}
       <ConfirmDelete name={open?.dialog === "delete" ? open.tool!.name : null} onClose={close} onDelete={async () => { await deleteMcpServer(open!.tool!.id); await reload(); }}>
-        Agents that use it will lose it.
+        A tool that an agent uses can&apos;t be deleted.
       </ConfirmDelete>
     </Page>
   );

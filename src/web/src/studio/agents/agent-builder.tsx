@@ -107,7 +107,7 @@ export function AgentBuilder({ agent, initial, library }: AgentBuilderProps) {
       if (!agent) router.replace(`/studio/agents/${result.id}`);
       return true;
     } catch (error) {
-      toast.error(apiErrorMessage(error, "Could not save the agent"));
+      toast.error(apiErrorMessage(error, "Could not save the agent"), { duration: 12_000 });
       return false;
     } finally {
       setSaving(false);

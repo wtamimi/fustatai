@@ -10,6 +10,11 @@ export async function POST(request: NextRequest, context: { params: Promise<{ ac
   const jar = await cookies();
 
   if (action === "logout") {
+    const token = jar.get(SESSION_COOKIE)?.value;
+    if (token) {
+      // Ends the session in the service, so a copy of the token stops working too.
+      await fetch(`${backendUrl()}/auth/logout`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }).catch(() => {});
+    }
     jar.delete(SESSION_COOKIE);
     jar.delete(USER_COOKIE);
     return NextResponse.json({ ok: true });

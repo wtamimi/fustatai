@@ -26,7 +26,7 @@ export function ConfirmDelete({ name, children, onClose, onDelete }: ConfirmDele
       await onDelete()
       toast.success(`Deleted ${name}`)
     } catch (error) {
-      toast.error(apiErrorMessage(error, `Could not delete ${name}`))
+      toast.error(apiErrorMessage(error, `Could not delete ${name}`), { duration: 12_000 })
     } finally {
       setDeleting(false)
       onClose()

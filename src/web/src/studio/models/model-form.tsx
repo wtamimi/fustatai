@@ -73,8 +73,8 @@ export function ModelForm({ model, onClose, onSaved }: { model?: ApiKey; onClose
           <Field label="Model" error={errors.model_name} hint="The exact id from your provider's list of models.">
             {(control) => <Input {...control} value={draft.model_name} onChange={(e) => set({ model_name: e.target.value })} placeholder="The model's id" className="font-mono" />}
           </Field>
-          <Field label="Key" error={errors.secret_key} hint={needsKey ? "Needed again, because you changed the provider or the address." : model ? "Leave it empty to keep the saved key." : "It is never shown again after you save it."}>
-            {(control) => <Input {...control} type="password" autoComplete="off" value={draft.secret_key} onChange={(e) => set({ secret_key: e.target.value })} placeholder={model?.secret_key_hint && !moved ? `Saved key ${model.secret_key_hint}` : "The key from your provider"} />}
+          <Field label="Key" error={errors.secret_key} hint={needsKey ? "Needed again, because you changed the provider or the address." : model?.key_state === "lost" ? "The saved key can't be read any more. Enter it again." : model?.key_state === "saved" ? "Leave it empty to keep the saved key." : "It is stored encrypted and never shown again."}>
+            {(control) => <Input {...control} type="password" autoComplete="off" value={draft.secret_key} onChange={(e) => set({ secret_key: e.target.value })} placeholder={model?.key_state === "saved" && !moved ? "Saved" : "The key from your provider"} />}
           </Field>
           <Field label="Address (optional)" error={errors.base_url} hint="Only for Ollama, a proxy or a server that speaks OpenAI's API.">
             {(control) => <Input {...control} type="url" value={draft.base_url} onChange={(e) => set({ base_url: e.target.value })} placeholder="https://models.example.com/v1" />}

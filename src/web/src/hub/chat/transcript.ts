@@ -50,7 +50,7 @@ interface DocumentVersion {
   content: string;
 }
 
-function artifactOf(message: Message): { documents?: DocumentVersion[] } & Partial<Decision> {
+function artifactOf(message: Message): { documents?: DocumentVersion[]; agent?: string } & Partial<Decision> {
   const artifact = message.type === "tool" ? (message as ToolMessage).artifact : null;
   return artifact && typeof artifact === "object" ? artifact : {};
 }
@@ -63,7 +63,9 @@ export function closeOpenCalls(messages: Message[]): Message[] {
   }));
 }
 
-/** Agent names as they appear in tool names: "Meeting Scribe" is ask_meeting_scribe. */
+/** In a graph an agent goes by the end of its id, so that any name works: ask_agent_9f2c41d07a3b. */
+const AGENT_KEY = /^agent_[0-9a-f]{12}$/;
+/** Chats from before that used the name: "Meeting Scribe" was ask_meeting_scribe. */
 const plain = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
 function handoverTo(call: { name: string; args?: Record<string, unknown> }) {
@@ -71,26 +73,35 @@ function handoverTo(call: { name: string; args?: Record<string, unknown> }) {
   return call.name === "task" ? str(call.args?.subagent_type) : null;
 }
 
-function waitsOn(call: { name: string; args?: Record<string, unknown> }, request: ApprovalRequest) {
-  const agent = handoverTo(call);
-  return agent ? plain(agent) === plain(request.agent ?? "") : call.name === request.action && JSON.stringify(call.args ?? {}) === JSON.stringify(request.args);
+/** The name of the agent a call hands work to, null when it is another call. */
+function agentOf(call: { name: string; args?: Record<string, unknown> }, members: Context["members"], kept?: string) {
+  const to = handoverTo(call);
+  if (!to) return null;
+  const member = AGENT_KEY.test(to) ? members.find((m) => `agent_${m.id.replaceAll("-", "").slice(-12)}` === to) : members.find((m) => plain(m.name) === plain(to));
+  // An agent that has left the team since then.
+  return kept ?? member?.name ?? (AGENT_KEY.test(to) ? "an agent" : readable(to));
+}
+
+function waitsOn(call: { name: string; args?: Record<string, unknown> }, request: ApprovalRequest, members: Context["members"]) {
+  const agent = agentOf(call, members);
+  return agent ? agent === request.agent : call.name === request.action && JSON.stringify(call.args ?? {}) === JSON.stringify(request.args);
 }
 
 interface Context {
   isLoading: boolean;
   waiting: ApprovalRequest[];
-  /** Names of the agents it can hand work to. */
-  members: string[];
+  /** The agents it can hand work to. */
+  members: { id: string; name: string }[];
 }
 
 export function buildBlocks(messages: Message[], { isLoading, waiting, members }: Context): Block[] {
   const results = new Map(messages.filter((m) => m.type === "tool").map((m) => [(m as ToolMessage).tool_call_id, m as ToolMessage]));
   const blocks: Block[] = [];
   const open = messages.flatMap(toolCalls).filter((call) => !results.has(call.id ?? ""));
-  const allPlaced = waiting.every((request) => open.some((call) => waitsOn(call, request)));
+  const allPlaced = waiting.every((request) => open.some((call) => waitsOn(call, request, members)));
   const openState = (call: (typeof open)[number]): Step["state"] => {
     if (!waiting.length) return isLoading ? "running" : "stopped";
-    return allPlaced && !waiting.some((request) => waitsOn(call, request)) ? "answered" : "waiting";
+    return allPlaced && !waiting.some((request) => waitsOn(call, request, members)) ? "answered" : "waiting";
   };
   messages.forEach((message, index) => {
     const key = message.id ?? `${message.type}-${index}`;
@@ -106,7 +117,7 @@ export function buildBlocks(messages: Message[], { isLoading, waiting, members }
         id: call.id ?? `${key}-${i}`, name: call.name, args: call.args ?? {},
         result: result && !stopped ? resultText(result.content) : undefined,
         state: stopped ? "stopped" : result ? (result.status === "error" ? "error" : "done") : openState(call),
-        agent: members.find((name) => plain(name) === plain(handoverTo(call) ?? "")),
+        agent: agentOf(call, members, artifact.agent) ?? undefined,
         decision: artifact.decision ? { decision: artifact.decision, args: artifact.args } : undefined,
         documents: (artifact.documents ?? []).map((d) => d.path),
       };

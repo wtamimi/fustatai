@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
-import { SESSION_COOKIE, backendUrl } from "@/shared/auth/constants";
+import { SESSION_COOKIE, USER_COOKIE, backendUrl } from "@/shared/auth/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,8 @@ const FORWARDED_RESPONSE_HEADERS = ["content-type", "content-location", "cache-c
  */
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) {
     return Response.json({ detail: "Not authenticated" }, { status: 401 });
   }
@@ -42,6 +43,12 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
     });
   } catch {
     return Response.json({ detail: "The orchestration service is not reachable" }, { status: 502 });
+  }
+
+  // The session was ended elsewhere. Without this the sign-in page would send the browser straight back.
+  if (upstream.status === 401) {
+    jar.delete(SESSION_COOKIE);
+    jar.delete(USER_COOKIE);
   }
 
   const responseHeaders = new Headers();

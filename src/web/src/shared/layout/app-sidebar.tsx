@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { useState } from "react";
+import { KeyRound, LogOut } from "lucide-react";
+import { ChangePassword } from "@/shared/auth/change-password";
 import { useSession } from "@/shared/auth/session";
 import { LogoMark } from "@/shared/brand/logo";
 import { useWaiting } from "@/shared/data/waiting";
@@ -20,9 +22,11 @@ export function AppSidebar() {
   const { user, signOut } = useSession();
   const { setOpenMobile } = useSidebar();
   const { waiting } = useWaiting();
+  const [changingPassword, setChangingPassword] = useState(false);
   const name = user?.display_name || user?.username;
 
   return (
+    <>
     <Sidebar collapsible="icon">
       <SidebarHeader className="h-16 justify-center px-3 group-data-[collapsible=icon]:px-2">
         <Link href="/home" onClick={() => setOpenMobile(false)} className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
@@ -70,6 +74,14 @@ export function AppSidebar() {
           </div>
         )}
         <SidebarMenu>
+          {user && !user.is_demo && (
+            <SidebarMenuItem>
+              <SidebarMenuButton tooltip="Change password" onClick={() => { setOpenMobile(false); setChangingPassword(true); }} className="h-9 gap-3">
+                <KeyRound />
+                <span>Change password</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <SidebarMenuButton tooltip="Sign out" onClick={signOut} className="h-9 gap-3">
               <LogOut />
@@ -80,5 +92,7 @@ export function AppSidebar() {
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
+    {changingPassword && <ChangePassword username={user!.username} onClose={() => setChangingPassword(false)} />}
+    </>
   );
 }

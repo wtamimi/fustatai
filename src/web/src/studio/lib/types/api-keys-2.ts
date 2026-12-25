@@ -1,11 +1,12 @@
-/** An LLM connection. The secret is never sent back by the service, only a masked hint. */
+/** An LLM connection. The service never sends the key back, only whether there is one. */
 export interface ApiKey {
   id: string;
   name: string;
   provider_name: string;
   model_name: string;
   base_url: string | null;
-  secret_key_hint: string;
+  /** lost: there is one, but the service can't read it any more. */
+  key_state: "saved" | "none" | "lost";
 }
 
 export interface CreateApiKeyRequest {

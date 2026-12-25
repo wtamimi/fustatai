@@ -164,7 +164,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
       if (!team) router.replace(`/studio/teams/${result.id}`);
       return true;
     } catch (error) {
-      toast.error(apiErrorMessage(error, "Could not save the team"));
+      toast.error(apiErrorMessage(error, "Could not save the team"), { duration: 12_000 });
       return false;
     } finally {
       setSaving(false);
