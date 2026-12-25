@@ -24,6 +24,18 @@ import { Steps } from "./steps";
 import { STREAM_MODE, useChat } from "./stream";
 import { buildBlocks, closeOpenCalls, collectDocuments, parseRequest } from "./transcript";
 
+/** What went wrong, in the service's own words when it gave any. */
+function reasonOf(error: unknown): string {
+  const text = (error as { text?: unknown }).text; // the body of an answer that wasn't a stream
+  if (typeof text === "string") {
+    try {
+      const { detail } = JSON.parse(text);
+      if (typeof detail === "string") return detail;
+    } catch {}
+  }
+  return String((error as { message?: unknown }).message ?? "");
+}
+
 function ScrollToEnd() {
   const { isAtBottom, scrollToBottom } = useStickToBottomContext();
   if (isAtBottom) return null;
@@ -194,7 +206,7 @@ export function Chat({ assistant, compact = false, disabledReason }: ChatProps) 
                 <Alert variant="destructive">
                   <CircleAlert />
                   <AlertDescription className="flex items-start justify-between gap-3">
-                    <span className="wrap-anywhere">The agent couldn&apos;t finish. {error instanceof Error ? error.message : String((error as { message?: string }).message ?? "")}</span>
+                    <span className="wrap-anywhere">The agent couldn&apos;t finish. {reasonOf(error)}</span>
                     <Button variant="ghost" size="icon-xs" aria-label="Dismiss" onClick={() => setHideError(error)}><X /></Button>
                   </AlertDescription>
                 </Alert>

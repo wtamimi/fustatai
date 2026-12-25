@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Ellipsis, Globe, ListChecks, Pencil, Plug, Plus, SquareTerminal, Trash2 } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -12,7 +12,7 @@ import { AsksFirst } from "@/studio/builder/capabilities";
 import { LibraryCard } from "@/studio/builder/library-card";
 import { LibraryList } from "@/studio/builder/library-list";
 import { useList } from "@/studio/hooks/use-list";
-import { deleteMcpServer, fetchMcpServers } from "@/studio/lib/api/mcp-servers";
+import { deleteMcpServer, fetchMcpServers, fetchToolOptions } from "@/studio/lib/api/mcp-servers";
 import type { McpServer } from "@/studio/lib/types/mcp-servers";
 import { ToolActionsDialog } from "@/studio/tools/tool-actions-dialog";
 import { ToolForm } from "@/studio/tools/tool-form";
@@ -28,6 +28,11 @@ function whereItRuns(tool: McpServer) {
 
 export default function ToolsPage() {
   const { items, error, reload } = useList(fetchMcpServers);
+  // null until it is known; the service refuses these tools by itself either way.
+  const [allowLocal, setAllowLocal] = useState<boolean | null>(null);
+  useEffect(() => {
+    fetchToolOptions().then((options) => setAllowLocal(options.allow_local_tools)).catch(() => {});
+  }, []);
   const [open, setOpen] = useState<{ dialog: "form" | "actions" | "delete"; tool?: McpServer } | null>(null);
   const close = () => setOpen(null);
   const create = <Button onClick={() => setOpen({ dialog: "form" })}><Plus /> Connect a tool</Button>;
@@ -45,6 +50,7 @@ export default function ToolsPage() {
             description={tool.description}
             footer={
               <>
+                {tool.transport === "stdio" && allowLocal === false && <Badge variant="outline" className="rounded-full text-muted-foreground">Turned off</Badge>}
                 {tool.mode === "supervised" ? <AsksFirst /> : <Badge variant="secondary" className="rounded-full">Runs on its own</Badge>}
                 <span className="inline-flex min-w-0 items-center gap-1.5 [&_svg]:size-3.5">{tool.transport === "stdio" ? <SquareTerminal /> : <Globe />}<span className="truncate">{whereItRuns(tool)}</span></span>
               </>
@@ -62,7 +68,7 @@ export default function ToolsPage() {
           />
         )}
       </LibraryList>
-      {open?.dialog === "form" && <ToolForm tool={open.tool} onClose={close} onSaved={reload} />}
+      {open?.dialog === "form" && <ToolForm tool={open.tool} allowLocal={allowLocal !== false} onClose={close} onSaved={reload} />}
       {open?.dialog === "actions" && <ToolActionsDialog tool={open.tool!} onClose={close} />}
       <ConfirmDelete name={open?.dialog === "delete" ? open.tool!.name : null} onClose={close} onDelete={async () => { await deleteMcpServer(open!.tool!.id); await reload(); }}>
         Agents that use it will lose it.

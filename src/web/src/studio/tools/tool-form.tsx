@@ -5,6 +5,7 @@ import { Globe, Hand, Loader2, Plus, SquareTerminal, X, Zap } from "lucide-react
 import { toast } from "sonner";
 import { apiErrorMessage } from "@/shared/api/client";
 import { cn } from "@/shared/lib/utils";
+import { Alert, AlertDescription } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
 import { Field } from "@/shared/ui/field";
@@ -18,14 +19,15 @@ import { toolSchema } from "@/studio/lib/validations/tools";
 
 type Pair = [string, string];
 
-function Choice({ selected, onClick, icon, title, text }: { selected: boolean; onClick: () => void; icon: React.ReactNode; title: string; text: string }) {
+function Choice({ selected, disabled, onClick, icon, title, text }: { selected: boolean; disabled?: boolean; onClick: () => void; icon: React.ReactNode; title: string; text: string }) {
   return (
     <button
       type="button"
       role="radio"
       aria-checked={selected}
+      disabled={disabled}
       onClick={onClick}
-      className={cn("flex gap-3 rounded-lg border p-3 text-left text-sm outline-none hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-primary", selected && "border-primary bg-accent/50")}
+      className={cn("disabled:opacity-60 disabled:hover:border-border flex gap-3 rounded-lg border p-3 text-left text-sm outline-none hover:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-primary", selected && "border-primary bg-accent/50")}
     >
       {icon}<span><span className="block font-medium">{title}</span><span className="text-muted-foreground">{text}</span></span>
     </button>
@@ -54,8 +56,16 @@ function Pairs({ label, hint, names, value, onChange }: { label: string; hint: s
 
 const fromPairs = (pairs: Pair[]) => Object.fromEntries(pairs.filter(([key]) => key.trim()).map(([key, value]) => [key.trim(), value]));
 
+interface ToolFormProps {
+  tool?: McpServer;
+  /** Whether this installation lets tools run a command on the server. */
+  allowLocal: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
 /** Connect a tool server (MCP): a program the service starts, or a web address. */
-export function ToolForm({ tool, onClose, onSaved }: { tool?: McpServer; onClose: () => void; onSaved: () => void }) {
+export function ToolForm({ tool, allowLocal, onClose, onSaved }: ToolFormProps) {
   const config = tool?.config_json ?? {};
   const [name, setName] = useState(tool?.name ?? "");
   const [description, setDescription] = useState(tool?.description ?? "");
@@ -103,7 +113,7 @@ export function ToolForm({ tool, onClose, onSaved }: { tool?: McpServer; onClose
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{tool ? `Edit ${tool.name}` : "Connect a tool"}</DialogTitle>
-          <DialogDescription>Any MCP server works: one the service starts itself, or one that runs at a web address.</DialogDescription>
+          <DialogDescription>{allowLocal ? "Any MCP server works: one the service starts itself, or one that runs at a web address." : "Any MCP server that runs at a web address works."}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} noValidate className="space-y-5">
           <Field label="Name" error={errors.name}>{(control) => <Input {...control} value={name} onChange={(e) => setName(e.target.value)} placeholder="Web Fetch" />}</Field>
@@ -115,11 +125,21 @@ export function ToolForm({ tool, onClose, onSaved }: { tool?: McpServer; onClose
               <Choice selected={mode === "autonomous"} onClick={() => setMode("autonomous")} icon={<Zap />} title="Runs on its own" text="For tools that only read things you're fine with" />
             </div>
           </div>
+          {isLocal && !allowLocal && (
+            <Alert><AlertDescription>This tool runs a command on the server, which is turned off here, so agents can&apos;t use it. Give it a web address instead, or delete it.</AlertDescription></Alert>
+          )}
           <div role="radiogroup" aria-label="Where it runs" className="space-y-1.5">
             <p className="text-sm font-medium">Where it runs</p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Choice selected={!isLocal} onClick={() => setIsLocal(false)} icon={<Globe />} title="At a web address" text="Someone hosts it, or you do" />
-              <Choice selected={isLocal} onClick={() => setIsLocal(true)} icon={<SquareTerminal />} title="Beside the service" text="A command starts it, like npx or uvx" />
+              <Choice
+                selected={isLocal}
+                disabled={!allowLocal}
+                onClick={() => setIsLocal(true)}
+                icon={<SquareTerminal />}
+                title="Beside the service"
+                text={allowLocal ? "A command starts it, like npx or uvx" : "Turned off here. Whoever runs FustatAI can allow it."}
+              />
             </div>
           </div>
           {isLocal ? (
