@@ -84,7 +84,7 @@ async def get_agent(assistant_id: str, owner_id: UUID, checkpointer, for_reading
         graph = await get_sub_agent(agent, checkpointer, connect)
 
     _keep((str(owner_id), str(entity_id), connect), version, graph)
-    logger.info("Built graph for assistant %s", assistant_id)
+    logger.info("Built %r (%s)%s", (orchestrator or agent).name, entity_id, " to read a chat" if for_reading else "")
     return graph
 
 

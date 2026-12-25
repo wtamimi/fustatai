@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
@@ -15,6 +16,7 @@ from src.orchestrator.helpers.utils import reason
 from src.orchestrator.llm_agents.skill_tester import test_skill
 from src.schemas.skill import Skill, SkillCreate, SkillTestRequest, SkillTestResponse, SkillUpdate
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/skills", tags=["Skills"])
 MAX_UPLOAD_BYTES = 5_000_000  # what a zip may hold once unpacked is limited in skills_service
 
@@ -43,9 +45,11 @@ async def read_skill_md(skill_id: UUID, db: AsyncSession = Depends(get_db), user
 @router.post("/", response_model=Skill)
 async def create(body: SkillCreate, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     try:
-        return await create_skill(db, body.model_dump(), user.id, actor(user))
+        skill = await create_skill(db, body.model_dump(), user.id, actor(user))
     except IntegrityError:
         raise HTTPException(status_code=409, detail="You already have a skill with that name")
+    logger.info("%s created skill %r (%s)", user.username, skill.name, skill.id)
+    return skill
 
 
 @router.post("/import", response_model=Skill)
@@ -62,7 +66,9 @@ async def import_skill(file: UploadFile = File(...), db: AsyncSession = Depends(
         raise HTTPException(status_code=400, detail=f"Could not read the skill: {error}")
     if await get_skill_by_name(db, body.name, user.id):
         raise HTTPException(status_code=409, detail=f"You already have a skill named {body.name}")
-    return await create_skill(db, body.model_dump(), user.id, actor(user))
+    skill = await create_skill(db, body.model_dump(), user.id, actor(user))
+    logger.info("%s imported skill %r (%s)", user.username, skill.name, skill.id)
+    return skill
 
 
 @router.put("/{skill_id}", response_model=Skill)
@@ -73,6 +79,7 @@ async def update(skill_id: UUID, body: SkillUpdate, db: AsyncSession = Depends(g
         raise HTTPException(status_code=409, detail="You already have a skill with that name")
     if not updated:
         raise HTTPException(status_code=404, detail="Skill not found")
+    logger.info("%s changed skill %r (%s)", user.username, updated.name, skill_id)
     return updated
 
 
@@ -80,6 +87,7 @@ async def update(skill_id: UUID, body: SkillUpdate, db: AsyncSession = Depends(g
 async def delete(skill_id: UUID, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     if not await delete_skill(db, skill_id, user.id):
         raise HTTPException(status_code=404, detail="Skill not found")
+    logger.info("%s deleted skill %s", user.username, skill_id)
     return {"message": "Skill deleted successfully"}
 
 
@@ -95,4 +103,5 @@ async def test(skill_id: UUID, body: SkillTestRequest, db: AsyncSession = Depend
     try:
         return await test_skill(skill, api_key, body.message)
     except Exception as error:
+        logger.exception("The test of skill %r with model %r failed", skill.name, api_key.name)
         raise HTTPException(status_code=502, detail=f"The test run failed: {reason(error)}")

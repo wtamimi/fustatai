@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
@@ -17,6 +18,7 @@ from src.orchestrator.llm_agents.ai_agent_generator import generate_agent
 from src.orchestrator.tool_check import check_agent_tools
 from src.schemas.agent import Agent, AgentCreate, AgentDraft, AgentGenerate, AgentUpdate
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/agents", tags=["Agents"])
 
 
@@ -38,6 +40,7 @@ async def ai_generate_agent(body: AgentGenerate, db: AsyncSession = Depends(get_
     try:
         return await generate_agent(api_key, body.user_prompt, mcp_servers, skills, agents)
     except Exception as error:
+        logger.exception("Could not write a draft of an agent with model %r", api_key.name)
         raise HTTPException(status_code=502, detail=f"Agent generation failed: {reason(error)}")
 
 
@@ -53,9 +56,11 @@ async def read_agent(agent_id: UUID, db: AsyncSession = Depends(get_db), user: U
 async def create_new_agent(body: AgentCreate, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     try:
         await check_agent_tools(db, body, user.id)
-        return await create_agent(db, body.model_dump(), user.id, actor(user))
+        agent = await create_agent(db, body.model_dump(), user.id, actor(user))
     except (OwnershipError, ToolNameClash) as error:
         raise bad_request(error)
+    logger.info("%s created agent %r (%s)", user.username, agent.name, agent.id)
+    return agent
 
 
 @router.put("/{agent_id}", response_model=Agent)
@@ -67,6 +72,7 @@ async def update_existing_agent(agent_id: UUID, body: AgentUpdate, db: AsyncSess
         raise bad_request(error)
     if not updated:
         raise HTTPException(status_code=404, detail="Agent not found")
+    logger.info("%s changed agent %r (%s)", user.username, updated.name, agent_id)
     return updated
 
 
@@ -80,4 +86,5 @@ async def delete_existing_agent(agent_id: UUID, db: AsyncSession = Depends(get_d
         raise HTTPException(status_code=409, detail="A team or deep agent still uses this agent. Take it off there first.")
     if not success:
         raise HTTPException(status_code=404, detail="Agent not found")
+    logger.info("%s deleted agent %s", user.username, agent_id)
     return {"message": "Agent deleted successfully"}

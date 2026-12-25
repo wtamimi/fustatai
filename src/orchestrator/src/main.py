@@ -9,12 +9,12 @@ from src.core.auth_secret import get_auth_secret
 from src.core.config import settings
 from src.core.database import async_session
 from src.core.encryption import check_secrets_key
+from src.core.logs import RequestId, setup_logging
 from src.crud.thread import delete_leftover_messages
 from src.orchestrator.core.checkpointer import open_checkpointer
 
-logging.basicConfig(level=logging.INFO, force=True)  # instead of the settings that the MCP library makes when it is imported
-for name in ("httpx", "mcp"):  # they write a line for each request, with its whole address
-    logging.getLogger(name).setLevel(logging.WARNING)
+setup_logging(settings.log_level)  # after the imports, because the MCP library sets up its own when it is imported
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -24,6 +24,7 @@ async def lifespan(app: FastAPI):
     async with open_checkpointer(), practice_tool.server.session_manager.run():
         async with async_session() as session:
             await delete_leftover_messages(session)
+        logger.info("FustatAI service %s is ready", app.version)
         yield
 
 
@@ -37,6 +38,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(RequestId)  # added last, so it runs first
 
 url_prefix = "/api/v1"
 

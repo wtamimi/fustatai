@@ -7,11 +7,15 @@ from pathlib import Path
 import psycopg
 from dotenv import dotenv_values
 
+from src.core import logs
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def use_test_database(name: str) -> None:
     """Points this process at the test server, before anything from src is imported."""
+    logs.LOG_FILE = None  # the log file is for the service you use, not for its tests
+    os.environ["LOG_LEVEL"] = "INFO"
     saved = dotenv_values(ROOT / ".env")
     for part, default in (("USER", "postgres"), ("PASSWORD", "postgres"), ("HOST", "localhost"), ("PORT", "5432")):
         key = f"DB_{part}"

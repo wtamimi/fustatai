@@ -2,6 +2,8 @@
 data/*.db*
 fileserver/*
 data/*.sqlite*
+logs/*
+!logs/.gitkeep
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

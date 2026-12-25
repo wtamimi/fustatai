@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
@@ -9,6 +10,7 @@ from src.crud.api_key import KeyNeeded, create_api_key, delete_api_key, get_api_
 from src.models.user import User
 from src.schemas.api_key import SUPPORTED_PROVIDERS, ApiKey, ApiKeyCreate, ApiKeyUpdate
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api-keys", tags=["API Keys"])
 
 
@@ -33,9 +35,11 @@ async def read_api_key(key_id: UUID, db: AsyncSession = Depends(get_db), user: U
 @router.post("/", response_model=ApiKey)
 async def create(key: ApiKeyCreate, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     try:
-        return await create_api_key(db, key, user.id, actor(user))
+        created = await create_api_key(db, key, user.id, actor(user))
     except IntegrityError:
         raise HTTPException(status_code=409, detail="You already have a model connection with that name")
+    logger.info("%s created model %r (%s)", user.username, created.name, created.id)
+    return created
 
 
 @router.put("/{key_id}", response_model=ApiKey)
@@ -48,6 +52,7 @@ async def update(key_id: UUID, key: ApiKeyUpdate, db: AsyncSession = Depends(get
         raise HTTPException(status_code=409, detail="You already have a model connection with that name")
     if not updated:
         raise HTTPException(status_code=404, detail="API Key not found")
+    logger.info("%s changed model %r (%s)", user.username, updated.name, key_id)
     return updated
 
 
@@ -59,4 +64,5 @@ async def delete(key_id: UUID, db: AsyncSession = Depends(get_db), user: User = 
         raise HTTPException(status_code=409, detail="An agent or team still runs on this model. Give it another model first.")
     if not deleted:
         raise HTTPException(status_code=404, detail="API Key not found")
+    logger.info("%s deleted model %r (%s)", user.username, deleted.name, key_id)
     return deleted

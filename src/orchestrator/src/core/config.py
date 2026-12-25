@@ -29,6 +29,9 @@ class Settings:
     db_name: str = field(default_factory=lambda: os.getenv("DB_NAME", "fustat"))
     db_echo: bool = field(default_factory=lambda: _bool("DB_ECHO"))
 
+    # How much the service writes to the log: DEBUG, INFO, WARNING or ERROR. See core/logs.py.
+    log_level: str = field(default_factory=lambda: os.getenv("LOG_LEVEL", "").strip().upper() or "INFO")
+
     # start.sh and the web app expect 8000. The browser tests run a second service on another port.
     service_port: int = field(default_factory=lambda: int(os.getenv("SERVICE_PORT", "8000")))
 

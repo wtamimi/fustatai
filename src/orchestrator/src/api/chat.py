@@ -7,6 +7,7 @@ checkpointer.
 import asyncio
 import importlib.metadata
 import logging
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
@@ -27,6 +28,7 @@ from src.crud.thread import (
 from src.models.thread import Thread
 from src.models.user import User
 from src.orchestrator.core.checkpointer import get_saver
+from src.orchestrator.helpers.run_log import RunLog
 from src.orchestrator.helpers.utils import message_text, reason, serialize_message, sse, to_jsonable
 from src.orchestrator.runtime_service import AssistantNotFound, assistant_exists, get_agent
 
@@ -136,6 +138,7 @@ async def get_thread_endpoint(thread_id: str, db: AsyncSession = Depends(get_db)
 @router.delete("/threads/{thread_id}")
 async def delete_thread_endpoint(thread_id: str, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     await delete_thread(db, await _owned_thread(db, thread_id, user))
+    logger.info("%s deleted chat %s", user.username, thread_id)
     return {"status": "deleted", "thread_id": thread_id}
 
 
@@ -301,14 +304,19 @@ async def stream_run(thread_id: str, request: RunCreateStateful, http_request: R
         # Run from an earlier checkpoint, e.g. when the user edits or regenerates a message.
         configurable["checkpoint_id"] = checkpoint_id
         configurable["checkpoint_ns"] = (request.checkpoint or {}).get("checkpoint_ns", "")
-    config = {"configurable": configurable, "run_id": run_id, "metadata": {"owner": user.username}}
+    config = {"configurable": configurable, "run_id": run_id, "metadata": {"owner": user.username}, "callbacks": [RunLog()]}
     graph_modes = ["values", "updates", "custom"] + (["messages"] if wants_messages else [])
     owner_id = user.id
     # An answer can take minutes; don't hold a database connection for that long.
     await db.close()
 
+    logger.info("Run %s started: %s, chat %s, assistant %s%s", run_id, user.username, thread_id, request.assistant_id,
+                ", with an answer to an approval" if request.command else "")
+    started = time.monotonic()
+
     async def event_generator():
         event_id = 0
+        outcome = "was stopped"  # for the log, unless it gets to its end or fails
         # Until the agent is ready nothing has happened, so a waiting approval still waits.
         status = status_before if status_before == "interrupted" else "idle"
         renewing = asyncio.create_task(_renew(thread_id, run_id))
@@ -319,6 +327,7 @@ async def stream_run(thread_id: str, request: RunCreateStateful, http_request: R
                 graph = await get_agent(request.assistant_id, owner_id, checkpointer)
             except Exception as error:  # e.g. a tool server is down or turned off
                 logger.exception("Run %s could not start", run_id)
+                outcome = None
                 yield sse("error", {"error": type(error).__name__, "message": reason(error)}, event_id + 1)
                 return
             status = "idle"
@@ -340,11 +349,14 @@ async def stream_run(thread_id: str, request: RunCreateStateful, http_request: R
                         yield sse("updates", chunk, event_id)
                 elif mode == "custom" and "custom" in modes:
                     yield sse("custom", chunk, event_id)
+            outcome = "waits for an approval" if status == "interrupted" else "finished"
         except Exception as error:  # report the failure to the client instead of dropping the stream
-            logger.exception("Run %s failed", run_id)
-            status = "error"
+            logger.exception("Run %s failed after %.1f s", run_id, time.monotonic() - started)
+            status, outcome = "error", None
             yield sse("error", {"error": type(error).__name__, "message": reason(error)}, event_id + 1)
         finally:
+            if outcome:
+                logger.info("Run %s %s after %.1f s", run_id, outcome, time.monotonic() - started)
             renewing.cancel()
             # In a task of its own: when the client is gone, this one is already being cancelled.
             release = asyncio.create_task(_release(thread_id, run_id, status))

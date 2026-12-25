@@ -1,4 +1,6 @@
 """MCP tools for agents, with human approval for servers in supervised mode."""
+import logging
+import time
 from typing import Iterable, Mapping
 
 from langchain_core.tools import tool
@@ -9,6 +11,8 @@ from src.core.encryption import Lost
 from src.models.mcp_server import McpServer
 from src.orchestrator.core.tool_names import check_tool_names
 from src.orchestrator.helpers.hitl import add_human_in_the_loop
+
+logger = logging.getLogger(__name__)
 
 # The adapters call the HTTP transport "streamable_http"; accept the shorter spelling too.
 TRANSPORT_ALIASES = {"http": "streamable_http", "streamable-http": "streamable_http"}
@@ -47,7 +51,10 @@ def server_connection(server: McpServer) -> dict:
 async def get_server_tools(server: McpServer):
     prefix = server.tool_prefix
     client = MultiServerMCPClient({prefix or server.name: server_connection(server)}, tool_name_prefix=bool(prefix))
-    return await client.get_tools()
+    started = time.monotonic()
+    tools = await client.get_tools()
+    logger.debug("Tool server %r (%s) has %d tools, and answered in %.1f s", server.name, server.id, len(tools), time.monotonic() - started)
+    return tools
 
 
 async def get_mcp_servers_tools(links: Iterable, agent_name: str, built_in: Mapping[str, str], connect: bool = True) -> list:

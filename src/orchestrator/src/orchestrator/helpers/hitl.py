@@ -8,10 +8,16 @@ once, resume with {interrupt id: that list} instead, one entry per decision.
 The decision is kept in the tool message's artifact, so the chat can show what a person decided and,
 for an edit, what really ran.
 """
+import logging
+
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool, StructuredTool
+from langgraph.errors import GraphInterrupt
 from langgraph.types import interrupt
 
+logger = logging.getLogger(__name__)
+ASKS_FIRST = "asks-first"  # tag of the wrapper, see run_log.py
+DECISIONS = ("accept", "edit", "response", "ignore")
 DEFAULT_REVIEW_CONFIG = {
     "allow_accept": True,
     "allow_edit": True,
@@ -28,7 +34,11 @@ def _review(tool_name: str, tool_input: dict, review_config: dict, agent: str | 
         # Which agent asks; it differs from the one you chat with inside a team.
         "agent": agent,
     }
-    response = interrupt([request])
+    try:
+        response = interrupt([request])
+    except GraphInterrupt:  # nobody answered yet: the run stops here, and starts here again with the answer
+        logger.info("Tool %r waits for approval", tool_name)
+        raise
     return response[0] if isinstance(response, list) else response
 
 
@@ -39,6 +49,8 @@ def add_human_in_the_loop(tool: BaseTool, review_config: dict | None = None, age
     async def acall(config: RunnableConfig = None, **tool_input):
         response = _review(tool.name, tool_input, review_config, agent_name)
         kind = response.get("type")
+        if kind in DECISIONS:
+            logger.info("Tool %r: the person chose %s", tool.name, kind)
         if kind == "accept":
             return await tool.ainvoke(tool_input, config), {"decision": "accept"}
         if kind == "edit":
@@ -57,4 +69,5 @@ def add_human_in_the_loop(tool: BaseTool, review_config: dict | None = None, age
         description=tool.description,
         args_schema=tool.args_schema,
         response_format="content_and_artifact",
+        tags=[ASKS_FIRST],
     )

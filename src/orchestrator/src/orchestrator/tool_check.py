@@ -11,6 +11,7 @@ from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from src.core.logs import error_kind
 from src.crud.agent import get_agent
 from src.models.agent import AGENT_TYPE_DEEP, Agent, AgentSubAgent
 from src.models.mcp_server import McpServer
@@ -33,8 +34,8 @@ async def _names(server: McpServer) -> list[str] | None:
     try:
         async with asyncio.timeout(WAIT_SECONDS):
             return [tool.name for tool in await mcp_service.get_server_tools(server)]
-    except Exception:
-        logger.info("Saved without the tool names of %s, which didn't answer", server.id)
+    except Exception as error:
+        logger.warning("Checked the agent without the tool names of %r (%s): %s", server.name, server.id, error_kind(error))
         return None
 
 
