@@ -29,6 +29,9 @@ class Settings:
     db_name: str = field(default_factory=lambda: os.getenv("DB_NAME", "fustat"))
     db_echo: bool = field(default_factory=lambda: _bool("DB_ECHO"))
 
+    # start.sh and the web app expect 8000. The browser tests run a second service on another port.
+    service_port: int = field(default_factory=lambda: int(os.getenv("SERVICE_PORT", "8000")))
+
     # Signs the sign-in tokens. Left empty, the service makes one and keeps it: see core/auth_secret.py.
     auth_secret: str = field(default_factory=lambda: os.getenv("AUTH_SECRET", "").strip())
     auth_secret_file: str = field(default_factory=lambda: os.getenv("AUTH_SECRET_FILE", "").strip())

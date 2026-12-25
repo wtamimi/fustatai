@@ -13,7 +13,7 @@ import { LibraryList } from "@/studio/builder/library-list";
 import { useList } from "@/studio/hooks/use-list";
 import { apiKeysApi } from "@/studio/lib/api/api-keys-2";
 import type { ApiKey } from "@/studio/lib/types/api-keys-2";
-import { normalizeProvider, PROVIDERS } from "@/studio/lib/validations/models";
+import { normalizeProvider, PRACTICE, PROVIDERS } from "@/studio/lib/validations/models";
 import { ModelForm } from "@/studio/models/model-form";
 
 export default function ModelsPage() {
@@ -27,14 +27,14 @@ export default function ModelsPage() {
   return (
     <Page>
       <PageIntro title="Models" actions={create}>The AI models your agents run on. Each agent picks one, so you can mix providers.</PageIntro>
-      <LibraryList items={items} error={error} empty={<EmptyState icon={<Cpu />} title="No models yet" action={create}>Connect OpenAI, Anthropic, Gemini, Groq, Ollama or any server that speaks OpenAI&apos;s API. It&apos;s the first step to an agent.</EmptyState>}>
+      <LibraryList items={items} error={error} empty={<EmptyState icon={<Cpu />} title="No models yet" action={create}>Connect OpenAI, Anthropic, Gemini, Groq, Ollama or any server that speaks OpenAI&apos;s API. It&apos;s the first step to an agent. No key yet? The practice model runs without one.</EmptyState>}>
         {(model) => (
           <LibraryCard
             key={model.id}
             onOpen={() => setOpen({ dialog: "form", model })}
             media={<ItemMedia variant="icon" className="size-11"><Cpu /></ItemMedia>}
             title={model.name}
-            description={<>{PROVIDERS.find((p) => p.value === normalizeProvider(model.provider_name))?.label ?? model.provider_name}, <span className="font-mono text-xs">{model.model_name}</span></>}
+            description={<>{PROVIDERS.find((p) => p.value === normalizeProvider(model.provider_name))?.label ?? model.provider_name}{model.provider_name !== PRACTICE && <>, <span className="font-mono text-xs">{model.model_name}</span></>}</>}
             footer={
               <>
                 {model.key_state === "lost" && <Badge variant="outline" className="rounded-full border-destructive text-destructive">Enter the key again</Badge>}

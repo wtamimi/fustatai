@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { apiKeysApi } from "@/studio/lib/api/api-keys-2";
 import type { ApiKey } from "@/studio/lib/types/api-keys-2";
 import { type Errors, validate } from "@/studio/lib/validate";
-import { modelSchema, normalizeProvider, PROVIDERS } from "@/studio/lib/validations/models";
+import { modelSchema, needsNoKey, normalizeProvider, PRACTICE, PROVIDERS } from "@/studio/lib/validations/models";
 
 export function ModelForm({ model, onClose, onSaved }: { model?: ApiKey; onClose: () => void; onSaved: () => void }) {
   const [draft, setDraft] = useState({
@@ -25,16 +25,25 @@ export function ModelForm({ model, onClose, onSaved }: { model?: ApiKey; onClose
 
   // A saved key is only ever sent where it was meant to go, so the service asks for it again.
   const moved = !!model && (draft.provider_name !== normalizeProvider(model.provider_name) || draft.base_url.trim() !== (model.base_url ?? "").trim());
-  const needsKey = moved && draft.provider_name !== "ollama";
+  const needsKey = moved && !needsNoKey(draft.provider_name);
+
+  const hadKey = !!model && model.key_state !== "none";
+  const isPractice = draft.provider_name === PRACTICE;
 
   const set = (change: Partial<typeof draft>) => {
     setDraft({ ...draft, ...change });
     setErrors({ ...errors, ...Object.fromEntries(Object.keys(change).map((key) => [key, undefined])) });
   };
 
+  const setProvider = (value: string) => set({
+    provider_name: value,
+    base_url: PROVIDERS.find((p) => p.value === value)?.baseUrl ?? "",
+    ...(value === PRACTICE ? { model_name: PRACTICE, name: draft.name || "Practice model", secret_key: "" } : isPractice && { model_name: "" }),
+  });
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const problems = { ...validate(modelSchema, draft), ...(needsKey && !draft.secret_key.trim() && { secret_key: "Enter the key again" }) };
+    const problems = { ...validate(modelSchema, draft), ...(needsKey && !draft.secret_key.trim() && { secret_key: hadKey ? "Enter the key again" : "Enter the key" }) };
     setErrors(problems);
     if (Object.keys(problems).length) return;
     setSaving(true);
@@ -61,7 +70,7 @@ export function ModelForm({ model, onClose, onSaved }: { model?: ApiKey; onClose
         <form onSubmit={submit} noValidate className="space-y-5">
           <Field label="Provider" error={errors.provider_name} hint={provider?.hint}>
             {(control) => (
-              <Select value={draft.provider_name} onValueChange={(value) => set({ provider_name: value, base_url: PROVIDERS.find((p) => p.value === value)?.baseUrl ?? "" })}>
+              <Select value={draft.provider_name} onValueChange={setProvider}>
                 <SelectTrigger className="w-full" {...control}><SelectValue placeholder="Pick a provider" /></SelectTrigger>
                 <SelectContent>{PROVIDERS.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
               </Select>
@@ -70,15 +79,19 @@ export function ModelForm({ model, onClose, onSaved }: { model?: ApiKey; onClose
           <Field label="Name" error={errors.name} hint="How you'll recognize it when you build an agent.">
             {(control) => <Input {...control} value={draft.name} onChange={(e) => set({ name: e.target.value })} placeholder="Work account" />}
           </Field>
-          <Field label="Model" error={errors.model_name} hint="The exact id from your provider's list of models.">
-            {(control) => <Input {...control} value={draft.model_name} onChange={(e) => set({ model_name: e.target.value })} placeholder="The model's id" className="font-mono" />}
-          </Field>
-          <Field label="Key" error={errors.secret_key} hint={needsKey ? "Needed again, because you changed the provider or the address." : model?.key_state === "lost" ? "The saved key can't be read any more. Enter it again." : model?.key_state === "saved" ? "Leave it empty to keep the saved key." : "It is stored encrypted and never shown again."}>
-            {(control) => <Input {...control} type="password" autoComplete="off" value={draft.secret_key} onChange={(e) => set({ secret_key: e.target.value })} placeholder={model?.key_state === "saved" && !moved ? "Saved" : "The key from your provider"} />}
-          </Field>
-          <Field label="Address (optional)" error={errors.base_url} hint="Only for Ollama, a proxy or a server that speaks OpenAI's API.">
-            {(control) => <Input {...control} type="url" value={draft.base_url} onChange={(e) => set({ base_url: e.target.value })} placeholder="https://models.example.com/v1" />}
-          </Field>
+          {!isPractice && (
+            <>
+              <Field label="Model" error={errors.model_name} hint="The exact id from your provider's list of models.">
+                {(control) => <Input {...control} value={draft.model_name} onChange={(e) => set({ model_name: e.target.value })} placeholder="The model's id" className="font-mono" />}
+              </Field>
+              <Field label="Key" error={errors.secret_key} hint={needsKey && hadKey ? "Needed again, because you changed the provider or the address." : model?.key_state === "lost" ? "The saved key can't be read any more. Enter it again." : model?.key_state === "saved" ? "Leave it empty to keep the saved key." : "It is stored encrypted and never shown again."}>
+                {(control) => <Input {...control} type="password" autoComplete="off" value={draft.secret_key} onChange={(e) => set({ secret_key: e.target.value })} placeholder={model?.key_state === "saved" && !moved ? "Saved" : "The key from your provider"} />}
+              </Field>
+              <Field label="Address (optional)" error={errors.base_url} hint="Only for Ollama, a proxy or a server that speaks OpenAI's API.">
+                {(control) => <Input {...control} type="url" value={draft.base_url} onChange={(e) => set({ base_url: e.target.value })} placeholder="https://models.example.com/v1" />}
+              </Field>
+            </>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
             <Button type="submit" disabled={saving}>{saving && <Loader2 className="animate-spin" />} {model ? "Save" : "Connect"}</Button>

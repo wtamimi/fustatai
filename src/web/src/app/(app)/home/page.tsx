@@ -53,7 +53,7 @@ function AgentPicker({ options, value, onChange }: { options: Assistant[]; value
 /** Shown until the first agent exists. */
 function GettingStarted({ hasModel }: { hasModel: boolean | null }) {
   const steps = [
-    { done: hasModel === true, title: "Connect a model", text: "OpenAI, Anthropic, Gemini, Groq, Ollama or any server that speaks OpenAI's API.", href: "/studio/models", action: "Connect" },
+    { done: hasModel === true, title: "Connect a model", text: "OpenAI, Anthropic, Gemini, Groq, Ollama or any server that speaks OpenAI's API. The practice model needs no key.", href: "/studio/models", action: "Connect" },
     { done: false, title: "Describe an agent", text: "Say what it should do. AI writes the first draft and you change what you like.", href: "/studio/agents/new", action: "Describe" },
     { done: false, title: "Try it, then publish it", text: "Chat with it beside its settings. Published agents show up here.", href: "/studio/agents", action: null },
   ];

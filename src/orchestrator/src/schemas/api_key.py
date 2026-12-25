@@ -4,11 +4,11 @@ from pydantic import BaseModel, Field, model_validator
 from src.core.encryption import Lost
 from src.schemas.common import OrmModel
 
-SUPPORTED_PROVIDERS = ["openai", "anthropic", "google", "gemini", "groq", "ollama"]
+SUPPORTED_PROVIDERS = ["openai", "anthropic", "google", "gemini", "groq", "ollama", "practice"]
 
 
 def needs_key(provider: str) -> bool:
-    return not provider.strip().lower().startswith("ollama")
+    return not provider.strip().lower().startswith(("ollama", "practice"))
 
 
 class ApiKeyBase(BaseModel):

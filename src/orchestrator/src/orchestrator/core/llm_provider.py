@@ -13,7 +13,9 @@ PROVIDER_ALIASES = {
     "groq": "groq",
     "ollama": "ollama",
     "ollama_chat": "ollama",
+    "practice": "practice",
 }
+KEYLESS = ("ollama", "practice")
 
 
 def normalize_provider(provider: str) -> str:
@@ -28,10 +30,13 @@ def get_llm(provider: str, api_key: str | None, model: str, base_url: str | None
     provider = normalize_provider(provider)
     base_url = (base_url or "").strip() or None
     model = model.strip()
-    if not api_key and provider != "ollama":
+    if not api_key and provider not in KEYLESS:
         # Without this, some of the libraries below would use a key from the server's own environment.
         raise ValueError("This model has no key yet. Add one under Models.")
 
+    if provider == "practice":
+        from src.orchestrator.core.practice_model import PracticeModel
+        return PracticeModel()
     if provider == "openai":
         from langchain_openai import ChatOpenAI
         return ChatOpenAI(api_key=api_key, model=model, base_url=base_url, streaming=True)

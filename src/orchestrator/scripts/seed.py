@@ -6,7 +6,8 @@
 The demo user is created by the migrations. This script deletes everything the demo user owns
 and recreates the samples, so it also works as a reset. Other users are never touched.
 
-The sample OpenAI connection has no key, because everyone who opens the demo could use it.
+The samples run on the practice model, which needs no key. Give that connection a real provider under Models
+and they all move over.
 
 Environment:
     ALLOW_LOCAL_TOOLS     when true, also adds the File System tool and the File Clerk that uses it
@@ -23,6 +24,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from sqlalchemy import delete, select  # noqa: E402
 
+from src.api.practice_tool import URL as PRACTICE_TOOL_URL  # noqa: E402
 from src.core.config import DEMO_USER_ID, settings  # noqa: E402
 from src.core.database import async_session  # noqa: E402
 from src.crud.thread import delete_leftover_messages  # noqa: E402
@@ -129,11 +131,14 @@ def owned(model, **fields):
 
 
 async def seed_demo(session):
-    openai_key = owned(ApiKey, name="OpenAI", provider_name="openai", model_name="gpt-5-mini",
-                       base_url=None, secret_key="")
+    practice = owned(ApiKey, name="Practice model", provider_name="practice", model_name="practice",
+                     base_url=None, secret_key="")
     ollama = owned(ApiKey, name="Local Ollama", provider_name="ollama", model_name="llama3.2",
                    base_url="http://localhost:11434", secret_key="not-needed")
-    session.add_all([openai_key, ollama])
+    invitations = owned(McpServer, name="Practice Invitations", transport="streamable_http", mode="supervised",
+                        description="Shows how an invitation would go out. For practice: nothing is sent",
+                        config_json={"url": PRACTICE_TOOL_URL})
+    session.add_all([practice, ollama, invitations])
 
     skills = [owned(Skill, **data) for data in SKILLS]
     session.add_all(skills)
@@ -141,23 +146,25 @@ async def seed_demo(session):
 
     note_taker = owned(Agent, name="Note Taker", description="Turns meeting notes into decisions and action items",
                        role="a meeting assistant", task="to summarize meetings", agent_type="standard",
-                       instructions="Use the meeting-notes skill. Ask for the notes if none were shared.",
+                       instructions="Use the meeting-notes skill. Ask for the notes if none were shared. "
+                                    "Offer an invitation when the notes name a next meeting.",
                        icon="copper-petals", settings={"documents": True},
-                       publish_as_app=True, app_type="Productivity", api_key_id=openai_key.id)
+                       publish_as_app=True, app_type="Productivity", api_key_id=practice.id)
     briefer = owned(Agent, name="Briefing Writer", description="Turns long documents and findings into a one-page summary for leadership",
                     role="a chief of staff who writes for busy leaders", task="to turn long material into a one-page brief",
                     agent_type="standard",
                     instructions="Use the executive-summary skill. Keep every figure exactly as it was given to you.",
                     icon="cobalt-star", settings={"documents": True},
-                    publish_as_app=False, app_type="Productivity", api_key_id=openai_key.id)
+                    publish_as_app=False, app_type="Productivity", api_key_id=practice.id)
     researcher = owned(Agent, name="Research Analyst", description="Plans multi-step research and writes a report",
                        role="a research analyst", task="to research a question and write a short report", agent_type="deep",
                        instructions="Plan with your todo list, keep notes in files, and finish with an executive summary.",
                        icon="aubergine-compass",
-                       publish_as_app=True, app_type="Research", api_key_id=openai_key.id)
+                       publish_as_app=True, app_type="Research", api_key_id=practice.id)
     session.add_all([note_taker, briefer, researcher])
     await session.flush()
     session.add_all([
+        AgentMcpServer(agent_id=note_taker.id, mcp_server_id=invitations.id),
         AgentSkill(agent_id=note_taker.id, skill_id=skills[0].id),
         AgentSkill(agent_id=briefer.id, skill_id=skills[1].id),
         AgentSkill(agent_id=researcher.id, skill_id=skills[1].id),
@@ -166,13 +173,13 @@ async def seed_demo(session):
     team = [note_taker, briefer]
     work = "Send meeting notes to the Note Taker and long documents to the Briefing Writer."
     if settings.allow_local_tools:
-        file_clerk = await seed_file_clerk(session, openai_key)
+        file_clerk = await seed_file_clerk(session, practice)
         session.add(AgentSubAgent(agent_id=researcher.id, sub_agent_id=file_clerk.id))
         team.append(file_clerk)
         work += " Send file work to the File Clerk."
 
     office = owned(Orchestrator, name="Office Manager", description="Routes office work to the right agent",
-                   instructions=work, publish_as_app=True, app_type="Productivity", api_key_id=openai_key.id,
+                   instructions=work, publish_as_app=True, app_type="Productivity", api_key_id=practice.id,
                    layout={"nodes": {"root": {"x": 300, "y": 40}}})
     session.add(office)
     await session.flush()

@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api import agent, api_key, apps, auth, chat, mcp_server, orchestrator, skill, version
+from src.api import agent, api_key, apps, auth, chat, mcp_server, orchestrator, practice_tool, skill, version
 from src.core.auth_secret import get_auth_secret
 from src.core.config import settings
 from src.core.database import async_session
@@ -19,7 +19,7 @@ logging.basicConfig(level=logging.INFO)
 async def lifespan(app: FastAPI):
     get_auth_secret()  # stop here if one of these is not usable
     check_secrets_key()
-    async with open_checkpointer():
+    async with open_checkpointer(), practice_tool.server.session_manager.run():
         async with async_session() as session:
             await delete_leftover_messages(session)
         yield
@@ -48,6 +48,7 @@ app.include_router(agent.router, prefix=url_prefix)
 app.include_router(orchestrator.router, prefix=url_prefix)
 app.include_router(apps.router, prefix=url_prefix)
 app.include_router(chat.router, prefix=url_prefix)
+app.mount(practice_tool.PATH, practice_tool.app)
 
 
 @app.get("/")
