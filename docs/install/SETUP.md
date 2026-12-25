@@ -50,6 +50,7 @@ Edit `.env`:
 
 - `DB_*`: your PostgreSQL connection.
 - `AUTH_SECRET` (optional): signs the sign-in tokens, at least 32 characters, for example the output of `openssl rand -hex 32`. Left empty, the service makes a random one on its first start and keeps it in `~/.fustatai/auth_secret`, or in the file named by `AUTH_SECRET_FILE`. Set it yourself when the service runs on several machines or in a container that doesn't keep its files.
+- `SECRETS_KEY` (optional): encrypts model keys and tool settings in the database. It works like `AUTH_SECRET`, with the file `~/.fustatai/secrets_key` or the one named by `SECRETS_KEY_FILE`. Keep a copy of it with your database backups: without it, those keys and settings have to be entered again.
 - `ALLOW_SIGNUP` and `DEMO_ENABLED`: turn self sign-up and the shared demo account on or off.
 - `ALLOW_LOCAL_TOOLS`: `false` by default. `true` allows tools that run beside the service, started with a command such as `npx` or `uvx`. Everyone who can sign in could then run programs on this machine, so turn it on only when you trust all of them. Tools at a web address work either way.
 
@@ -61,11 +62,19 @@ uv run alembic upgrade head     # creates the tables and the shared demo user
 uv run scripts/seed.py          # optional: sample agents and skills for the demo user
 ```
 
-Run `scripts/seed.py` again at any time to reset the demo account. It never touches other users. The sample model connection has no key, so add one under **Models** before you chat with the sample agents. The demo account is shared, so whoever uses it uses that key too. With `ALLOW_LOCAL_TOOLS=true`, the seed also adds a sample File System tool and an agent that uses it.
+Run `scripts/seed.py` again at any time to reset the demo account. It never touches other users. It also deletes the demo account's chats. The sample model connection has no key, so add one under **Models** before you chat with the sample agents. The demo account is shared, so whoever uses it uses that key too. With `ALLOW_LOCAL_TOOLS=true`, the seed also adds a sample File System tool and an agent that uses it.
 
 Upgrading from `refresh/v2`: `alembic upgrade head` also gives every existing agent one of the ready-made icons.
 
 Upgrading from `refresh/v2-glazed-tiles`: `alembic upgrade head` as well. Tools that run beside the service stay saved, and stay off until you set `ALLOW_LOCAL_TOOLS=true`. `OPENAI_API_KEY` is no longer read. If `AUTH_SECRET` is shorter than 32 characters, the service asks for a longer one at start. Everyone signs in again after it changes.
+
+Upgrading from `refresh/v2-review-fixes`:
+
+1. Answer the requests that wait for you in chats with a **team**. A team's request from before the upgrade can't be answered after it, so you would have to ask the team again. Other chats aren't affected.
+2. Stop the service, then run `uv sync` and `uv run alembic upgrade head`, as the same user that runs the service. This encrypts the model keys and tool settings you already saved, and makes `~/.fustatai/secrets_key` if `SECRETS_KEY` isn't set.
+3. Start it again. Everyone signs in once more.
+
+The first start also deletes messages left over from demo chats that no longer exist. `uv run alembic downgrade c4d2e3f5a6b7` goes back, and needs the same key. Database backups from before the upgrade still hold the keys as plain text.
 
 Upgrading from v1: `alembic upgrade head` keeps your data and gives it to a private account named `v1-owner`. Set its password, then sign in with it:
 
@@ -104,7 +113,19 @@ npm run dev
 
 Open http://localhost:3000. Sign in, create an account, or choose **Continue as demo user**.
 
-Production build: `npm run build` then `npm start`. Behind plain HTTP (no TLS), set `COOKIE_SECURE=false`.
+Production build: `npm run build` then `npm start`.
+
+### 4.1 Who can open it
+
+FustatAI is made for your own computer. Both parts only answer on it (`127.0.0.1`), so other devices on your network can't open them.
+
+To open the web app from another device, such as your phone, give the address yourself:
+
+```bash
+COOKIE_SECURE=false npm start -- -H 0.0.0.0
+```
+
+`COOKIE_SECURE=false` is needed because the address has no TLS. Anyone on that network can then reach the sign-in page, so set `DEMO_ENABLED=false` and `ALLOW_SIGNUP=false` first, once you have your own account. Leave the orchestration service on `127.0.0.1`: only the web app calls it. Don't put FustatAI on the internet.
 
 ## 5. Both at once
 
@@ -138,6 +159,8 @@ async for chunk in client.runs.stream(thread["thread_id"], "<agent id>", input={
     print(chunk.event, chunk.data)
 ```
 
+The service picks the id of a new thread, so leave `thread_id` out when you create one.
+
 When a tool asks first, the run pauses with an interrupt that holds the request. Resume it with one decision for each request:
 
 ```python
@@ -151,8 +174,10 @@ async for chunk in client.runs.stream(thread["thread_id"], "<agent id>", command
 ## 8. Troubleshooting
 
 - **Database connection failures**: check `.env` and that PostgreSQL is running.
-- **401 in the web app**: your session expired; sign in again. Check that `AUTH_SECRET` didn't change, or that `~/.fustatai/auth_secret` was kept.
+- **You have to sign in again**: your session expired, or your password was changed on another device. If it happens after every restart, check that `AUTH_SECRET` didn't change, or that `~/.fustatai/auth_secret` was kept.
 - **The web app can't reach the service**: check `ORCHESTRATOR_API_URL` in `src/web/.env.local`.
 - **MCP server tools don't load**: open **Tools**, then the three dots on the tool and **See what it can do**, to see the error. A tool marked **Turned off** runs beside the service, which needs `ALLOW_LOCAL_TOOLS=true`.
 - **This model has no key yet**: open **Models** and add the key.
+- **Enter the key again**, or **Enter its settings again**, on a card under **Models** or **Tools**: the key that encrypts them changed. Put the old `SECRETS_KEY` or `~/.fustatai/secrets_key` back and restart, or enter them again.
+- **An agent "can't have two actions named ..."**: two of its tools have an action with the same name. Open the tool it names and fill in **Prefix**.
 - **Certificate errors from a model provider**: some providers' libraries use the system's certificates, so a small container image needs its `ca-certificates` package.

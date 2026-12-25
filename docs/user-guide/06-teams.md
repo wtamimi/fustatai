@@ -35,6 +35,8 @@ FustatAI adds the list of agents to the lead's prompt, with each agent's descrip
 
 On a phone, use **Add** in the panel under the canvas instead of dragging.
 
+Names can be in any language, and two agents of a team can share one: the lead tells them apart by an id you don't see. An agent that a team uses can't be deleted. Remove it from the team first.
+
 ## Its icon
 
 Without a choice of your own, a team's tile is made of its agents' tiles. Select the tile to pick one of the ready-made icons, or **Use its agents' tiles** to go back.

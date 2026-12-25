@@ -16,6 +16,9 @@ FustatAI is a sandbox environment for curiosity — to explore how AI agents and
 > [!NOTE]
 > 🎥 Watch our [YouTube Channel](https://www.youtube.com/@fustatai-eg).
 
+> [!IMPORTANT]
+> FustatAI is made to run on your own computer, for you, and not on the internet. The web app and the service only answer on that computer. The [setup guide](./docs/install/SETUP.md#41-who-can-open-it) shows how to change that.
+
 ## Getting Started
 
 Follow our getting started guide [here](./docs/README.md).
@@ -50,7 +53,8 @@ One app with one menu, on computers and phones, in a light and a dark look. Sign
 - LLM-agnostic: OpenAI (and OpenAI-compatible servers through a base URL), Anthropic, Google Gemini, Groq and Ollama.
 - MCP servers over streamable HTTP or SSE, and over stdio where the installation allows local tools (`ALLOW_LOCAL_TOOLS`, off by default), autonomous or supervised (each tool call waits for approval, and the decision is kept with the result).
 - Orchestrators that delegate to their agents (sub-agents as tools), and deep agents.
-- Users with sign-in tokens; every agent, skill, MCP server, LLM connection and conversation belongs to one user.
+- Users with sessions that end when they sign out; every agent, skill, MCP server, LLM connection and conversation belongs to one user.
+- Model keys and tool secrets are encrypted in the database and never sent to the browser.
 - A LangGraph-compatible chat API: every agent and orchestrator can be called by any LangGraph SDK client with its id.
 - Conversations stored in PostgreSQL (LangGraph Postgres checkpointer), with optional LangSmith tracing.
 
@@ -84,6 +88,7 @@ LLM / Agent Integrations
 - `refresh/v2`: the v2 refresh under review. The plan and decisions are in [docs/spec.md](./docs/spec.md).
 - `refresh/v2-glazed-tiles`: `refresh/v2` with the new front end, under review. See section 12 of the spec.
 - `refresh/v2-review-fixes`: `refresh/v2-glazed-tiles` with fixes from a code review and the latest stable libraries, under review. See section 13 of the spec.
+- `refresh/v2-remaining-fixes`: `refresh/v2-review-fixes` with the remaining fixes for teams, tool names, saved keys and sessions, under review. See section 14 of the spec.
 
 ## Fun Facts
 

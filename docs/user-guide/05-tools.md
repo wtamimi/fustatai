@@ -10,7 +10,10 @@ Tools are what agents can reach outside the chat: web pages, search, a database,
 4. **Where it runs**:
    - **At a web address**: the server already runs somewhere. Give its address, and headers such as `Authorization` if it needs them.
    - **Beside the service**: FustatAI starts it with a command on the machine where the orchestration service runs. Give the command, its arguments (one on each line) and any environment variables, such as an API key. This choice is turned off unless whoever installed FustatAI allows it.
-5. Choose **Connect**.
+5. **Prefix**: leave it empty, unless two of an agent's tools have an action with the same name. See [Two actions with the same name](#two-actions-with-the-same-name).
+6. Choose **Connect**.
+
+Header values and environment values are stored encrypted and never shown again. When you edit the tool, their fields say **Saved**: leave them empty to keep them. Keys inside an address or an argument show as dots. If you change the address, the command or its arguments, enter them again, because a saved key only goes where it was meant to go.
 
 > [!NOTE]
 > A tool that runs beside the service can run programs on that machine, so new installations have it turned off. Whoever runs FustatAI can allow it with `ALLOW_LOCAL_TOOLS=true` ([setup guide](../install/SETUP.md)). A saved tool that isn't allowed shows **Turned off** on its card, and agents that use it say so in the chat. Tools at a web address always work.
@@ -30,6 +33,16 @@ Open the three dots on a tool's card and choose **See what it can do**. FustatAI
 The card shows whether the tool asks first or runs on its own. A tool that an agent still uses can't be deleted.
 
 ![The Tools page](images/32-tools.png)
+
+## Two actions with the same name
+
+An agent calls each action by its name, so two of its tools can't both have, say, `read_file`. Deep agents and agents with skills already have some of their own, such as `read_file` and `write_file`. FustatAI checks this when you save an agent and says which tool to change.
+
+![An agent whose tools have an action with the same name](images/34-same-name.png)
+
+Open that tool and give it a **Prefix**, such as `archive`. Its actions are then called `archive_read_file` and so on, for every agent that uses it.
+
+![Giving a tool a prefix](images/35-prefix.png)
 
 ## You decide
 

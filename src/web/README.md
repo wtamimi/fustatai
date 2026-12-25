@@ -9,7 +9,7 @@ src/
     (app)/home                      ask an agent, requests that wait, recent chats
     (app)/hub, (app)/hub/c/[id]     every chat, and one chat
     (app)/studio/...                agents, teams, skills, tools and models
-    api/session/[action]            sign in, sign up, demo, sign out (sets an httpOnly cookie)
+    api/session/[action]            sign in, sign up, demo, sign out (keeps the token in an httpOnly cookie)
     api/proxy/[...path]             forwards API calls to the orchestration service with the token
   proxy.ts                          sends signed-out visitors to /login
   hub/chat/                         the chat: messages, steps, approvals, plan and documents
@@ -31,5 +31,7 @@ cp .env.example .env.local   # ORCHESTRATOR_API_URL=http://127.0.0.1:8000/api/v1
 npm install
 npm run dev                  # http://localhost:3000
 ```
+
+It only answers on this computer. `npm run dev -- -H 0.0.0.0` opens it to your network, see [who can open it](../../docs/install/SETUP.md#41-who-can-open-it).
 
 `npm run build`, `npm run typecheck` and `npm run lint` check the app. See [the setup guide](../../docs/install/SETUP.md) for the whole stack.

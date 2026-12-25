@@ -14,7 +14,7 @@ A model connection is one provider and one model, with its key. Every agent and 
 
 ![Connecting an OpenAI model](images/05-connect-model.png)
 
-Your key is stored on the server and never shown again in full. When you edit a connection, the key field shows only its last characters. Leave it empty to keep the saved key. If you change the provider or the address, enter the key again, because a saved key only goes to the service it was entered for.
+Your key is stored encrypted and never shown again. When you edit a connection, the key field only says **Saved**. Leave it empty to keep that key. If you change the provider or the address, enter the key again, because a saved key only goes to the service it was entered for.
 
 Each card shows how many agents and teams use the model. A model that is still in use can't be deleted: give those agents another model first.
 

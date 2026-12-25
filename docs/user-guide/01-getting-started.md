@@ -39,7 +39,11 @@ The menu on the left is the same on every page.
 
 ![Home once you have agents](images/04-home.png)
 
-The button at the top left of a page folds the menu to icons. **Sign out** is at the bottom of the menu.
+The button at the top left of a page folds the menu to icons. **Change password** and **Sign out** are at the bottom of the menu.
+
+Signing out ends your session on this device. Changing your password signs you out everywhere else. The demo account has no password to change.
+
+![Changing your password](images/43-change-password.png)
 
 ## Light and dark
 

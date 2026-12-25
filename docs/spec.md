@@ -369,3 +369,42 @@ Cut from `refresh/v2-glazed-tiles`, not merged.
 | TypeScript | 6.0 | Next.js and typescript-eslint don't support 7 yet |
 | ESLint | 9 | the plugins that Next.js uses don't support 10 yet |
 | `@types/node` | 22 | matches Node.js 22 |
+
+---
+
+## 14. Remaining fixes on `refresh/v2-remaining-fixes` (2026-12-25)
+
+Cut from `refresh/v2-review-fixes`, not merged.
+
+### What Waleed chose
+
+1. An agent that a team uses can't be deleted.
+2. Agents in teams can have any name, Arabic included.
+3. Two tools with the same name show an error that asks to change the name.
+4. Model keys and tool secrets are encrypted in the database, and the browser never gets them.
+5. Deleting or resetting demo chats deletes their messages too.
+6. Signing out and changing a password end sessions.
+7. FustatAI runs on a person's own computer and isn't meant for the internet, so fixes stay simple. The web app only answers on that computer. Rules for internal addresses stay out of scope.
+
+### How it works
+
+- **Deleting an agent**: refused with 409 and the names of the teams and deep agents that use it. The database refuses it too.
+- **Names in teams**: model providers accept only English letters, digits, dashes and underscores in a tool's name. So an agent goes by the end of its id there (`ask_agent_9f2c41d07a3b`), and the lead's prompt lists the real name beside it. The web app shows the real name. Chats from before still show theirs.
+- **Tools with the same name**: `tool_names.py` compares an agent's tools with each other and with the ones it has by itself. `tool_check.py` runs that when an agent is saved. It asks the tool servers for their names, waits up to 10 seconds, and skips one that doesn't answer. The same check runs when a chat starts. `tool_prefix` on a tool renames its actions.
+- **Encryption**: `SECRETS_KEY`, or a random key made on the first start and kept in `~/.fustatai/secrets_key`. Model keys and the whole of a tool's settings are encrypted with it (Fernet, from the `cryptography` library), because a key can also sit in an address or an argument. With another key the app still starts, and marks what has to be entered again.
+- **What the browser sees**: `key_state` for a model (`saved`, `none` or `lost`), and dots in place of a tool's secrets (`tool_secrets.py`). Dots sent back keep the saved value, but only while the address, the command and its arguments stay the same. Error messages cover addresses the same way.
+- **Chats**: only the service picks a thread's id. Deleting a chat deletes its messages in the same transaction, also when an answer was still running. Leftovers are deleted at each start and after the seed.
+- **Sessions**: a sign-in is a row in `auth.session`, and a token works while its row exists. Signing out deletes the row, a new password deletes the user's other rows, and `DEMO_ENABLED=false` ends the demo's sessions.
+- **Local only**: `npm run dev` and `npm start` listen on `127.0.0.1`, as the service already did.
+
+### Changed for API clients
+
+- `secret_key_hint` is gone from `/api-keys`; use `key_state`.
+- `config_json` in `/mcp-servers` shows dots in place of secrets.
+- `POST /chat/threads` with an id that doesn't exist yet gets 400, and `if_not_exists` on a run is ignored.
+- Tokens from before the upgrade stop working.
+
+### Not verified
+
+- Real hosted models.
+- Firefox and Safari.

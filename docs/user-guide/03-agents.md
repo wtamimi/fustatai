@@ -97,6 +97,6 @@ Once it is published, the same button changes its category, opens it in the Hub 
 
 ![The Agents page](images/14-agents.png)
 
-Select a card to open the agent. The three dots on it open a menu to edit, chat or delete. An agent that a team or a deep agent still uses can't be deleted: take it off there first.
+Select a card to open the agent. The three dots on it open a menu to edit, chat or delete. An agent that a team or a deep agent still uses can't be deleted. FustatAI names the ones that use it, so you can take it off there first.
 
 Walkthroughs: [a market research deep agent](walkthrough-1-market-research-deep-agent.md), [a proposal team](walkthrough-2-proposal-team.md).

@@ -5,6 +5,7 @@ FustatAI Orchestration Service is a lightweight runtime engine powering agents c
 - API-first interaction with the web app (Hub and Studio)
 - Users and sign-in; every agent, skill, MCP server, LLM connection and conversation belongs to one user
 - Standard agents, deep agents (deepagents) and orchestrators with sub-agents
+- Model keys and tool settings encrypted in the database
 - Skills in the Agent Skills format, read-only to agents
 - MCP Servers support with optional human approval, also for agents inside an orchestrator
 - Documents that agents write for the user, saved with the conversation
