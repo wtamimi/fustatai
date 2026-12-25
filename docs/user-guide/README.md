@@ -45,7 +45,7 @@ Two step-by-step examples that build something useful from an empty account:
 ## Before you start
 
 - You need an account on a running FustatAI, or the shared demo account.
-- You need a key for a model provider, such as OpenAI, Anthropic, Google Gemini or Groq, or a local Ollama server. Agents can't answer without one.
+- You need a key for a model provider, such as OpenAI, Anthropic, Google Gemini or Groq, or a local Ollama server. To look around first, the [practice model](02-models.md#the-practice-model) needs neither.
 
 > [!NOTE]
 > **About the screenshots.** They were taken on a local copy of FustatAI connected to a stand-in model, not a real provider, so no paid API was called and no real key appears. Every model answer you see in them is sample text that shows the shape of a real answer, and figures appear as placeholders such as "SAR X". With a real provider key, your agents write real answers. Most were taken before **Change password** was added to the menu.

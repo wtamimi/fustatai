@@ -90,6 +90,14 @@ LLM / Agent Integrations
 - MCP (Model Context Protocol) support
 - Orchestrator pattern with sub-agents as tools, and deep agents
 
+## For developers
+
+`./setup.sh`, `./start.sh`, and you have a running FustatAI that needs no model key. Then:
+
+- [Developer guide](./docs/developer/README.md): architecture, code map, recipes, testing and debugging
+- [Contributing](./CONTRIBUTING.md): how to send a change
+- [AGENTS.md](./AGENTS.md): the rules for coding assistants
+
 ## Versions
 
 - `main`: the released code.
@@ -99,6 +107,7 @@ LLM / Agent Integrations
 - `refresh/v2-review-fixes`: `refresh/v2-glazed-tiles` with fixes from a code review and the latest stable libraries, under review. See section 13 of the spec.
 - `refresh/v2-remaining-fixes`: `refresh/v2-review-fixes` with the remaining fixes for teams, tool names, saved keys and sessions, under review. See section 14 of the spec.
 - `refresh/v2-setup-scripts`: `refresh/v2-remaining-fixes` with `setup.sh`, `start.sh` and one debug setting for both parts, under review. See section 15 of the spec.
+- `refresh/v2-developer-docs`: `refresh/v2-setup-scripts` with the developer guide, a practice model, browser tests and checks on GitHub, under review. See section 16 of the spec.
 
 ## Fun Facts
 
@@ -117,7 +126,7 @@ FustatAI has undergone three major ports as part of its exploration and learning
 
 FustatAI is still in an MVP and exploration stage, with plenty of room to grow.
 
-If you have ideas, suggestions, or areas you’d like to see enhanced, then please open an issue and share your thoughts — your input helps shape the journey.
+If you have ideas, suggestions, or areas you’d like to see enhanced, then please [open an issue](https://github.com/wtamimi/fustatai/issues/new/choose) and share your thoughts — your input helps shape the journey.
 
 ### Join the Journey
 

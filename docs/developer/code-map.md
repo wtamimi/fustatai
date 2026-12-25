@@ -1,0 +1,65 @@
+# Code map
+
+## The service, `src/orchestrator`
+
+```
+run.py                  starts it on port 8000
+scripts/                seed the samples, prepare the database, set a password
+migrations/versions/    database changes (Alembic)
+tests/                  see testing.md
+src/
+  main.py               the app: routers and what happens at start
+  api/                  one router for each kind of thing: checks the request, answers with errors people can read
+  schemas/              what requests and answers look like (Pydantic)
+  crud/                 database reads and writes
+  models/               tables (SQLAlchemy)
+  core/                 settings, database, sign-in, encryption, icons
+  orchestrator/         running agents
+    runtime_service.py  finds or builds the graph for an id
+    llm_agents/         builders and prompts: agent, deep agent, team, draft writer, skill tester
+    core/               models, MCP tools, skills, documents, the chat store
+    helpers/            approvals, and turning messages into JSON
+```
+
+A request goes `api` → `crud` → `models`. `schemas` guard the way in and out.
+
+## The web app, `src/web`
+
+```
+playwright.config.ts, tests/    browser tests
+src/
+  proxy.ts              sends signed-out visitors to /login
+  app/                  pages and routes (Next.js App Router)
+    (auth)/             login, signup
+    (app)/              home, hub, studio: everything behind the sign-in
+    api/session/        sign in and out: keeps the token in a cookie
+    api/proxy/          passes calls on to the service, with the token
+  hub/chat/             the chat: messages, steps, approvals, documents
+  studio/               builders, the team canvas, and calls to the service in lib/api/
+  shared/               what both use: ui/ (shadcn/ui), layout, brand, theme, data, the API client
+```
+
+`hub` and `studio` may use `shared`. The Studio also uses the Hub's chat, to try an agent beside its settings.
+
+## I want to change…
+
+| What | Start in |
+|---|---|
+| What an agent is told | `src/orchestrator/src/orchestrator/llm_agents/*_prompt.py` |
+| How an agent, deep agent or team is built | `sub_agent.py`, `deep_agent.py`, `main_agent.py` in the same folder |
+| Model providers | `src/orchestrator/src/orchestrator/core/llm_provider.py` |
+| Approvals | service: `src/orchestrator/src/orchestrator/helpers/hitl.py`, web: `src/web/src/hub/chat/approval.tsx` |
+| The chat API and streaming | `src/orchestrator/src/api/chat.py` |
+| What the chat shows for a tool call | `describeStep` in `src/web/src/hub/chat/transcript.ts` |
+| Documents beside the chat | service: `src/orchestrator/src/orchestrator/core/documents.py`, web: `src/web/src/hub/chat/document-view.tsx` |
+| Skills | `src/orchestrator/src/orchestrator/core/skills_service.py`, `src/web/src/studio/skills/` |
+| Tool servers | `src/orchestrator/src/orchestrator/core/mcp_service.py`, `src/web/src/studio/tools/` |
+| The team canvas | `src/web/src/studio/teams/` |
+| The menu | `src/web/src/shared/layout/navigation.ts` |
+| Colors, light and dark | `src/web/src/app/globals.css` |
+| Icons for agents | `src/web/src/shared/brand/icon-presets.json` and its copy, `src/orchestrator/src/core/icon_presets.json`. Keep the two the same |
+| The samples | `src/orchestrator/scripts/seed.py` |
+| Settings | `src/orchestrator/src/core/config.py` and `src/orchestrator/.env.example` |
+| `setup.sh` and the database login | `src/orchestrator/scripts/setup_database.py` |
+
+`api-keys-2` in a file name is a leftover from v1. It is about models.

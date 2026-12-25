@@ -1,8 +1,10 @@
-# FustatAI specification
+# FustatAI: how it got here
+
+> This is the history: what v1 was, what was decided for v2 and what each branch changed. For the code as it is today, read the [developer guide](developer/README.md).
 
 Repo: `wtamimi/fustatai` (default branch `main`, HEAD `020c398`, "langgraph v1.2.9 migration", Jul 24 2026)
 Status: v1 design (sections 1 to 8), the agreed v2 refresh (section 9), Waleed's decisions (section 10) and what was built on `refresh/v2` (section 11).
-Last updated: 2026-12-23
+Last updated: 2026-12-25
 
 ---
 
@@ -433,3 +435,32 @@ Cut from `refresh/v2-remaining-fixes`, not merged.
 
 - A real Mac, and PostgreSQL in a real Docker (tried with a stand-in).
 - Pressing F5 in VS Code itself. A breakpoint in the service was reached through the same Python debugger.
+
+---
+
+## 16. Easier for developers, on `refresh/v2-developer-docs` (2026-12-25)
+
+Cut from `refresh/v2-setup-scripts`, not merged.
+
+### What Waleed chose
+
+1. Developer documentation in `docs/developer`, with short recipes.
+2. A practice model, so that FustatAI runs without a key.
+3. The browser tests in the repo, with Playwright.
+4. Automatic checks on GitHub for every pull request.
+5. Files for contributors, and `AGENTS.md` for coding assistants.
+
+### How it works
+
+- **Practice model**: a provider of its own, `practice`. A few words in the message decide what it does, and every answer says that it isn't a real model.
+- **Practice tool**: a small MCP server inside the service, at `/practice/mcp`. It sends and stores nothing.
+- **Samples**: they run on the practice model, and the Note Taker has the practice tool, which asks first. The sample OpenAI connection is gone: giving the practice connection a real provider moves all the samples.
+- **Browser tests**: 64 of them, in `src/web/tests`. They start their own service and web app, on other ports and with their own database.
+- **Checks on GitHub**: on pull requests, on `main` and on `refresh/` branches.
+- **Migrations**: `alembic revision --autogenerate` now compares the right schemas. Before, it wanted to make every table again and drop the chat tables. A test checks that no migration is missing.
+- **Test database**: the service tests take the login from `.env`.
+
+### Not verified
+
+- Real hosted models.
+- Firefox and Safari.

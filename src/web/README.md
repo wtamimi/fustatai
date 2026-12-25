@@ -34,4 +34,6 @@ npm run dev                  # http://localhost:3000
 
 It only answers on this computer. `npm run dev -- -H 0.0.0.0` opens it to your network, see [who can open it](../../docs/install/SETUP.md#41-who-can-open-it).
 
-`npm run build`, `npm run typecheck` and `npm run lint` check the app. See [the setup guide](../../docs/install/SETUP.md) for the whole stack.
+`npm run build`, `npm run typecheck` and `npm run lint` check the app, and `npm run test:browser` [tests it in a browser](../../docs/developer/testing.md#browser-tests).
+
+See the [setup guide](../../docs/install/SETUP.md) for the whole stack, and the [developer guide](../../docs/developer/README.md) for how the code works.

@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 // API calls go through src/app/api/proxy, which adds the user's session token, so there are no rewrites.
 const nextConfig: NextConfig = {
   output: "standalone",
+  // The rules for coding assistants are in AGENTS.md in the root folder; without this, `npm run dev` adds one here.
+  agentRules: false,
   // Keep trailing slashes on /api/proxy paths: the service's collection routes end with one.
   skipTrailingSlashRedirect: true,
   // Pages an agent writes run in a sandboxed frame; this stops that frame from going to other sites.

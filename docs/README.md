@@ -14,6 +14,12 @@ To help you get started with FustatAI, we'll cover a few important topics:
 
     - Watch our Builder tutorials and Developer series at our [YouTube Channel](https://www.youtube.com/@fustatai-eg)
 
+- Changing the code
+
+    - How it works, where things are and how to test: [Developer Guide](./developer/README.md)
+
+    - How to send a change: [Contributing](../CONTRIBUTING.md)
+
 - An overview of FustatAI features
 
     - Check our README: [Overview](../README.md)

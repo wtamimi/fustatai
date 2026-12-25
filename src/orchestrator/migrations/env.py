@@ -42,6 +42,13 @@ def create_schema_if_not_exists(connection):
         connection.execute(sa.text(f"CREATE SCHEMA IF NOT EXISTS {schema}"))
 
 
+def ours(name, kind, parent_names):
+    """What --autogenerate compares: the schemas of our models, without the tables that LangGraph makes for chats."""
+    if kind == "schema":
+        return name in (None, "public", "config", "agents", "auth", "runtime")
+    return not (kind == "table" and name.startswith("checkpoint"))
+
+
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
 
@@ -81,7 +88,7 @@ def run_migrations_online() -> None:
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata
+            connection=connection, target_metadata=target_metadata, include_schemas=True, include_name=ours
         )
 
         create_schema_if_not_exists(connection) 

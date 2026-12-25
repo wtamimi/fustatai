@@ -84,7 +84,7 @@ uv run alembic upgrade head     # creates the tables and the shared demo user
 uv run scripts/seed.py          # optional: sample agents and skills for the demo user
 ```
 
-Run `scripts/seed.py` again at any time to reset the demo account. It never touches other users. It also deletes the demo account's chats. The sample model connection has no key, so add one under **Models** before you chat with the sample agents. The demo account is shared, so whoever uses it uses that key too. With `ALLOW_LOCAL_TOOLS=true`, the seed also adds a sample File System tool and an agent that uses it.
+Run `scripts/seed.py` again at any time to reset the demo account. It never touches other users. It also deletes the demo account's chats. The samples run on the practice model, a script that needs no key. For real answers, open **Practice model** under **Models**, pick a provider and enter your key: all the samples then use it. The demo account is shared, so whoever uses it uses that key too. With `ALLOW_LOCAL_TOOLS=true`, the seed also adds a sample File System tool and an agent that uses it.
 
 Upgrading from `refresh/v2`: `alembic upgrade head` also gives every existing agent one of the ready-made icons.
 
@@ -97,6 +97,8 @@ Upgrading from `refresh/v2-review-fixes`:
 3. Start it again. Everyone signs in once more.
 
 The first start also deletes messages left over from demo chats that no longer exist. `uv run alembic downgrade c4d2e3f5a6b7` goes back, and needs the same key. Database backups from before the upgrade still hold the keys as plain text.
+
+Upgrading from `refresh/v2-setup-scripts`: nothing to migrate. The demo account keeps its samples as they are. To get the new ones, which answer without a key, run `scripts/seed.py`.
 
 Upgrading from v1: `alembic upgrade head` keeps your data and gives it to a private account named `v1-owner`. Set its password, then sign in with it:
 
@@ -116,13 +118,7 @@ API docs: http://127.0.0.1:8000/docs
 
 ### 3.5 Tests
 
-The tests need a PostgreSQL server where they may create and drop a database (default `fustat_test`):
-
-```bash
-uv run pytest
-```
-
-Set `TEST_DB_USER`, `TEST_DB_PASSWORD`, `TEST_DB_HOST`, `TEST_DB_PORT` or `TEST_DB_NAME` if your server differs from `.env`.
+`uv run pytest`. They use a database of their own on the same server. More in the [developer guide](../developer/testing.md).
 
 ## 4. Web app, by hand
 
@@ -162,7 +158,9 @@ The settings are in `.vscode/launch.json`. The ones in `src/orchestrator` and `s
 
 ## 6. First steps
 
-1. **Models → Connect a model**: for example OpenAI with your key, or Ollama with base URL `http://localhost:11434`.
+Just looking around? Choose **Continue as demo user**, open **Note Taker** and send "Use a tool". The samples run on a practice model that needs no key.
+
+1. **Models → Connect a model**: for example OpenAI with your key, Ollama with base URL `http://localhost:11434`, or the practice model.
 2. **New agent**: describe the agent and get a draft, or start from a blank one. Add skills and tools under **What it can use**.
 3. Try it beside its settings, then choose **Publish** and chat with it from **Home** or **Chats**.
 4. **Teams → New team**: drag agents onto the canvas and tell the lead how to hand out the work.

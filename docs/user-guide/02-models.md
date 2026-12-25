@@ -5,7 +5,7 @@ A model connection is one provider and one model, with its key. Every agent and 
 ## Connect a model
 
 1. Go to **Models** and choose **Connect a model**.
-2. **Provider**: OpenAI, Anthropic, Google Gemini, Groq or Ollama. Choose OpenAI for any server that speaks OpenAI's API, such as a company gateway or vLLM.
+2. **Provider**: OpenAI, Anthropic, Google Gemini, Groq, Ollama, or the [practice model](#the-practice-model). Choose OpenAI for any server that speaks OpenAI's API, such as a company gateway or vLLM.
 3. **Name**: how you'll recognize it when you build an agent, such as "OpenAI".
 4. **Model**: the model's exact id from your provider's list, for example `gpt-5-mini`.
 5. **Key**: your API key from the provider. Ollama doesn't need one.
@@ -22,6 +22,18 @@ Each card shows how many agents and teams use the model. A model that is still i
 
 > [!NOTE]
 > In these screenshots the address points at a local stand-in model (`http://127.0.0.1:9999/v1`), so that no real key was needed. For OpenAI itself, leave it empty.
+
+## The practice model
+
+**Practice, not a real model** is a script that behaves like a model. It needs no key and costs nothing, so you can see how FustatAI works before you connect a real one. It understands nothing, and every answer says so.
+
+Try one of these with an agent that runs on it:
+
+- "Use a tool", to see an agent ask before it acts
+- "Write a report", "Make a table" or "Build a page", to see documents beside the chat
+- "Answer slowly", to see Stop
+
+To move your agents to a real model, open the practice connection, pick another provider and enter your key. Every agent that used it then uses the new one.
 
 ## Tips
 
