@@ -1,40 +1,16 @@
 """Integration tests against a real Postgres database.
 
-Set TEST_DB_* (or DB_*) to a server where the tests may create and drop the database
-named by TEST_DB_NAME (default fustat_test).
+They use the login in .env, or TEST_DB_*. It must be allowed to create and drop databases: they make
+one named by TEST_DB_NAME (default fustat_test).
 """
 import os
-import subprocess
-import sys
-from pathlib import Path
 
-import psycopg
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-os.environ["DB_USER"] = os.getenv("TEST_DB_USER", os.getenv("DB_USER", "postgres"))
-os.environ["DB_PASSWORD"] = os.getenv("TEST_DB_PASSWORD", os.getenv("DB_PASSWORD", "postgres"))
-os.environ["DB_HOST"] = os.getenv("TEST_DB_HOST", os.getenv("DB_HOST", "localhost"))
-os.environ["DB_PORT"] = os.getenv("TEST_DB_PORT", os.getenv("DB_PORT", "5432"))
-os.environ["DB_NAME"] = os.getenv("TEST_DB_NAME", "fustat_test")
-os.environ.setdefault("AUTH_SECRET", "test-secret-test-secret-test-secret")
-os.environ["SECRETS_KEY"] = "test-secrets-key-test-secrets-key"
-os.environ["LANGSMITH_TRACING"] = "false"
-os.environ["ALLOW_LOCAL_TOOLS"] = "true"  # for the echo server; test_local_tools.py turns it off
+from tests.database import recreate_database, use_test_database
 
-
-def _recreate_database():
-    admin = psycopg.connect(
-        host=os.environ["DB_HOST"], port=os.environ["DB_PORT"], user=os.environ["DB_USER"],
-        password=os.environ["DB_PASSWORD"], dbname="postgres", autocommit=True,
-    )
-    with admin:
-        admin.execute(f'DROP DATABASE IF EXISTS "{os.environ["DB_NAME"]}" WITH (FORCE)')
-        admin.execute(f'CREATE DATABASE "{os.environ["DB_NAME"]}"')
-    subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT, check=True, capture_output=True)
-
-
-_recreate_database()
+use_test_database(os.getenv("TEST_DB_NAME", "fustat_test"))
+recreate_database()
 
 import httpx  # noqa: E402
 from src.main import app  # noqa: E402
