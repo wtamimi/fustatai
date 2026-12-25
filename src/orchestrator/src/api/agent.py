@@ -12,7 +12,6 @@ from src.crud.mcp_server import get_all_mcp_servers
 from src.crud.skill import get_all_skills
 from src.models.user import User
 from src.orchestrator.llm_agents.ai_agent_generator import generate_agent
-from src.orchestrator.runtime_service import invalidate_owner
 from src.schemas.agent import Agent, AgentCreate, AgentDraft, AgentGenerate, AgentUpdate
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
@@ -32,6 +31,7 @@ async def ai_generate_agent(body: AgentGenerate, db: AsyncSession = Depends(get_
     mcp_servers = await get_all_mcp_servers(db, user.id)
     skills = await get_all_skills(db, user.id)
     agents = await get_all_agents(db, user.id)
+    await db.close()  # the model can take a while
     try:
         return await generate_agent(api_key, body.user_prompt, mcp_servers, skills, agents)
     except Exception as error:
@@ -62,7 +62,6 @@ async def update_existing_agent(agent_id: UUID, body: AgentUpdate, db: AsyncSess
         raise bad_request(error)
     if not updated:
         raise HTTPException(status_code=404, detail="Agent not found")
-    invalidate_owner(user.id)
     return updated
 
 
@@ -74,5 +73,4 @@ async def delete_existing_agent(agent_id: UUID, db: AsyncSession = Depends(get_d
         raise HTTPException(status_code=409, detail="A team or deep agent still uses this agent. Take it off there first.")
     if not success:
         raise HTTPException(status_code=404, detail="Agent not found")
-    invalidate_owner(user.id)
     return {"message": "Agent deleted successfully"}

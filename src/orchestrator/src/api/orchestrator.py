@@ -7,7 +7,6 @@ from src.core.database import get_db
 from src.crud.common import OwnershipError
 from src.crud.orchestrator import create_orchestrator, delete_orchestrator, get_all_orchestrators, get_orchestrator, update_orchestrator
 from src.models.user import User
-from src.orchestrator.runtime_service import invalidate_owner
 from src.schemas.orchestrator import OrchestratorCreate, OrchestratorResponse, OrchestratorUpdate
 
 router = APIRouter(prefix="/orchestrators", tags=["Agents"])
@@ -42,7 +41,6 @@ async def update_existing_orchestrator(orchestrator_id: UUID, body: Orchestrator
         raise bad_request(error)
     if not updated:
         raise HTTPException(status_code=404, detail="Team not found")
-    invalidate_owner(user.id)
     return updated
 
 
@@ -50,5 +48,4 @@ async def update_existing_orchestrator(orchestrator_id: UUID, body: Orchestrator
 async def delete_existing_orchestrator(orchestrator_id: UUID, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     if not await delete_orchestrator(db, orchestrator_id, user.id):
         raise HTTPException(status_code=404, detail="Team not found")
-    invalidate_owner(user.id)
     return {"message": "Orchestrator deleted successfully"}

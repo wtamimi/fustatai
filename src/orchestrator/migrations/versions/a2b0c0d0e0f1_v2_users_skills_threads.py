@@ -4,7 +4,8 @@ Revision ID: a2b0c0d0e0f1
 Revises: 31f392f4e451
 Create Date: 2026-12-23
 
-Existing rows are assigned to the shared demo user so nothing created in v1 is lost.
+Rows from v1 can hold real model keys, so they go to a private account, "v1-owner", and not to the shared
+demo account. Give it a password with `uv run scripts/set_password.py v1-owner`.
 """
 from typing import Sequence, Union
 
@@ -18,6 +19,7 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 DEMO_USER_ID = '01900000-0000-7000-8000-000000000001'
+V1_OWNER_ID = '01900000-0000-7000-8000-000000000002'
 OWNED_TABLES = [('config', 'api_key'), ('config', 'mcp_server'), ('agents', 'agent'), ('agents', 'orchestrator')]
 
 
@@ -42,9 +44,15 @@ def upgrade() -> None:
         f"VALUES ('{DEMO_USER_ID}', 'demo', 'Demo user', '!', true)"
     )
 
+    has_rows = " OR ".join(f"EXISTS (SELECT 1 FROM {schema}.{table})" for schema, table in OWNED_TABLES)
+    op.execute(
+        f"INSERT INTO auth.\"user\" (id, username, display_name, password_hash) "
+        f"SELECT '{V1_OWNER_ID}', 'v1-owner', 'Everything from v1', '!' WHERE {has_rows}"
+    )
+
     for schema, table in OWNED_TABLES:
         op.add_column(table, sa.Column('owner_id', postgresql.UUID(as_uuid=True), nullable=True), schema=schema)
-        op.execute(f"UPDATE {schema}.{table} SET owner_id = '{DEMO_USER_ID}'")
+        op.execute(f"UPDATE {schema}.{table} SET owner_id = '{V1_OWNER_ID}'")
         op.alter_column(table, 'owner_id', nullable=False, schema=schema)
         op.create_foreign_key(f'fk_{table}_owner', table, 'user', ['owner_id'], ['id'],
                               source_schema=schema, referent_schema='auth', ondelete='CASCADE')

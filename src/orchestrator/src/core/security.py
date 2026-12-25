@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.core.auth_secret import get_auth_secret
 from src.core.config import settings
 from src.core.database import get_db
 
@@ -38,11 +39,11 @@ def create_access_token(user_id: UUID | str, username: str) -> tuple[str, int]:
         "iat": now,
         "exp": now + timedelta(seconds=expires_in),
     }
-    return jwt.encode(payload, settings.auth_secret, algorithm=ALGORITHM), expires_in
+    return jwt.encode(payload, get_auth_secret(), algorithm=ALGORITHM), expires_in
 
 
 def decode_access_token(token: str) -> dict:
-    return jwt.decode(token, settings.auth_secret, algorithms=[ALGORITHM])
+    return jwt.decode(token, get_auth_secret(), algorithms=[ALGORITHM])
 
 
 async def get_current_user(

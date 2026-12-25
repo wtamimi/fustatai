@@ -5,9 +5,11 @@
 The demo user is created by the migrations. This script deletes everything the demo user owns
 and recreates the samples, so it also works as a reset. Other users are never touched.
 
+The sample OpenAI connection has no key, because everyone who opens the demo could use it.
+
 Environment:
-    OPENAI_API_KEY        optional; used for the sample OpenAI connection
-    SEED_FILESYSTEM_PATH  folder the sample File System MCP server may read (default ./data/fileserver)
+    ALLOW_LOCAL_TOOLS     when true, also adds the File System tool and the File Clerk that uses it
+    SEED_FILESYSTEM_PATH  folder that tool may read and write (default ./data/fileserver)
 """
 import asyncio
 import os
@@ -20,7 +22,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from sqlalchemy import delete, select  # noqa: E402
 
-from src.core.config import DEMO_USER_ID  # noqa: E402
+from src.core.config import DEMO_USER_ID, settings  # noqa: E402
 from src.core.database import async_session  # noqa: E402
 from src.models.agent import Agent, AgentMcpServer, AgentSubAgent  # noqa: E402
 from src.models.api_key import ApiKey  # noqa: E402
@@ -112,18 +114,10 @@ def owned(model, **fields):
 
 async def seed_demo(session):
     openai_key = owned(ApiKey, name="OpenAI", provider_name="openai", model_name="gpt-5-mini",
-                       base_url=None, secret_key=os.getenv("OPENAI_API_KEY", "add-your-key"))
+                       base_url=None, secret_key="")
     ollama = owned(ApiKey, name="Local Ollama", provider_name="ollama", model_name="llama3.2",
                    base_url="http://localhost:11434", secret_key="not-needed")
     session.add_all([openai_key, ollama])
-
-    folder = Path(os.getenv("SEED_FILESYSTEM_PATH", ROOT / "data" / "fileserver")).resolve()
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "welcome.txt").write_text("Welcome to FustatAI. This file is served by the sample File System MCP server.\n")
-    files = owned(McpServer, name="File System", description="Reads and writes files in the demo folder",
-                  transport="stdio", mode="supervised",
-                  config_json={"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", str(folder)]})
-    session.add(files)
 
     skills = [owned(Skill, **data) for data in SKILLS]
     session.add_all(skills)
@@ -134,36 +128,58 @@ async def seed_demo(session):
                        instructions="Use the meeting-notes skill. Ask for the notes if none were shared.",
                        icon="copper-petals", settings={"documents": True},
                        publish_as_app=True, app_type="Productivity", api_key_id=openai_key.id)
-    file_clerk = owned(Agent, name="File Clerk", description="Reads and saves files in the demo folder",
-                       role="a file assistant", task="to read, list and save files", agent_type="standard",
-                       instructions="Only touch files in the demo folder. Confirm what you changed.",
-                       icon="cobalt-star",
-                       publish_as_app=False, app_type="Productivity", api_key_id=openai_key.id)
+    briefer = owned(Agent, name="Briefing Writer", description="Turns long documents and findings into a one-page summary for leadership",
+                    role="a chief of staff who writes for busy leaders", task="to turn long material into a one-page brief",
+                    agent_type="standard",
+                    instructions="Use the executive-summary skill. Keep every figure exactly as it was given to you.",
+                    icon="cobalt-star", settings={"documents": True},
+                    publish_as_app=False, app_type="Productivity", api_key_id=openai_key.id)
     researcher = owned(Agent, name="Research Analyst", description="Plans multi-step research and writes a report",
                        role="a research analyst", task="to research a question and write a short report", agent_type="deep",
                        instructions="Plan with your todo list, keep notes in files, and finish with an executive summary.",
                        icon="aubergine-compass",
                        publish_as_app=True, app_type="Research", api_key_id=openai_key.id)
-    session.add_all([note_taker, file_clerk, researcher])
+    session.add_all([note_taker, briefer, researcher])
     await session.flush()
     session.add_all([
         AgentSkill(agent_id=note_taker.id, skill_id=skills[0].id),
-        AgentMcpServer(agent_id=file_clerk.id, mcp_server_id=files.id),
+        AgentSkill(agent_id=briefer.id, skill_id=skills[1].id),
         AgentSkill(agent_id=researcher.id, skill_id=skills[1].id),
-        AgentSubAgent(agent_id=researcher.id, sub_agent_id=file_clerk.id),
+        AgentSubAgent(agent_id=researcher.id, sub_agent_id=briefer.id),
     ])
+    team = [note_taker, briefer]
+    work = "Send meeting notes to the Note Taker and long documents to the Briefing Writer."
+    if settings.allow_local_tools:
+        file_clerk = await seed_file_clerk(session, openai_key)
+        session.add(AgentSubAgent(agent_id=researcher.id, sub_agent_id=file_clerk.id))
+        team.append(file_clerk)
+        work += " Send file work to the File Clerk."
 
     office = owned(Orchestrator, name="Office Manager", description="Routes office work to the right agent",
-                   instructions="Send meeting notes to the Note Taker and file work to the File Clerk.",
-                   publish_as_app=True, app_type="Productivity", api_key_id=openai_key.id,
+                   instructions=work, publish_as_app=True, app_type="Productivity", api_key_id=openai_key.id,
                    layout={"nodes": {"root": {"x": 300, "y": 40}}})
     session.add(office)
     await session.flush()
-    session.add_all([
-        OrchestratorSubAgent(orchestrator_id=office.id, agent_id=note_taker.id),
-        OrchestratorSubAgent(orchestrator_id=office.id, agent_id=file_clerk.id),
-        OrchestratorSkill(orchestrator_id=office.id, skill_id=skills[1].id),
-    ])
+    session.add_all([OrchestratorSubAgent(orchestrator_id=office.id, agent_id=agent.id) for agent in team])
+    session.add(OrchestratorSkill(orchestrator_id=office.id, skill_id=skills[1].id))
+
+
+async def seed_file_clerk(session, model):
+    """An agent with a tool that runs a command on this machine, so only when those are allowed."""
+    folder = Path(os.getenv("SEED_FILESYSTEM_PATH", ROOT / "data" / "fileserver")).resolve()
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "welcome.txt").write_text("Welcome to FustatAI. This file is served by the sample File System MCP server.\n")
+    files = owned(McpServer, name="File System", description="Reads and writes files in the demo folder",
+                  transport="stdio", mode="supervised",
+                  config_json={"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", str(folder)]})
+    file_clerk = owned(Agent, name="File Clerk", description="Reads and saves files in the demo folder",
+                       role="a file assistant", task="to read, list and save files", agent_type="standard",
+                       instructions="Only touch files in the demo folder. Confirm what you changed.",
+                       icon="olive-petals", publish_as_app=False, app_type="Productivity", api_key_id=model.id)
+    session.add_all([files, file_clerk])
+    await session.flush()
+    session.add(AgentMcpServer(agent_id=file_clerk.id, mcp_server_id=files.id))
+    return file_clerk
 
 
 if __name__ == "__main__":

@@ -4,8 +4,10 @@ Skills live in the database. When a graph is built, its skills are copied into a
 store mounted at /skills/<name>/. Agents can read them; nothing in a skill is ever executed.
 """
 import io
+import lzma
 import re
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from typing import Iterable
 
@@ -19,6 +21,8 @@ from langgraph.store.memory import InMemoryStore
 from src.schemas.skill import MAX_FILE_BYTES, MAX_FILES, normalize_skill_name
 
 SKILLS_ROOT = "/skills/"
+MAX_UNPACKED_BYTES = 10_000_000
+MAX_FRONTMATTER_CHARS = 20_000
 FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n?", re.DOTALL)
 NO_SCRIPTS_NOTE = (
     "Scripts in skills are reference material only. You cannot run them: read them and apply "
@@ -32,15 +36,34 @@ def build_skill_md(name: str, description: str, content: str) -> str:
     return f"---\n{frontmatter}---\n\n{content.strip()}\n"
 
 
+class _PlainLoader(yaml.SafeLoader):
+    """YAML without references (&name, *name): a few of them can stand for gigabytes of text."""
+
+    def compose_node(self, parent, index):
+        if self.check_event(yaml.AliasEvent):
+            raise ValueError("References (*name) are not supported in the frontmatter")
+        return super().compose_node(parent, index)
+
+
+def _text(value) -> str:
+    if isinstance(value, (dict, list)):
+        raise ValueError("The name and description in the frontmatter must be plain text")
+    return str(value or "").strip()
+
+
 def split_skill_md(text: str) -> tuple[dict, str]:
     """Return (frontmatter, body) of a SKILL.md."""
     match = FRONTMATTER_RE.match(text.lstrip("\ufeff"))
     if not match:
         return {}, text
+    if len(match.group(1)) > MAX_FRONTMATTER_CHARS:
+        raise ValueError(f"The frontmatter is longer than {MAX_FRONTMATTER_CHARS} characters")
     try:
-        data = yaml.safe_load(match.group(1)) or {}
+        data = yaml.load(match.group(1), Loader=_PlainLoader) or {}
     except yaml.YAMLError:
         data = {}
+    except RecursionError:
+        raise ValueError("The frontmatter is nested too deeply")
     return (data if isinstance(data, dict) else {}), text[match.end():]
 
 
@@ -56,7 +79,12 @@ class ParsedSkill:
 def parse_skill_upload(filename: str, data: bytes) -> ParsedSkill:
     """Read an uploaded SKILL.md or a .zip of a skill folder."""
     if filename.lower().endswith(".zip"):
-        return _parse_zip(data)
+        try:
+            return _parse_zip(data)
+        except (zipfile.BadZipFile, zlib.error, lzma.LZMAError, EOFError, OSError, NotImplementedError, RuntimeError):
+            raise ValueError("The zip is damaged, or protected with a password")
+    if len(data) > MAX_FILE_BYTES:
+        raise ValueError(f"SKILL.md is larger than {MAX_FILE_BYTES} bytes")
     text = data.decode("utf-8")
     meta, body = split_skill_md(text)
     return _parsed(meta, body, {}, [], fallback_name=filename.rsplit(".", 1)[0])
@@ -69,6 +97,10 @@ def _parse_zip(data: bytes) -> ParsedSkill:
         if not skill_md:
             raise ValueError("The zip has no SKILL.md")
         root = skill_md[0].rsplit("/", 1)[0] + "/" if "/" in skill_md[0] else ""
+        if archive.getinfo(skill_md[0]).file_size > MAX_FILE_BYTES:
+            raise ValueError(f"SKILL.md is larger than {MAX_FILE_BYTES} bytes")
+        # Unpacking stops at the size a file declares, so adding up those sizes is enough.
+        unpacked = archive.getinfo(skill_md[0]).file_size
         meta, body = split_skill_md(archive.read(skill_md[0]).decode("utf-8"))
         files, skipped = {}, []
         for name in names:
@@ -79,6 +111,9 @@ def _parse_zip(data: bytes) -> ParsedSkill:
             if len(files) >= MAX_FILES or info.file_size > MAX_FILE_BYTES or ".." in relative.split("/"):
                 skipped.append(relative)
                 continue
+            unpacked += info.file_size
+            if unpacked > MAX_UNPACKED_BYTES:
+                raise ValueError(f"The files in the zip add up to more than {MAX_UNPACKED_BYTES // 1_000_000} MB")
             try:
                 files[relative] = archive.read(name).decode("utf-8")
             except UnicodeDecodeError:
@@ -88,8 +123,8 @@ def _parse_zip(data: bytes) -> ParsedSkill:
 
 
 def _parsed(meta: dict, body: str, files: dict, skipped: list, fallback_name: str) -> ParsedSkill:
-    name = normalize_skill_name(str(meta.get("name") or fallback_name)) or "skill"
-    description = str(meta.get("description") or "").strip()
+    name = normalize_skill_name(_text(meta.get("name")) or fallback_name) or "skill"
+    description = _text(meta.get("description"))
     if not description:
         raise ValueError("SKILL.md needs a description in its frontmatter")
     return ParsedSkill(name=name, description=description[:1024], content=body.strip(), files=files, skipped=skipped)

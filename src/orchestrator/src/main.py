@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from src.api import agent, api_key, apps, auth, chat, mcp_server, orchestrator, skill, version
+from src.core.auth_secret import get_auth_secret
 from src.core.config import settings
 from src.orchestrator.core.checkpointer import open_checkpointer
 
@@ -13,6 +14,7 @@ logging.basicConfig(level=logging.INFO)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    get_auth_secret()  # stop here if it is not usable
     async with open_checkpointer():
         yield
 

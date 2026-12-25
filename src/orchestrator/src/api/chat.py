@@ -4,6 +4,7 @@ to a published agent or orchestrator by its id (the assistant_id).
 Threads are stored per user in runtime.thread; their messages and state live in the Postgres
 checkpointer.
 """
+import asyncio
 import importlib.metadata
 import logging
 import uuid
@@ -20,7 +21,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.deps import CurrentUser
 from src.core.database import async_session, get_db
-from src.crud.thread import create_thread, delete_thread, get_thread, search_threads, update_thread
+from src.crud.thread import (
+    RENEW_SECONDS, claim_thread, create_thread, delete_thread, get_thread, release_thread, renew_claim, search_threads,
+)
 from src.models.thread import Thread
 from src.models.user import User
 from src.orchestrator.core.checkpointer import get_saver
@@ -163,11 +166,11 @@ def _snapshot_response(snapshot, thread_id: str) -> dict:
     })
 
 
-async def _thread_graph(db: AsyncSession, thread: Thread, user: User, checkpointer):
+async def _thread_graph(thread: Thread, user: User, checkpointer):
     if not thread.assistant_id:
         return None
     try:
-        return await get_agent(db, thread.assistant_id, user.id, checkpointer)
+        return await get_agent(thread.assistant_id, user.id, checkpointer, for_reading=True)
     except AssistantNotFound:
         raise HTTPException(status_code=404, detail="The agent for this thread no longer exists")
 
@@ -177,7 +180,7 @@ async def get_thread_history(thread_id: str, body: HistoryRequest, db: AsyncSess
                              user: User = CurrentUser, checkpointer=Depends(get_saver)):
     """Checkpoints of a thread, most recent first."""
     thread = await _owned_thread(db, thread_id, user)
-    graph = await _thread_graph(db, thread, user, checkpointer)
+    graph = await _thread_graph(thread, user, checkpointer)
     if graph is None:
         return []
     config = {"configurable": {"thread_id": thread_id}}
@@ -190,7 +193,7 @@ async def get_thread_history(thread_id: str, body: HistoryRequest, db: AsyncSess
 @router.get("/threads/{thread_id}/state")
 async def get_thread_state(thread_id: str, db: AsyncSession = Depends(get_db), user: User = CurrentUser, checkpointer=Depends(get_saver)):
     thread = await _owned_thread(db, thread_id, user)
-    graph = await _thread_graph(db, thread, user, checkpointer)
+    graph = await _thread_graph(thread, user, checkpointer)
     if graph is None:
         return {"values": {}, "next": [], "tasks": [], "metadata": {}, "checkpoint": None, "interrupts": []}
     snapshot = await graph.aget_state({"configurable": {"thread_id": thread_id}})
@@ -232,6 +235,13 @@ def _is_top_level(metadata: dict) -> bool:
     return "|" not in namespace
 
 
+def _reason(error: BaseException) -> str:
+    """The first real cause: connection errors arrive wrapped in groups that only count them."""
+    while isinstance(error, BaseExceptionGroup):
+        error = error.exceptions[0]
+    return str(error) or type(error).__name__
+
+
 def _first_human_text(input_data: Any) -> str | None:
     if isinstance(input_data, dict):
         for message in input_data.get("messages") or []:
@@ -243,10 +253,32 @@ def _first_human_text(input_data: Any) -> str | None:
     return None
 
 
+async def _renew(thread_id: str, run_id: str) -> None:
+    """Keep the claim on the conversation while its run goes on."""
+    while True:
+        await asyncio.sleep(RENEW_SECONDS)
+        try:
+            async with async_session() as session:
+                await renew_claim(session, thread_id, run_id)
+        except Exception:  # the database may be back by the next turn
+            logger.warning("Could not renew the claim of run %s", run_id, exc_info=True)
+
+
+async def _release(thread_id: str, run_id: str, status: str) -> None:
+    try:
+        async with async_session() as session:
+            await release_thread(session, thread_id, run_id, status)
+    except Exception:  # the claim runs out by itself
+        logger.exception("Could not release the claim of run %s", run_id)
+
+
+_releases: set[asyncio.Task] = set()
+
+
 @router.post("/threads/{thread_id}/runs/stream")
 async def stream_run(thread_id: str, request: RunCreateStateful, http_request: Request,
                      db: AsyncSession = Depends(get_db), user: User = CurrentUser, checkpointer=Depends(get_saver)):
-    """Stream a run with LangGraph API compatible server-sent events."""
+    """Stream a run with LangGraph API compatible server-sent events. A conversation has one run at a time."""
     thread = await get_thread(db, thread_id, user.id)
     if not thread:
         if request.if_not_exists == "create":
@@ -257,14 +289,23 @@ async def stream_run(thread_id: str, request: RunCreateStateful, http_request: R
         raise HTTPException(status_code=404, detail="Assistant not found")
 
     metadata = {**(thread.metadata_ or {}), "assistant_id": request.assistant_id, "graph_id": request.assistant_id}
-    changes: dict[str, Any] = {"assistant_id": request.assistant_id, "metadata_": metadata, "status": "busy"}
+    changes: dict[str, Any] = {"assistant_id": request.assistant_id, "metadata_": metadata}
     title = _first_human_text(request.input)
     if title and not thread.title:
         changes["title"] = title
-    await update_thread(db, thread, **changes)
-
-    graph = await get_agent(db, request.assistant_id, user.id, checkpointer)
+    status_before = thread.status
     run_id = str(uuid.uuid4())
+    claimed = await claim_thread(db, thread, run_id, **changes)
+    if not claimed and request.command is None:
+        # A run that was just stopped needs a moment to end. An answer to an approval never waits: by
+        # the time it got its turn, the conversation could be asking for something else.
+        for _ in range(10):
+            await asyncio.sleep(0.3)
+            if claimed := await claim_thread(db, thread, run_id, **changes):
+                break
+    if not claimed:
+        raise HTTPException(status_code=409, detail="This chat is still working on the last request. Wait for it to finish.")
+
     modes = _stream_modes(request.stream_mode)
     wants_messages = bool(modes & {"messages", "messages-tuple"})
     configurable = {"thread_id": thread_id}
@@ -274,15 +315,26 @@ async def stream_run(thread_id: str, request: RunCreateStateful, http_request: R
         configurable["checkpoint_id"] = checkpoint_id
         configurable["checkpoint_ns"] = (request.checkpoint or {}).get("checkpoint_ns", "")
     config = {"configurable": configurable, "run_id": run_id, "metadata": {"owner": user.username}}
-    graph_input = Command(**request.command) if request.command else (request.input or {})
     graph_modes = ["values", "updates", "custom"] + (["messages"] if wants_messages else [])
     owner_id = user.id
+    # An answer can take minutes; don't hold a database connection for that long.
+    await db.close()
 
     async def event_generator():
         event_id = 0
-        yield sse("metadata", {"run_id": run_id, "attempt": 1}, event_id)
-        status = "idle"
+        # Until the agent is ready nothing has happened, so a waiting approval still waits.
+        status = status_before if status_before == "interrupted" else "idle"
+        renewing = asyncio.create_task(_renew(thread_id, run_id))
         try:
+            yield sse("metadata", {"run_id": run_id, "attempt": 1}, event_id)
+            graph_input = Command(**request.command) if request.command else (request.input or {})
+            try:
+                graph = await get_agent(request.assistant_id, owner_id, checkpointer)
+            except Exception as error:  # e.g. a tool server is down or turned off
+                logger.exception("Run %s could not start", run_id)
+                yield sse("error", {"error": type(error).__name__, "message": _reason(error)}, event_id + 1)
+                return
+            status = "idle"
             async for mode, chunk in graph.astream(graph_input, config=config, stream_mode=graph_modes):
                 event_id += 1
                 if mode == "messages":
@@ -304,13 +356,14 @@ async def stream_run(thread_id: str, request: RunCreateStateful, http_request: R
         except Exception as error:  # report the failure to the client instead of dropping the stream
             logger.exception("Run %s failed", run_id)
             status = "error"
-            yield sse("error", {"error": type(error).__name__, "message": str(error)}, event_id + 1)
+            yield sse("error", {"error": type(error).__name__, "message": _reason(error)}, event_id + 1)
         finally:
-            # The request's session may be closed by now, so use a fresh one.
-            async with async_session() as session:
-                stored = await get_thread(session, thread_id, owner_id)
-                if stored:
-                    await update_thread(session, stored, status=status)
+            renewing.cancel()
+            # In a task of its own: when the client is gone, this one is already being cancelled.
+            release = asyncio.create_task(_release(thread_id, run_id, status))
+            _releases.add(release)
+            release.add_done_callback(_releases.discard)
+            await asyncio.shield(release)
 
     return StreamingResponse(
         event_generator(),

@@ -18,8 +18,8 @@ from src.orchestrator.llm_agents.sub_agent import agent_graph_name
 from src.orchestrator.llm_agents.sub_agent_prompt import get_system_prompt as sub_agent_prompt
 
 
-async def _sub_agent_spec(db_agent: DbAgent) -> SubAgent:
-    tools = await get_mcp_servers_tools(db_agent.mcp_servers, db_agent.name) if db_agent.mcp_servers else []
+async def _sub_agent_spec(db_agent: DbAgent, connect: bool) -> SubAgent:
+    tools = await get_mcp_servers_tools(db_agent.mcp_servers, db_agent.name, connect) if db_agent.mcp_servers else []
     spec: SubAgent = {
         "name": agent_graph_name(db_agent.name).lower(),
         "description": (db_agent.description or db_agent.role or db_agent.name).strip(),
@@ -32,12 +32,12 @@ async def _sub_agent_spec(db_agent: DbAgent) -> SubAgent:
     return spec
 
 
-async def get_deep_agent(db_agent: DbAgent, checkpointer=None):
+async def get_deep_agent(db_agent: DbAgent, checkpointer=None, connect: bool = True):
     model = get_llm_for(db_agent.api_key)
-    tools = await get_mcp_servers_tools(db_agent.mcp_servers, db_agent.name) if db_agent.mcp_servers else []
+    tools = await get_mcp_servers_tools(db_agent.mcp_servers, db_agent.name, connect) if db_agent.mcp_servers else []
 
     sub_agents = [link.sub_agent for link in (db_agent.sub_agents or [])]
-    subagent_specs = [await _sub_agent_spec(a) for a in sub_agents]
+    subagent_specs = [await _sub_agent_spec(a, connect) for a in sub_agents]
 
     all_skills = list(db_agent.skills or [])
     for sub in sub_agents:

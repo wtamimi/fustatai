@@ -26,6 +26,9 @@ def get_llm(provider: str, api_key: str | None, model: str, base_url: str | None
     provider = normalize_provider(provider)
     base_url = (base_url or "").strip() or None
     model = model.strip()
+    if not api_key and provider != "ollama":
+        # Without this, some of the libraries below would use a key from the server's own environment.
+        raise ValueError("This model has no key yet. Add one under Models.")
 
     if provider == "openai":
         from langchain_openai import ChatOpenAI

@@ -1,6 +1,8 @@
 import io
 import zipfile
 
+import pytest
+
 from tests.fakes import tool_call
 from tests.helpers import last_values, make_agent, run
 
@@ -77,3 +79,39 @@ async def test_standard_agent_reads_skill_files(client, user, api_key, model):
     events = await run(client, headers, thread_id, agent["id"], "Use the template")
     tool = next(m for m in last_values(events)["messages"] if m["type"] == "tool")
     assert "## Action items" in tool["content"]
+
+
+def zipped(files: dict[str, bytes]) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in files.items():
+            archive.writestr(name, data)
+    return buffer.getvalue()
+
+
+HEAD = b"---\nname: big\ndescription: d\n---\n"
+REFERENCES = b"---\na: &a [x, x]\nname: n\ndescription: *a\n---\nhi"
+
+
+@pytest.mark.parametrize("filename, data, message", [
+    ("x.zip", zipped({"SKILL.md": HEAD + b"a" * 5_000_000}), "SKILL.md is larger"),
+    ("x.zip", zipped({"SKILL.md": HEAD} | {f"f{i}.bin": b"\xff" * 199_000 for i in range(60)}), "more than 10 MB"),
+    ("x.zip", zipped({"SKILL.md": REFERENCES}), "References"),
+    ("x.zip", b"not a zip", "damaged"),
+    ("SKILL.md", REFERENCES, "References"),
+    ("SKILL.md", HEAD + b"a" * 300_000, "SKILL.md is larger"),
+    ("SKILL.md", b"---\na: " + b"[" * 5000 + b"\n---\nhi", "nested too deeply"),
+    ("SKILL.md", b"---\nname: n\ndescription: [a, b]\n---\nhi", "plain text"),
+    ("SKILL.md", b"---\nname: n\nx: " + b"a" * 30_000 + b"\ndescription: d\n---\nhi", "frontmatter is longer"),
+], ids=["large file", "large total", "references in zip", "not a zip", "references", "large SKILL.md", "deep", "list", "long frontmatter"])
+async def test_import_limits(client, user, filename, data, message):
+    headers, _ = user
+    response = await client.post("/skills/import", headers=headers, files={"file": (filename, data)})
+    assert response.status_code == 400, response.text[:200]
+    assert message in response.json()["detail"]
+
+
+async def test_import_upload_limit(client, user):
+    headers, _ = user
+    response = await client.post("/skills/import", headers=headers, files={"file": ("x.zip", b"a" * 5_000_001)})
+    assert response.status_code == 413

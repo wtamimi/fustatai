@@ -19,6 +19,7 @@ os.environ["DB_PORT"] = os.getenv("TEST_DB_PORT", os.getenv("DB_PORT", "5432"))
 os.environ["DB_NAME"] = os.getenv("TEST_DB_NAME", "fustat_test")
 os.environ.setdefault("AUTH_SECRET", "test-secret-test-secret-test-secret")
 os.environ["LANGSMITH_TRACING"] = "false"
+os.environ["ALLOW_LOCAL_TOOLS"] = "true"  # for the echo server; test_local_tools.py turns it off
 
 
 def _recreate_database():

@@ -3,7 +3,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from src.core.icons import pick_icon
-from src.crud.common import OwnershipError, ensure_owned
+from src.crud.common import OwnershipError, ensure_owned, library_changed
 from src.models.agent import AGENT_TYPE_DEEP, Agent, AgentMcpServer, AgentSubAgent
 from src.models.api_key import ApiKey
 from src.models.mcp_server import McpServer
@@ -96,6 +96,7 @@ async def update_agent(db: AsyncSession, agent_id: UUID | str, data: dict, owner
         await db.execute(delete(model).where(model.agent_id == agent_uuid))
     await db.flush()
     db.add_all(_set_links(agent_uuid, data))
+    await library_changed(db, owner_id)
     await db.commit()
     db.expunge_all()
     return await get_agent(db, agent_uuid, owner_id)
@@ -106,5 +107,6 @@ async def delete_agent(db: AsyncSession, agent_id: UUID | str, owner_id: UUID) -
     if not db_agent:
         return False
     await db.delete(db_agent)
+    await library_changed(db, owner_id)
     await db.commit()
     return True

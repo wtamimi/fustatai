@@ -5,6 +5,10 @@ from src.schemas.common import OrmModel
 SUPPORTED_PROVIDERS = ["openai", "anthropic", "google", "gemini", "groq", "ollama"]
 
 
+def needs_key(provider: str) -> bool:
+    return not provider.strip().lower().startswith("ollama")
+
+
 def mask_secret(secret: str | None) -> str:
     if not secret:
         return ""
@@ -25,7 +29,7 @@ class ApiKeyCreate(ApiKeyBase):
 
 
 class ApiKeyUpdate(ApiKeyBase):
-    # Leave empty to keep the stored secret.
+    # Leave empty to keep the stored secret. It is needed again when the provider or the address changes.
     secret_key: str | None = None
 
 

@@ -1,6 +1,7 @@
 from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from src.crud.common import library_changed
 from src.models.mcp_server import McpServer
 
 
@@ -29,6 +30,7 @@ async def update_mcp_server(db: AsyncSession, server_id: UUID, data: dict, owner
     for field, value in data.items():
         setattr(db_obj, field, value)
     db_obj.modified_by = actor
+    await library_changed(db, owner_id)
     await db.commit()
     await db.refresh(db_obj)
     return db_obj
@@ -39,5 +41,6 @@ async def delete_mcp_server(db: AsyncSession, server_id: UUID, owner_id: UUID) -
     if not db_obj:
         return False
     await db.delete(db_obj)
+    await library_changed(db, owner_id)
     await db.commit()
     return True

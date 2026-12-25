@@ -1,5 +1,6 @@
 from uuid import UUID
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,11 +12,10 @@ from src.crud.skill import create_skill, delete_skill, get_all_skills, get_skill
 from src.models.user import User
 from src.orchestrator.core.skills_service import build_skill_md, parse_skill_upload
 from src.orchestrator.llm_agents.skill_tester import test_skill
-from src.orchestrator.runtime_service import invalidate_owner
 from src.schemas.skill import Skill, SkillCreate, SkillTestRequest, SkillTestResponse, SkillUpdate
 
 router = APIRouter(prefix="/skills", tags=["Skills"])
-MAX_UPLOAD_BYTES = 5_000_000
+MAX_UPLOAD_BYTES = 5_000_000  # what a zip may hold once unpacked is limited in skills_service
 
 
 @router.get("/", response_model=list[Skill])
@@ -54,7 +54,8 @@ async def import_skill(file: UploadFile = File(...), db: AsyncSession = Depends(
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="The file is larger than 5 MB")
     try:
-        parsed = parse_skill_upload(file.filename or "SKILL.md", data)
+        # In a thread, so that unpacking a large file doesn't hold up everyone else.
+        parsed = await run_in_threadpool(parse_skill_upload, file.filename or "SKILL.md", data)
         body = SkillCreate(name=parsed.name, description=parsed.description, content=parsed.content, files=parsed.files)
     except (ValueError, UnicodeDecodeError) as error:
         raise HTTPException(status_code=400, detail=f"Could not read the skill: {error}")
@@ -71,7 +72,6 @@ async def update(skill_id: UUID, body: SkillUpdate, db: AsyncSession = Depends(g
         raise HTTPException(status_code=409, detail="You already have a skill with that name")
     if not updated:
         raise HTTPException(status_code=404, detail="Skill not found")
-    invalidate_owner(user.id)
     return updated
 
 
@@ -79,7 +79,6 @@ async def update(skill_id: UUID, body: SkillUpdate, db: AsyncSession = Depends(g
 async def delete(skill_id: UUID, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     if not await delete_skill(db, skill_id, user.id):
         raise HTTPException(status_code=404, detail="Skill not found")
-    invalidate_owner(user.id)
     return {"message": "Skill deleted successfully"}
 
 
@@ -91,6 +90,7 @@ async def test(skill_id: UUID, body: SkillTestRequest, db: AsyncSession = Depend
     api_key = await get_api_key(db, body.api_key_id, user.id)
     if not api_key:
         raise HTTPException(status_code=400, detail="Unknown model")
+    await db.close()  # the model can take a while
     try:
         return await test_skill(skill, api_key, body.message)
     except Exception as error:

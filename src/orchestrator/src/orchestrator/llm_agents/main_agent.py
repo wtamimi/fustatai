@@ -51,15 +51,15 @@ def sub_agent_tool(db_agent, graph) -> StructuredTool:
     )
 
 
-async def get_main_agent(db_orchestrator: DbOrchestrator, checkpointer=None):
+async def get_main_agent(db_orchestrator: DbOrchestrator, checkpointer=None, connect: bool = True):
     model = get_llm_for(db_orchestrator.api_key)
     tools = []
     for link in db_orchestrator.agents or []:
         agent = link.agent
         if agent.agent_type == "deep":
-            graph = await get_deep_agent(agent)
+            graph = await get_deep_agent(agent, connect=connect)
         else:
-            graph = await get_sub_agent(agent)
+            graph = await get_sub_agent(agent, connect=connect)
         tools.append(sub_agent_tool(agent, graph))
 
     middleware, skill_tools = skills_middleware_for_standard_agent(db_orchestrator.skills or [])

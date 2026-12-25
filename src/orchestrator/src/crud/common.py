@@ -1,7 +1,8 @@
 from typing import Iterable
 from uuid import UUID
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from src.models.user import User
 
 
 class OwnershipError(ValueError):
@@ -17,3 +18,12 @@ async def ensure_owned(db: AsyncSession, model, ids: Iterable, owner_id: UUID, l
     missing = wanted - found
     if missing:
         raise OwnershipError(f"Unknown {label}: {', '.join(sorted(str(m) for m in missing))}")
+
+
+async def library_changed(db: AsyncSession, owner_id: UUID) -> None:
+    """Call before committing a change to an agent, team, skill, tool or model. Agents built from the
+    earlier version are then rebuilt, in every process of the service."""
+    await db.execute(
+        update(User).where(User.id == owner_id).values(library_version=User.library_version + 1)
+        .execution_options(synchronize_session=False)
+    )

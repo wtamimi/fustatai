@@ -13,11 +13,11 @@ def agent_graph_name(name: str) -> str:
     return "".join(ch if ch.isalnum() or ch in "_-" else "_" for ch in str(name)).strip("_") or "agent"
 
 
-async def get_sub_agent(db_agent: DbAgent, checkpointer=None):
+async def get_sub_agent(db_agent: DbAgent, checkpointer=None, connect: bool = True):
     """Build a standard agent. Pass a checkpointer when it runs on its own (chat); leave it
     out when it runs inside an orchestrator, which owns the conversation state."""
     model = get_llm_for(db_agent.api_key)
-    tools = await get_mcp_servers_tools(db_agent.mcp_servers, db_agent.name) if db_agent.mcp_servers else []
+    tools = await get_mcp_servers_tools(db_agent.mcp_servers, db_agent.name, connect) if db_agent.mcp_servers else []
     if writes_documents(db_agent):
         tools = [*tools, write_document]
     middleware, skill_tools = skills_middleware_for_standard_agent(db_agent.skills or [])

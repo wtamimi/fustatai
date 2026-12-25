@@ -3,7 +3,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from src.crud.agent import agent_load_options
-from src.crud.common import ensure_owned
+from src.crud.common import ensure_owned, library_changed
 from src.models.agent import Agent
 from src.models.api_key import ApiKey
 from src.models.orchestrator import Orchestrator, OrchestratorSubAgent
@@ -78,6 +78,7 @@ async def update_orchestrator(db: AsyncSession, orchestrator_id: UUID | str, dat
     await db.execute(delete(OrchestratorSkill).where(OrchestratorSkill.orchestrator_id == orch_uuid))
     await db.flush()
     db.add_all(_links(orch_uuid, data))
+    await library_changed(db, owner_id)
     await db.commit()
     db.expunge_all()
     return await get_orchestrator(db, orch_uuid, owner_id)
@@ -90,5 +91,6 @@ async def delete_orchestrator(db: AsyncSession, orchestrator_id: UUID | str, own
     if not db_orch:
         return False
     await db.delete(db_orch)
+    await library_changed(db, owner_id)
     await db.commit()
     return True

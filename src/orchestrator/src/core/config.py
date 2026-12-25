@@ -26,11 +26,16 @@ class Settings:
     db_name: str = field(default_factory=lambda: os.getenv("DB_NAME", "fustat"))
     db_echo: bool = field(default_factory=lambda: _bool("DB_ECHO"))
 
-    # Auth: AUTH_SECRET must be set to a long random value outside local development.
-    auth_secret: str = field(default_factory=lambda: os.getenv("AUTH_SECRET", "change-me-in-development-only"))
+    # Signs the sign-in tokens. Left empty, the service makes one and keeps it: see core/auth_secret.py.
+    auth_secret: str = field(default_factory=lambda: os.getenv("AUTH_SECRET", "").strip())
+    auth_secret_file: str = field(default_factory=lambda: os.getenv("AUTH_SECRET_FILE", "").strip())
     auth_token_minutes: int = field(default_factory=lambda: int(os.getenv("AUTH_TOKEN_MINUTES", "720")))
     allow_signup: bool = field(default_factory=lambda: _bool("ALLOW_SIGNUP", True))
     demo_enabled: bool = field(default_factory=lambda: _bool("DEMO_ENABLED", True))
+
+    # Tools that run a command on this machine (MCP over stdio). Anyone who can sign in could then run
+    # programs here, so this stays off unless every user is trusted.
+    allow_local_tools: bool = field(default_factory=lambda: _bool("ALLOW_LOCAL_TOOLS", False))
 
     # The browser talks to the web app, which proxies to this service, so only the web app origin is needed.
     cors_origins: list[str] = field(default_factory=lambda: _list("CORS_ORIGINS", "http://localhost:3000"))
