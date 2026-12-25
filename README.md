@@ -1,25 +1,74 @@
-# FustatAI
+<p align="center">
+  <img src="./docs/assets/readme/banner.svg" alt="FustatAI. Learn AI agents by building them." width="100%">
+</p>
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+**FustatAI is an open source workshop for AI agents, on your own computer.** Describe an agent in a sentence, give it skills and tools, put it in a team, and see every step it takes. Then open the code: each idea sits in one short file that you can read, change and learn from.
 
-FustatAI is an open-source journey into learning, understanding, and experimenting with:
-
-- Large Language Models (LLMs)
-- Agentic AI
-- Multi-agent systems
-- Orchestration patterns
-- Human‑in‑the‑loop workflows
-- Vibe coding with multiple frontier LLMs
-
-FustatAI is a sandbox environment for curiosity — to explore how AI agents and orchestration work, and how humans and LLMs can collaborate through reasoning, workflows, and tools.
+<p align="center">
+  <a href="#getting-started"><b>Try it</b></a> ·
+  <a href="./docs/user-guide/README.md">User guide</a> ·
+  <a href="./docs/learn.md">Learn agents</a> ·
+  <a href="./docs/developer/README.md">Developer guide</a> ·
+  <a href="https://github.com/wtamimi/fustatai/discussions">Discussions</a> ·
+  <a href="./LICENSE">Apache 2.0</a>
+</p>
 
 > [!NOTE]
-> 🎥 Watch our [YouTube Channel](https://www.youtube.com/@fustatai-eg).
+> - 🎥 **Watch** our [YouTube channel](https://www.youtube.com/@fustatai-eg).
+> - 📖 **Use it** with the [user guide](./docs/user-guide/README.md): every page in pictures, and two walkthroughs from start to finish.
+> - 🛠️ **Change it** with the [developer documentation](./docs/developer/README.md): how it works, where things are, and short recipes.
 
 > [!IMPORTANT]
 > FustatAI is made to run on your own computer, for you, and not on the internet. The web app and the service only answer on that computer. The [setup guide](./docs/install/SETUP.md#41-who-can-open-it) shows how to change that.
 
-## Getting Started
+## A new look, and a lot more inside
+
+### Nothing runs until you say so
+
+When a tool is set to ask first, the agent stops and shows you exactly what it will send. Allow it, edit it, answer it or skip it. Then read what the agent wrote, right beside the chat.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/demo-dark.gif">
+  <img src="./docs/assets/readme/demo-light.gif" alt="A chat with an agent called History Guide. Someone asks for a one-page story about Fustat. The agent plans three steps and asks to read a web page. The person allows it, and the finished page opens beside the chat." width="100%">
+</picture>
+
+<sub>Recorded in the app, with a scripted stand-in for the model. With your own model, agents write their own words.</sub>
+
+### Say what you need, get an agent
+
+One sentence becomes a draft with a role, a task and instructions. Change what you like, try it beside its settings, and publish it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/describe-dark.webp">
+  <img src="./docs/assets/readme/describe-light.webp" alt="The New agent page. On the left, a request to plan a week of dinners from what is in the fridge. On the right, the draft: a Dinner Planner with a role, a task and four instructions." width="100%">
+</picture>
+
+### Put agents in a team
+
+Drag agents, skills and tools onto one canvas. The lead hands out the work, and each agent does the part it is good at.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/team-dark.webp">
+  <img src="./docs/assets/readme/team-light.webp" alt="The team canvas. A lead called Newsroom is linked to a Fact Checker, a Researcher and a Writer, each with its own skills and tools." width="100%">
+</picture>
+
+### Light, dark, and on a phone
+
+Every agent gets its own glazed tile, so you know who is talking. Pick from 40.
+
+<img src="./docs/assets/readme/look.webp" alt="The Home page, half in light and half in dark, with recent chats and agents. In front of it, a phone shows an agent that asks before it reads a page." width="100%">
+
+### And in the box
+
+- **Any model**: OpenAI and servers that speak its API, Anthropic, Google Gemini, Groq, or Ollama on your own computer.
+- **Any tool**: connect [MCP](https://modelcontextprotocol.io) servers, and choose which ones ask first.
+- **Deep agents**: they plan long work, keep files and hand tasks to other agents.
+- **Skills**: write a method once in the [Agent Skills](https://agentskills.io) format, and give it to every agent that needs it.
+- **Documents**: reports, tables and web pages, with every version kept. Web pages run sealed off from the app.
+- **An API for each agent**: call any agent or team [from your own code](./docs/install/SETUP.md#7-calling-agents-from-code) with the LangGraph SDK.
+- **Your data stays yours**: chats and agents live in your own PostgreSQL, and model keys are encrypted.
+
+## Getting started
 
 On Mac or Linux (on Windows, inside WSL), with [uv](https://docs.astral.sh/uv/getting-started/installation/), [Node.js 22+](https://nodejs.org/en/download) and PostgreSQL 16+ or Docker:
 
@@ -32,109 +81,81 @@ cd fustatai
 
 Sign in with username `demo` and password `demo`, or create your own account.
 
-The [setup guide](./docs/install/SETUP.md) explains what they do, how to do it by hand, and how to debug both parts in VS Code. New to all this? Start with the [getting started guide](./docs/README.md).
+**No model key? No problem.** The sample agents run on a practice model that costs nothing. Open **Note Taker** and send "Use a tool". When you're ready for real answers, connect your own model under **Models**.
 
-To learn how to use the app, with two step-by-step walkthroughs (a market research deep agent, and a proposal team), read the [user guide](./docs/user-guide/README.md).
+The [setup guide](./docs/install/SETUP.md) explains what the scripts do and how to do it by hand. New to all this? The [environment guide](./docs/install/PREREQUISITES.md) sets up a fresh Windows or Ubuntu computer.
 
-## Features
+## Learn agents by taking one apart
 
-![FustatAI Architecture Diagram](./docs/assets/overview.png)
+FustatAI is here to learn from. Try an idea in the app, then read the file that makes it work. All of these run on the practice model, so you need no key.
 
-FustatAI v2 is two services: one web app and one orchestration service.
+| The idea | Try it | Read it |
+|---|---|---|
+| An agent is a model that uses tools in a loop | Send **Note Taker** "Use a tool" | [`sub_agent.py`](./src/orchestrator/src/orchestrator/llm_agents/sub_agent.py) |
+| People decide before anything happens | Answer its request with **Edit request** | [`hitl.py`](./src/orchestrator/src/orchestrator/helpers/hitl.py) |
+| Skills are read only when they are needed | Send **Note Taker** "Read a skill" | [`skills_service.py`](./src/orchestrator/src/orchestrator/core/skills_service.py) |
+| Long work needs a plan | Send **Research Analyst** "Write a note" | [`deep_agent.py`](./src/orchestrator/src/orchestrator/llm_agents/deep_agent.py) |
+| A team is an agent whose tools are agents | Send **Office Manager** "Write a report" | [`main_agent.py`](./src/orchestrator/src/orchestrator/llm_agents/main_agent.py) |
+| What an agent writes can't be trusted | Send **Note Taker** "Build a page" | [`document-view.tsx`](./src/web/src/hub/chat/document-view.tsx) |
 
-### Web app: Hub + Studio (Next.js, `src/web`)
-
-![Home, with a request that waits for an answer, recent chats and your agents](./docs/user-guide/images/04-home.png)
-
-One app with one menu, on computers and phones, in a light and a dark look. Sign in with the default user, `demo`, or create an account. Everything you create belongs to your account.
-
-- **Home**: ask an agent something, answer requests that wait for you, and go back to recent chats.
-- **Chats** (Hub): chat with any published agent or team.
-  - **Approvals**: when a tool asks first, you allow the call, edit it, reply instead or skip it. This also works for agents inside a team, and for several requests at once.
-  - **Documents**: agents write reports, tables and web pages that open beside the chat, with every version kept. A web page runs in a sealed frame, apart from the app.
-  - Follow a deep agent's plan, and open any step to see what was sent and what came back.
-- **Agents** (Studio): describe an agent in a sentence and get a draft, or start from a blank one. Try it beside its settings before you publish it, and pick its icon from 40 ready-made tiles.
-  - Standard agents and **deep agents** (LangChain deepagents: planning, virtual files, sub-agents, no shell).
-- **Teams**: an orchestrator and its agents on one canvas. Drag agents, skills and tools onto it.
-- **Skills** in the Agent Skills format (`SKILL.md` + files): write, import, preview and test them.
-- **Tools** (MCP servers) and **Models** (LLM connections).
-
-### Orchestration Service (FastAPI + LangGraph, `src/orchestrator`)
-
-- LLM-agnostic: OpenAI (and OpenAI-compatible servers through a base URL), Anthropic, Google Gemini, Groq and Ollama.
-- MCP servers over streamable HTTP or SSE, and over stdio where the installation allows local tools (`ALLOW_LOCAL_TOOLS`, off by default), autonomous or supervised (each tool call waits for approval, and the decision is kept with the result).
-- Orchestrators that delegate to their agents (sub-agents as tools), and deep agents.
-- Users with sessions that end when they sign out; every agent, skill, MCP server, LLM connection and conversation belongs to one user.
-- Model keys and tool secrets are encrypted in the database and never sent to the browser.
-- A LangGraph-compatible chat API: every agent and orchestrator can be called by any LangGraph SDK client with its id.
-- Conversations stored in PostgreSQL (LangGraph Postgres checkpointer), with optional LangSmith tracing.
-
-### Vibe Coding
-
-A defining part of FustatAI is how it was built. The project grew through vibe coding using multiple frontier LLMs:
-
-- Claude: used for frontend and UI development, and the v2 refresh
-- DeepSeek: backend development
-- Gemini CLI: code reviews, debugging, and code fixing
-
-## Tech Stack
-
-Web app (Hub + Studio)
-- Next.js 16, React 19, TypeScript, Tailwind 4, shadcn/ui, also for the chat
-- LangGraph SDK for chat, React Flow for the team canvas
-
-Orchestration Service
-- Python 3.13, FastAPI, SQLAlchemy, Alembic, PostgreSQL
-- LangChain 1.7, LangGraph 1.3, deepagents 0.7
-
-LLM / Agent Integrations
-- LLM-agnostic (API models and local models)
-- MCP (Model Context Protocol) support
-- Orchestrator pattern with sub-agents as tools, and deep agents
+[**Learn agents with FustatAI**](./docs/learn.md) goes through them one by one, with something to change in each.
 
 ## For developers
 
-`./setup.sh`, `./start.sh`, and you have a running FustatAI that needs no model key. Then:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/architecture-dark.svg">
+  <img src="./docs/assets/readme/architecture-light.svg" alt="How FustatAI fits together. On your computer: a web app, where you build and chat, calls the service, which builds and runs your agents and asks you before a tool runs. Your own code can call the service too. The service keeps everything in PostgreSQL, and reaches the models and tools you connect." width="100%">
+</picture>
+
+### Tech stack
+
+| Part | Built with |
+|---|---|
+| Web app, `src/web` | Next.js 16, React 19, TypeScript, Tailwind 4, shadcn/ui, React Flow |
+| Service, `src/orchestrator` | Python 3.13, FastAPI, SQLAlchemy, Alembic, PostgreSQL |
+| Agents | LangChain 1.7, LangGraph 1.3, deepagents 0.7, MCP |
+
+### Where to start
 
 - [Developer guide](./docs/developer/README.md): architecture, code map, recipes, testing and debugging
-- [Contributing](./CONTRIBUTING.md): how to send a change
+- [Contributing](./CONTRIBUTING.md): ways to help, with and without code
 - [AGENTS.md](./AGENTS.md): the rules for coding assistants
 
-## Versions
+## The journey
 
-- `main`: the released code.
-- `archive/v1`: v1 as it was before the v2 refresh, kept unchanged.
-- `refresh/v2`: the v2 refresh under review. The plan and decisions are in [docs/spec.md](./docs/spec.md).
-- `refresh/v2-glazed-tiles`: `refresh/v2` with the new front end, under review. See section 12 of the spec.
-- `refresh/v2-review-fixes`: `refresh/v2-glazed-tiles` with fixes from a code review and the latest stable libraries, under review. See section 13 of the spec.
-- `refresh/v2-remaining-fixes`: `refresh/v2-review-fixes` with the remaining fixes for teams, tool names, saved keys and sessions, under review. See section 14 of the spec.
-- `refresh/v2-setup-scripts`: `refresh/v2-remaining-fixes` with `setup.sh`, `start.sh` and one debug setting for both parts, under review. See section 15 of the spec.
-- `refresh/v2-developer-docs`: `refresh/v2-setup-scripts` with the developer guide, a practice model, browser tests and checks on GitHub, under review. See section 16 of the spec.
-- `refresh/v2-logging`: `refresh/v2-developer-docs` with a log for the service, under review. See section 17 of the spec.
-- `refresh/v2-default-user`: `refresh/v2-logging` with a default user in place of the demo login, under review. See section 18 of the spec.
+FustatAI is an open source journey into large language models, agents, multi-agent systems, orchestration, human-in-the-loop work and vibe coding. It was rebuilt on three frameworks along the way:
 
-## Fun Facts
+1. **OpenAI Agents SDK**: the first experiment
+2. **Google ADK**: the second prototype
+3. **LangGraph**: what it runs on today
 
-FustatAI project name is inspired by Fustat, the first capital of Egypt and the foundational city for modern Cairo.
+It is also built the way it teaches, together with AI: Claude for the front end and the new version, DeepSeek for the back end, and Gemini CLI for reviews, debugging and fixes.
 
-## The Journey
+[**The journey so far**](./docs/journey.md) tells what changed, what was decided and why, so you can borrow what worked.
 
-FustatAI has undergone three major ports as part of its exploration and learning journey:
+### Next steps
 
-1. OpenAI Agents SDK — the first experimental version
-2. Google ADK — the second experimental prototype
-3. LangGraph — the current architecture for agent orchestration
-4. v2 refresh — one web app, users, skills, deep agents, a team canvas and a new front end
+FustatAI is still exploring, with plenty of room to grow. This is where help counts most right now:
 
-### Next Steps
+- **Try it with your model or on your Mac**, and [tell us how it went](https://github.com/wtamimi/fustatai/discussions). So far its tests ran on Linux, in Chrome, with a stand-in for the model.
+- **Open it in Firefox or Safari**, and [report what looks wrong](https://github.com/wtamimi/fustatai/issues/new/choose).
+- **Have an idea?** [Open an issue](https://github.com/wtamimi/fustatai/issues/new/choose). Your input shapes what comes next.
 
-FustatAI is still in an MVP and exploration stage, with plenty of room to grow.
+### Join the journey
 
-If you have ideas, suggestions, or areas you’d like to see enhanced, then please [open an issue](https://github.com/wtamimi/fustatai/issues/new/choose) and share your thoughts — your input helps shape the journey.
+If you're curious about LLMs, agents, orchestration or vibe coding, you're in the right place. **Fork the repo. Experiment. Learn and share.**
 
-### Join the Journey
+- **Show what you built**: post your agent, team or skill in [Show and tell](https://github.com/wtamimi/fustatai/discussions/categories/show-and-tell).
+- **Ask anything**: the [Q&A](https://github.com/wtamimi/fustatai/discussions/categories/q-a) is for beginners too.
+- **Send a change**: small ones are welcome, and so is your first ever pull request. [Here is how](./CONTRIBUTING.md).
 
-If you’re curious about LLMs, agents, orchestration, or vibe coding, then:
-Fork the repo. Experiment. Learn and Share.
+Did FustatAI teach you something? A star helps the next curious person find it.
+
+## Fun facts
+
+- **The name** comes from Fustat (الفسطاط), the first capital of Egypt under Muslim rule. It was founded in 641 and is part of Cairo today.
+- **The tiles** do too: Fustat was a major centre for ceramics. The 40 tiles in the app are drawn in code, in eight glaze colors.
+- **The logo** is an eight-pointed star, made of two crossed squares.
+- **The practice model** follows orders. Tell it to "fail", and it will.
 
 Welcome to FustatAI.
