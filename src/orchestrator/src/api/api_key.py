@@ -36,6 +36,8 @@ async def read_api_key(key_id: UUID, db: AsyncSession = Depends(get_db), user: U
 async def create(key: ApiKeyCreate, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     try:
         created = await create_api_key(db, key, user.id, actor(user))
+    except KeyNeeded as error:
+        raise HTTPException(status_code=400, detail=str(error))
     except IntegrityError:
         raise HTTPException(status_code=409, detail="You already have a model connection with that name")
     logger.info("%s created model %r (%s)", user.username, created.name, created.id)
