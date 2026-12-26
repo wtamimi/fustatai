@@ -10,10 +10,11 @@ import { ItemMedia } from "@/shared/ui/item";
 import { EmptyState, Page, PageIntro } from "@/shared/ui/page";
 import { LibraryCard } from "@/studio/builder/library-card";
 import { LibraryList } from "@/studio/builder/library-list";
+import { ViewSwitch } from "@/studio/builder/view-switch";
 import { useList } from "@/studio/hooks/use-list";
 import { apiKeysApi } from "@/studio/lib/api/api-keys-2";
 import type { ApiKey } from "@/studio/lib/types/api-keys-2";
-import { normalizeProvider, PRACTICE, PROVIDERS } from "@/studio/lib/validations/models";
+import { findProvider, normalizeProvider, PRACTICE } from "@/studio/lib/validations/models";
 import { ModelForm } from "@/studio/models/model-form";
 
 export default function ModelsPage() {
@@ -26,18 +27,19 @@ export default function ModelsPage() {
 
   return (
     <Page>
-      <PageIntro title="Models" actions={create}>The AI models your agents run on. Each agent picks one, so you can mix providers.</PageIntro>
-      <LibraryList items={items} error={error} empty={<EmptyState icon={<Cpu />} title="No models yet" action={create}>Connect OpenAI, Anthropic, Gemini, Groq, Ollama or any server that speaks OpenAI&apos;s API. It&apos;s the first step to an agent. No key yet? The practice model runs without one.</EmptyState>}>
-        {(model) => (
+      <PageIntro title="Models" actions={<><ViewSwitch page="models" />{create}</>}>The AI models your agents run on. Each agent picks one, so you can mix providers.</PageIntro>
+      <LibraryList page="models" items={items} error={error} empty={<EmptyState icon={<Cpu />} title="No models yet" action={create}>Connect OpenAI, Anthropic, Gemini, Groq, Ollama or any server that speaks OpenAI&apos;s API. It&apos;s the first step to an agent. No API key yet? The practice model runs without one.</EmptyState>}>
+        {(model, view) => (
           <LibraryCard
             key={model.id}
+            view={view}
             onOpen={() => setOpen({ dialog: "form", model })}
             media={<ItemMedia variant="icon" className="size-11"><Cpu /></ItemMedia>}
             title={model.name}
-            description={<>{PROVIDERS.find((p) => p.value === normalizeProvider(model.provider_name))?.label ?? model.provider_name}{model.provider_name !== PRACTICE && <>, <span className="font-mono text-xs">{model.model_name}</span></>}</>}
+            description={<>{findProvider(normalizeProvider(model.provider_name))?.label ?? model.provider_name}{model.provider_name !== PRACTICE && <>, <span className="font-mono text-xs">{model.model_name}</span></>}</>}
             footer={
               <>
-                {model.key_state === "lost" && <Badge variant="outline" className="rounded-full border-destructive text-destructive">Enter the key again</Badge>}
+                {model.key_state === "lost" && <Badge variant="outline" className="rounded-full border-destructive text-destructive">Enter the API key again</Badge>}
                 <span>{usedBy(model.id) ? `Used by ${usedBy(model.id)}` : "Not used yet"}</span>
                 {model.base_url && <span className="truncate">{model.base_url}</span>}
               </>

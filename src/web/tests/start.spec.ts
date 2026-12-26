@@ -33,15 +33,17 @@ test("the model form says what is missing", async ({ page }) => {
   await see(page, "No models yet");
   await press(page, "Connect a model");
   await press(page, "Connect");
-  for (const problem of ["Pick a provider", "Give the connection a name", "Add the model's id"]) await see(page, problem);
-  await pick(page, "Provider", "Ollama");
-  await expect(control(page, "Address (optional)", "textbox")).toHaveValue(/11434/);
+  for (const problem of ["Pick a provider", "Give the connection a name", "Add the model's ID", "Add an endpoint that starts with", "Enter the API key"]) await see(page, problem);
   await pick(page, "Provider", "OpenAI");
-  await fill(page, "Name", "Work account");
-  await fill(page, "Model", "a-model");
-  await fill(page, "Address (optional)", "not an address");
-  await press(page, "Connect");
-  await see(page, "Add an address that starts with");
+  await fill(page, "Name", "Production model");
+  await fill(page, "Model ID", "a-model");
+  for (const wrong of ["", "not an address"]) {
+    await fill(page, "Endpoint", wrong);
+    await press(page, "Connect");
+    await see(page, "Add an endpoint that starts with");
+  }
+  await see(page, "Enter the API key");
+  expect(await api<unknown[]>(page, "GET", "/api-keys/")).toHaveLength(0);
 });
 
 test("a draft, a try and a published agent", async ({ page }) => {
@@ -49,7 +51,7 @@ test("a draft, a try and a published agent", async ({ page }) => {
   await page.goto("/studio/models");
   await press(page, "Connect a model");
   await pick(page, "Provider", "Practice, not a real model");
-  await expect(page.getByLabel("Key", { exact: true })).toHaveCount(0); // it needs none
+  for (const name of ["Model ID", "Endpoint", "API key"]) await expect(page.getByLabel(name, { exact: true })).toHaveCount(0); // it needs none
   await press(page, "Connect");
   await noDialog(page);
   await see(page, "Practice model");
@@ -75,7 +77,7 @@ test("a draft, a try and a published agent", async ({ page }) => {
   await pick(page, "Category", "Communication");
   await dialog.getByRole("button", { name: "Publish" }).click();
   await noDialog(page);
-  await see(page, "In the Hub");
+  await see(page, "Practice Draft is published");
 
   await page.goto("/home");
   await expect(control(page, "Ask Practice Draft. Change who you ask")).toBeVisible();

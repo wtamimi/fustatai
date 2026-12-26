@@ -221,7 +221,7 @@ export function AgentBuilder({ agent, initial, library }: AgentBuilderProps) {
         atRisk={dirty || (!agent && !!initial.name)}
         saving={saving}
         onSave={() => save()}
-        onPublish={(publish_as_app, app_type) => save({ publish_as_app, app_type }, publish_as_app ? `${name} is in the Hub` : `${name} is out of the Hub`)}
+        onPublish={(publish_as_app, app_type) => save({ publish_as_app, app_type }, publish_as_app ? `${name} is published` : `${name} is no longer published`)}
       />
       <SplitView
         main={settings}

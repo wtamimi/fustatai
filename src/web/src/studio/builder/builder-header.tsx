@@ -75,7 +75,7 @@ export function BuilderHeader({ tile, name, id, published, category, dirty, atRi
         {tile}
         <HeaderTitle>{name}</HeaderTitle>
         <Badge variant="secondary" className={`max-lg:hidden ${published ? "bg-success-soft text-success" : ""}`}>
-          {id === null ? "Not saved yet" : dirty ? "Unsaved changes" : published ? "In the Hub" : "Not published yet"}
+          {id === null ? "Not saved yet" : dirty ? "Unsaved changes" : published ? "Published" : "Not published yet"}
         </Badge>
       </PageHeader>
 
@@ -96,7 +96,7 @@ export function BuilderHeader({ tile, name, id, published, category, dirty, atRi
             )}
           </Field>
           <DialogFooter>
-            {published && <Button variant="outline" disabled={saving} onClick={() => publish(false)}>Take it out of the Hub</Button>}
+            {published && <Button variant="outline" disabled={saving} onClick={() => publish(false)}>Unpublish</Button>}
             {published && picked === category && id ? (
               <Button asChild><Link href={`/hub/c/${id}`}>Open in the Hub</Link></Button>
             ) : (

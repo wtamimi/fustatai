@@ -168,25 +168,136 @@ test("a model moves from practice to a real provider with a key, and keeps it", 
   await see(page, "Used by 4");
   await press(page, account.model.name);
   await pick(page, "Provider", "OpenAI");
-  await fill(page, "Model", "a-model");
+  await fill(page, "Model ID", "a-model");
   await press(page, "Save");
-  await see(page, "Enter the key");
-  await page.getByLabel("Key", { exact: true }).fill("made-up-key");
+  await see(page, "Enter the API key");
+  await page.getByLabel("API key", { exact: true }).fill("made-up-key");
   await press(page, "Save");
   await noDialog(page);
   await press(page, account.model.name);
-  await see(page, "Leave it empty to keep the saved key.");
-  await fill(page, "Address (optional)", "http://localhost:9/v1");
-  await see(page, "Needed again, because you changed the provider or the address.");
+  await see(page, "Leave it empty to keep the saved one.");
+  await fill(page, "Endpoint", "http://localhost:9/v1");
+  await see(page, "Needed again, because you changed the provider or the endpoint.");
   await press(page, "Save");
-  await see(page, "Enter the key again");
-  await fill(page, "Address (optional)", "");
+  await see(page, "Enter the API key again");
+  await fill(page, "Endpoint", "https://api.openai.com/v1");
   await fill(page, "Name", "Main model");
   await press(page, "Save");
   await noDialog(page);
   const [saved] = await api<Record<string, unknown>[]>(page, "GET", "/api-keys/");
   expect(saved).toMatchObject({ name: "Main model", provider_name: "openai", key_state: "saved" });
   expect(saved).not.toHaveProperty("secret_key");
+});
+
+test("each provider fills in its endpoint and suggests models", async ({ page, account }) => {
+  await page.goto("/studio/models");
+  await see(page, account.model.name);
+  await press(page, "Connect a model");
+  const suggested = page.getByRole("group", { name: "Suggested models" }).getByRole("button");
+  for (const [provider, endpoint, needsKey] of [
+    ["OpenAI", "https://api.openai.com/v1", true], ["Anthropic", "https://api.anthropic.com", true],
+    ["Google Gemini", "https://generativelanguage.googleapis.com", true], ["Groq", "https://api.groq.com", true],
+    ["Ollama", "http://localhost:11434", false],
+  ] as const) {
+    await pick(page, "Provider", provider);
+    await expect(control(page, "Endpoint", "textbox")).toHaveValue(endpoint);
+    await expect(page.getByLabel(needsKey ? "API key" : "API key (optional)", { exact: true })).toBeVisible();
+    await expect(control(page, "Model ID", "textbox")).toHaveValue("");
+    await suggested.last().click();
+    await expect(control(page, "Model ID", "textbox")).toHaveValue(await suggested.last().innerText());
+  }
+  await fill(page, "Model ID", "my-own:7b"); // anything else can be typed
+  await fill(page, "Name", "At home");
+  await press(page, "Connect");
+  await noDialog(page);
+  const saved = (await api<{ name: string }[]>(page, "GET", "/api-keys/")).find((model) => model.name === "At home");
+  expect(saved).toMatchObject({ provider_name: "ollama", model_name: "my-own:7b", base_url: "http://localhost:11434", key_state: "saved" });
+});
+
+test("a new Ollama model starts with a key that can be replaced or left out", async ({ page, account }) => {
+  const key = page.getByLabel("API key (optional)", { exact: true });
+  const state = async (name: string) => (await api<{ name: string; key_state: string }[]>(page, "GET", "/api-keys/")).find((model) => model.name === name)?.key_state;
+  await page.goto("/studio/models");
+  await see(page, account.model.name);
+  const connect = async (name: string, change?: string) => {
+    await press(page, "Connect a model");
+    await pick(page, "Provider", "Ollama");
+    await expect(key).toHaveValue("ollama");
+    await fill(page, "Name", name);
+    await fill(page, "Model ID", "a-model");
+    if (change !== undefined) await key.fill(change);
+    await press(page, "Connect");
+    await noDialog(page);
+  };
+  await connect("At home");
+  expect(await state("At home")).toBe("saved");
+  await connect("Without a key", "");
+  expect(await state("Without a key")).toBe("none");
+
+  await press(page, "Connect a model");
+  await pick(page, "Provider", "Ollama");
+  await pick(page, "Provider", "OpenAI"); // it doesn't come along, and a key typed here doesn't go to Ollama
+  await expect(page.getByLabel("API key", { exact: true })).toHaveValue("");
+  await page.getByLabel("API key", { exact: true }).fill("for-openai");
+  await pick(page, "Provider", "Ollama");
+  await expect(key).toHaveValue("ollama");
+  await press(page, "Cancel");
+  await noDialog(page);
+
+  await press(page, "At home"); // a saved one keeps its key, but not for another endpoint
+  await expect(key).toHaveValue("");
+  await see(page, "Leave it empty to keep the saved one.");
+  await fill(page, "Endpoint", "https://ollama.com");
+  await see(page, "The saved one doesn't go to another endpoint.");
+  await key.fill("a-cloud-key");
+  await press(page, "Save");
+  await noDialog(page);
+  expect(await state("At home")).toBe("saved");
+});
+
+test("a model saved without an endpoint shows the provider's own and keeps its key", async ({ page, account }) => {
+  await api(page, "POST", "/api-keys/", { name: "Older", provider_name: "OpenAI", model_name: "a-model", secret_key: "made-up-key" });
+  await page.goto("/studio/models");
+  await see(page, account.model.name);
+  await press(page, "Older");
+  await expect(control(page, "Endpoint", "textbox")).toHaveValue("https://api.openai.com/v1");
+  await pick(page, "Provider", "Groq");
+  await see(page, "Needed again, because you changed the provider or the endpoint.");
+  await pick(page, "Provider", "OpenAI"); // back to what was saved
+  await expect(control(page, "Model ID", "textbox")).toHaveValue("a-model");
+  await press(page, "Save");
+  await noDialog(page);
+  const saved = (await api<{ name: string }[]>(page, "GET", "/api-keys/")).find((model) => model.name === "Older");
+  expect(saved).toMatchObject({ base_url: "https://api.openai.com/v1", key_state: "saved" });
+});
+
+test("each Studio page remembers tiles or a list", async ({ page, account }) => {
+  const names = { agents: account.scribe.name, teams: account.team.name, skills: account.skill.name, tools: account.tool.name, models: account.model.name };
+  const list = control(page, "List", "radio");
+  for (const [address, name] of Object.entries(names)) {
+    await page.goto(`/studio/${address}`);
+    await see(page, name);
+    await expect(list, address).not.toBeChecked(); // the pages before it don't count
+    await list.click();
+    await expect(page.locator("main .divide-y").getByText(name, { exact: true })).toBeVisible();
+    await page.reload();
+    await see(page, name);
+    await expect(list, address).toBeChecked();
+  }
+  await press(page, "Tiles", "radio");
+  await page.goto("/studio/tools");
+  await see(page, account.tool.name);
+  await expect(list).toBeChecked();
+  await press(page, `More for ${account.tool.name}`); // the row's menu, and the row itself
+  await press(page, "Edit", "menuitem");
+  await see(page, "Edit Echo");
+  await page.keyboard.press("Escape");
+  await noDialog(page);
+  await page.goto("/studio/models");
+  await expect(list).not.toBeChecked();
+  await page.goto("/studio/agents");
+  await press(page, account.scribe.name, "link");
+  await expect(page).toHaveURL(new RegExp(account.scribe.id));
 });
 
 test("tools and models in use can't be deleted", async ({ page, account, expectErrors }) => {

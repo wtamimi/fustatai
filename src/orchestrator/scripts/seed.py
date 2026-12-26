@@ -152,7 +152,7 @@ async def add_samples(session):
     practice = owned(ApiKey, name="Practice model", provider_name="practice", model_name="practice",
                      base_url=None, secret_key="")
     ollama = owned(ApiKey, name="Local Ollama", provider_name="ollama", model_name="llama3.2",
-                   base_url="http://localhost:11434", secret_key="not-needed")
+                   base_url="http://localhost:11434", secret_key="ollama")
     invitations = owned(McpServer, name="Practice Invitations", transport="streamable_http", mode="supervised",
                         description="Shows how an invitation would go out. For practice: nothing is sent",
                         config_json={"url": PRACTICE_TOOL_URL})

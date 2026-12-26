@@ -85,18 +85,24 @@ Good instructions usually cover:
 
 The chat on the right runs the **saved** version, so save before you try a change. It works like any other chat: tools that ask first still ask, and documents open over the page. **Start over** begins a new conversation. On a phone, switch between **Settings** and **Try it** at the top.
 
+Need more room? Drag the edge between the settings and the chat. A double-click on it goes back to the first width. The button at the top right of the chat hides it, and **Try it** at the right edge of the page brings it back, with your conversation still there. FustatAI remembers the width, and whether you hid it, in this browser. Skills work the same way.
+
 ## Publish it
 
 Choose **Publish** and pick a category. The agent then shows up on Home and in Chats. Anything you changed is saved with it.
 
 ![Publishing an agent](images/13-publish.png)
 
-Once it is published, the same button changes its category, opens it in the Hub or takes it out again.
+Once it is published, the same button changes its category, opens it in the Hub or unpublishes it.
 
 ## Your agents
 
 ![The Agents page](images/14-agents.png)
 
-Select a card to open the agent. The three dots on it open a menu to edit, chat or delete. An agent that a team or a deep agent still uses can't be deleted. FustatAI names the ones that use it, so you can take it off there first.
+Each card says whether the agent is **Published**. Select a card to open the agent. The three dots on it open a menu to edit, chat or delete. An agent that a team or a deep agent still uses can't be deleted. FustatAI names the ones that use it, so you can take it off there first.
+
+Prefer a list? The two buttons beside **New agent** switch between tiles and a list. **Teams**, **Skills**, **Tools** and **Models** have them too, and each page remembers your choice in this browser.
+
+![The same agents as a list](images/15-agents-list.png)
 
 Walkthroughs: [a market research deep agent](walkthrough-1-market-research-deep-agent.md), [a proposal team](walkthrough-2-proposal-team.md).

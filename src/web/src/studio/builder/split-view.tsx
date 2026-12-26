@@ -1,8 +1,13 @@
 "use client";
 
-import { ReactNode, useState } from "react";
-import { useMediaQuery } from "@/shared/lib/use-media-query";
+import { ReactNode, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { PanelRightOpen } from "lucide-react";
+import { usePreference } from "@/shared/lib/use-preference";
+import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
+import { TryPanel } from "./try-panel";
 
 interface SplitViewProps {
   main: ReactNode;
@@ -12,10 +17,18 @@ interface SplitViewProps {
   sideNote?: ReactNode;
 }
 
-/** Settings on the left and a place to try them on the right. Small screens show one at a time. */
+/** Settings on the left and a place to try them on the right, which can be hidden. Small screens show one at a time. */
 export function SplitView({ main, mainLabel, side, sideTitle, sideNote }: SplitViewProps) {
-  const isLarge = useMediaQuery("(min-width: 1024px)");
   const [view, setView] = useState("main");
+  const [panel, setPanel] = usePreference("studio_try_panel", "shown");
+  const showButton = useRef<HTMLButtonElement>(null);
+  const hidden = panel === "hidden";
+
+  const hide = () => {
+    flushSync(() => setPanel("hidden"));
+    showButton.current?.focus();
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-col lg:flex-row">
       <div className="border-b p-2 lg:hidden">
@@ -24,15 +37,14 @@ export function SplitView({ main, mainLabel, side, sideTitle, sideNote }: SplitV
           <ToggleGroupItem value="side">{sideTitle}</ToggleGroupItem>
         </ToggleGroup>
       </div>
-      {(isLarge || view === "main") && <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">{main}</div>}
-      {(isLarge || view === "side") && (
-        <section aria-label={sideTitle} className="flex min-h-0 flex-1 flex-col bg-muted lg:w-[38%] lg:max-w-2xl lg:flex-none lg:border-l">
-          <div className="flex h-13 shrink-0 items-center gap-3 border-b px-4">
-            <h2 className="font-medium max-lg:sr-only">{sideTitle}</h2>
-            {sideNote && <span className="truncate text-sm text-muted-foreground">{sideNote}</span>}
-          </div>
-          <div className="min-h-0 flex-1">{side}</div>
-        </section>
+      <div className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto", view !== "main" && "max-lg:hidden")}>{main}</div>
+      <TryPanel title={sideTitle} note={sideNote} open={!hidden} onHide={hide} className={cn(view !== "side" && "max-lg:hidden")}>{side}</TryPanel>
+      {hidden && (
+        <div className="shrink-0 border-l bg-muted p-1.5 max-lg:hidden">
+          <Button ref={showButton} variant="ghost" aria-label={`Show ${sideTitle}`} title="Show" onClick={() => setPanel("shown")} className="h-auto w-9 flex-col gap-2 px-0 py-2.5">
+            <PanelRightOpen /><span className="[writing-mode:vertical-rl]">{sideTitle}</span>
+          </Button>
+        </div>
       )}
     </div>
   );

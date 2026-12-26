@@ -1,4 +1,6 @@
 """LLM-agnostic model factory: one LLM connection row becomes a LangChain chat model."""
+import os
+
 from langchain_core.language_models.chat_models import BaseChatModel
 
 from src.core.encryption import Lost
@@ -15,7 +17,18 @@ PROVIDER_ALIASES = {
     "ollama_chat": "ollama",
     "practice": "practice",
 }
-KEYLESS = ("ollama", "practice")
+KEYLESS = ("ollama", "practice")  # Ollama may have one, for its cloud
+
+# Where each provider answers, in the form its library expects. The web app fills in the same ones, from models.ts.
+ENDPOINTS = {
+    "openai": "https://api.openai.com/v1",
+    "anthropic": "https://api.anthropic.com",
+    "google": "https://generativelanguage.googleapis.com",
+    "groq": "https://api.groq.com",
+    "ollama": "http://localhost:11434",
+}
+# These libraries add the version path themselves, but the providers' docs and FustatAI's first version give it too.
+VERSION_PATHS = {"anthropic": ("/v1",), "google": ("/v1beta", "/v1"), "groq": ("/openai/v1",), "ollama": ("/v1", "/api")}
 
 
 def normalize_provider(provider: str) -> str:
@@ -25,36 +38,57 @@ def normalize_provider(provider: str) -> str:
     return PROVIDER_ALIASES[key]
 
 
+def endpoint_for(provider: str, base_url: str | None) -> str:
+    """Where to call a normalized provider. Without an address, as older connections have it, that's the provider's own."""
+    endpoint = (base_url or "").strip().rstrip("/") or ENDPOINTS[provider]
+    for path in VERSION_PATHS.get(provider, ()):
+        if endpoint.endswith(path):
+            return endpoint.removesuffix(path)
+    return endpoint
+
+
+def _ollama_auth(api_key: str | None):
+    """Sends this model's key, or none. The library itself would send OLLAMA_API_KEY from the server's own environment.
+    A header among its settings would work too, but those can show up in a trace."""
+    def auth(request):
+        if api_key:
+            request.headers["Authorization"] = f"Bearer {api_key}"
+        elif request.headers.get("Authorization") == f"Bearer {os.getenv('OLLAMA_API_KEY')}":
+            del request.headers["Authorization"]
+        return request
+    return auth
+
+
 def get_llm(provider: str, api_key: str | None, model: str, base_url: str | None = None) -> BaseChatModel:
     """Return a chat model for the provider. base_url points at self-hosted or OpenAI-compatible endpoints."""
     provider = normalize_provider(provider)
-    base_url = (base_url or "").strip() or None
     model = model.strip()
     if not api_key and provider not in KEYLESS:
         # Without this, some of the libraries below would use a key from the server's own environment.
-        raise ValueError("This model has no key yet. Add one under Models.")
+        raise ValueError("This model has no API key yet. Add one under Models.")
 
     if provider == "practice":
         from src.orchestrator.core.practice_model import PracticeModel
         return PracticeModel()
+    # Always given, so that a key only goes where the form says, not to an address in the server's own environment.
+    base_url = endpoint_for(provider, base_url)
     if provider == "openai":
         from langchain_openai import ChatOpenAI
-        return ChatOpenAI(api_key=api_key, model=model, base_url=base_url, streaming=True)
+        # With any address, the library stops counting tokens and noticing answers that were cut off. OpenAI's own can do both.
+        own = True if base_url == ENDPOINTS["openai"] else None
+        return ChatOpenAI(api_key=api_key, model=model, base_url=base_url, streaming=True, stream_usage=own, require_finish_signal=own)
     if provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
-        kwargs = {"base_url": base_url} if base_url else {}
-        return ChatAnthropic(api_key=api_key, model=model, streaming=True, **kwargs)
+        return ChatAnthropic(api_key=api_key, model=model, base_url=base_url, streaming=True)
     if provider == "google":
         from langchain_google_genai import ChatGoogleGenerativeAI
-        return ChatGoogleGenerativeAI(api_key=api_key, model=model, streaming=True)
+        return ChatGoogleGenerativeAI(api_key=api_key, model=model, base_url=base_url, streaming=True)
     if provider == "groq":
         from langchain_groq import ChatGroq
-        kwargs = {"base_url": base_url} if base_url else {}
-        return ChatGroq(api_key=api_key, model=model, streaming=True, **kwargs)
-    # ollama runs locally and needs no key
+        return ChatGroq(api_key=api_key, model=model, base_url=base_url, streaming=True)
+    # A local Ollama needs no key, its cloud does.
     from langchain_ollama import ChatOllama
-    kwargs = {"base_url": base_url} if base_url else {}
-    return ChatOllama(model=model, **kwargs)
+    return ChatOllama(model=model, base_url=base_url, client_kwargs={"auth": _ollama_auth(api_key)})
 
 
 def get_llm_for(api_key_row, connect: bool = True) -> BaseChatModel:

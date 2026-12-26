@@ -49,7 +49,7 @@ PostgreSQL holds everything. The models are in `src/orchestrator/src/models/`.
 
 **One run at a time.** A run claims its chat (`run_id`, `busy_until` on `thread`) and renews the claim while it works. A second request gets a 409, so an approval counts once.
 
-**Secrets stay in the service.** Model keys and tool settings are encrypted in the database (`core/encryption.py`). The API answers with "saved" or dots. A saved key only goes to the address it was entered for: a new address needs the key again.
+**Secrets stay in the service.** Model keys and tool settings are encrypted in the database (`core/encryption.py`). The API answers with "saved" or dots. A saved key only goes to the endpoint it was entered for: a new one needs the key again. Models saved without an endpoint use the provider's own, from `ENDPOINTS` in `llm_provider.py`, and never an address from the server's environment.
 
 **Local tools are off.** A stdio MCP server runs a command on the computer, so `mcp_service.server_connection()` refuses it unless `ALLOW_LOCAL_TOOLS=true`. Every connection is made there.
 
