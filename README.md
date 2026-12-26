@@ -9,7 +9,7 @@
 
 ## What you can do
 
-- **Build** agents and deep agents, and puth them in a team with multi-agent orchestration.
+- **Build** agents and deep agents, and put them in a team with multi-agent orchestration.
 - **Use** agent skills, and tools connect through [MCP](https://modelcontextprotocol.io).
 - **Approve** agent tool calls with human-in-the-loop.
 - **Use any model**: OpenAI, Anthropic, Google Gemini, Groq, or Ollama on your own computer.
