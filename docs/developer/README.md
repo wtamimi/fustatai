@@ -43,4 +43,4 @@ The screens and the code use different words for the same thing:
 
 To send a change, read [how to contribute](../../CONTRIBUTING.md). Coding assistants get their rules from [AGENTS.md](../../AGENTS.md).
 
-How the project got here, decision by decision, is in the [history](../spec.md). You don't need it to work on the code.
+New to agents? [Learn agents with FustatAI](../learn.md) explains the ideas with this code. How the project got here is in [the journey](../journey.md).

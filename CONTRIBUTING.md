@@ -1,15 +1,33 @@
 # Contributing to FustatAI
 
-Fixes, ideas, docs and questions are all welcome, and so is your first pull request.
+Fixes, ideas, docs and questions are all welcome, and so is your first ever pull request.
 
-FustatAI is a one-person project for learning and experimenting, made to run on your own computer. Small, clear changes fit it best.
+FustatAI is a solo project for learning and experimenting, made to run on your own computer. Small, clear changes fit it best.
+
+## Ways to help
+
+Without code:
+
+- **Tell us how it went.** Try FustatAI and share feedback in the [discussions](https://github.com/wtamimi/fustatai/discussions). What worked is as useful as what didn't.
+- **Share an agent, a team or a skill** in [Show and tell](https://github.com/wtamimi/fustatai/discussions/categories/show-and-tell), so that others can learn from it.
+- **Fix the docs.** If documentation can be improved. You can edit a page right on GitHub.
+
+With code, small places to begin:
+
+- Go through [Learn agents with FustatAI](docs/learn.md). Each part ends with something to change.
+- [Add a model provider](docs/developer/recipes.md#add-a-model-provider) that you use.
+- Pick an issue labeled [good first issue](https://github.com/wtamimi/fustatai/labels/good%20first%20issue), when there is one.
+
+## How we treat each other
+
+Be kind and patient. People come here to learn, so no question is too simple. Talk about the work, not the person, and give credit for ideas.
 
 ## Before you start
 
 - **A small fix**: just send it.
 - **Something bigger**: [open an issue](https://github.com/wtamimi/fustatai/issues/new/choose) first, so that you don't build something that won't fit.
-- **A question or a loose idea**: use the [discussions](https://github.com/wtamimi/fustatai/discussions).
-- **A security problem**: report it privately, see [SECURITY.md](SECURITY.md).
+- **A question or an idea**: use the [discussions](https://github.com/wtamimi/fustatai/discussions).
+- **A security problem**: report it, see [SECURITY.md](SECURITY.md).
 
 ## Make a change
 

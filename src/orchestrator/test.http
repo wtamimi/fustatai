@@ -71,7 +71,7 @@ Content-Type: application/json
   "description": "File server for MCP services",
   "config_json": {
       "command": "/usr/bin/npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/wtamimi/fileserver"]  
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/a/folder"]
       }
 }
 
