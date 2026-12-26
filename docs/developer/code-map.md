@@ -49,6 +49,7 @@ src/
 | What an agent is told | `src/orchestrator/src/orchestrator/llm_agents/*_prompt.py` |
 | How an agent, deep agent or team is built | `sub_agent.py`, `deep_agent.py`, `main_agent.py` in the same folder |
 | Model providers | `src/orchestrator/src/orchestrator/core/llm_provider.py` |
+| How long a silent model is waited for | `src/orchestrator/src/orchestrator/core/silence.py` |
 | Approvals | service: `src/orchestrator/src/orchestrator/helpers/hitl.py`, web: `src/web/src/hub/chat/approval.tsx` |
 | The chat API and streaming | `src/orchestrator/src/api/chat.py` |
 | What the chat shows for a tool call | `describeStep` in `src/web/src/hub/chat/transcript.ts` |

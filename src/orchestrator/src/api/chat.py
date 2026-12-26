@@ -270,6 +270,14 @@ async def _release(thread_id: str, run_id: str, status: str) -> None:
 _releases: set[asyncio.Task] = set()
 
 
+def _error_event(error: Exception, event_id: int) -> str:
+    name = type(error).__name__
+    # The LangGraph SDK takes these names for a stop by the person, and the chat would end without a word.
+    if name in ("TimeoutError", "AbortError"):
+        name = "TimedOut"
+    return sse("error", {"error": name, "message": reason(error)}, event_id)
+
+
 @router.post("/threads/{thread_id}/runs/stream")
 async def stream_run(thread_id: str, request: RunCreateStateful, http_request: Request,
                      db: AsyncSession = Depends(get_db), user: User = CurrentUser, checkpointer=Depends(get_saver)):
@@ -328,7 +336,7 @@ async def stream_run(thread_id: str, request: RunCreateStateful, http_request: R
             except Exception as error:  # e.g. a tool server is down or turned off
                 logger.exception("Run %s could not start", run_id)
                 outcome = None
-                yield sse("error", {"error": type(error).__name__, "message": reason(error)}, event_id + 1)
+                yield _error_event(error, event_id + 1)
                 return
             status = "idle"
             async for mode, chunk in graph.astream(graph_input, config=config, stream_mode=graph_modes):
@@ -353,7 +361,7 @@ async def stream_run(thread_id: str, request: RunCreateStateful, http_request: R
         except Exception as error:  # report the failure to the client instead of dropping the stream
             logger.exception("Run %s failed after %.1f s", run_id, time.monotonic() - started)
             status, outcome = "error", None
-            yield sse("error", {"error": type(error).__name__, "message": reason(error)}, event_id + 1)
+            yield _error_event(error, event_id + 1)
         finally:
             if outcome:
                 logger.info("Run %s %s after %.1f s", run_id, outcome, time.monotonic() - started)

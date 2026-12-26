@@ -5,7 +5,7 @@ Commands for the service run in `src/orchestrator`, those for the web app in `sr
 ## Add a model provider
 
 1. `uv add langchain-<provider>` in the service.
-2. In `src/orchestrator/core/llm_provider.py`, add the name to `PROVIDER_ALIASES` its own address to `ENDPOINTS`, and a branch to `get_llm` that returns its chat model. If the library adds a version path such as `/v1` to the address itself, leave it out there and add it to `VERSION_PATHS`. Import the library inside the branch, as the others do.
+2. In `src/orchestrator/core/llm_provider.py`, add the name to `PROVIDER_ALIASES` its own address to `ENDPOINTS`, and a branch to `get_llm` that returns its chat model. If the library adds a version path such as `/v1` to the address itself, leave it out there and add it to `VERSION_PATHS`. Import the library inside the branch and wrap its class in `ends_when_silent`, as the others do.
 3. Add the name to `SUPPORTED_PROVIDERS` in `src/schemas/api_key.py`. If it needs no key, also add it to `KEYLESS` in `llm_provider.py` and to `needs_key` in `src/schemas/api_key.py`.
 4. In the web app, add it to `PROVIDERS` in `src/studio/lib/validations/models.ts`, with the same address and a few of its latest models as suggestions. If it needs no key, also to `needsNoKey`.
 5. Add it to the list in `test_the_servers_own_keys_are_never_used` in `tests/test_model_keys.py`, and the path it calls to `tests/test_model_endpoints.py`.

@@ -199,6 +199,7 @@ async for chunk in client.runs.stream(thread["thread_id"], "<agent id>", command
 - **You have to sign in again**: your session expired, or your password was changed on another device. If it happens after every restart, check that `AUTH_SECRET` didn't change, or that `~/.fustatai/auth_secret` was kept.
 - **The web app can't reach the service**: check `ORCHESTRATOR_API_URL` in `src/web/.env.local`.
 - **MCP server tools don't load**: open **Tools**, then the three dots on the tool and **See what it can do**, to see the error. A tool marked **Turned off** runs beside the service, which needs `ALLOW_LOCAL_TOOLS=true`.
+- **The model "sent nothing for 4 minutes"**: the provider is overloaded, or something between you and it dropped the connection, such as a VPN or proxy. Send the message again, or try another model.
 - **This model has no API key yet**: open **Models** and add the key.
 - **Enter the API key again**, or **Enter its settings again**, on a card under **Models** or **Tools**: the key that encrypts them changed. Put the old `SECRETS_KEY` or `~/.fustatai/secrets_key` back and restart, or enter them again.
 - **An agent "can't have two actions named ..."**: two of its tools have an action with the same name. Open the tool it names and fill in **Prefix**.
