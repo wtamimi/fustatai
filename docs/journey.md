@@ -55,6 +55,5 @@ FustatAI grew through vibe coding with several models: Claude for the front end 
 ## Still open
 
 - The new version's own tests run with a stand-in for the model. Every provider needs people who use it for real.
-- They run in Chrome on Linux. Macs, Firefox and Safari are waiting for their first report.
 
 Want to be part of the next stop? [Join the journey](../README.md#join-the-journey).

@@ -2,16 +2,15 @@
 
 Fixes, ideas, docs and questions are all welcome, and so is your first ever pull request.
 
-FustatAI is a one-person project for learning and experimenting, made to run on your own computer. Small, clear changes fit it best.
+FustatAI is a solo project for learning and experimenting, made to run on your own computer. Small, clear changes fit it best.
 
 ## Ways to help
 
 Without code:
 
-- **Tell us how it went.** Try FustatAI with your model provider, on a Mac, or in Firefox or Safari, and write it in the [discussions](https://github.com/wtamimi/fustatai/discussions). What worked is as useful as what didn't.
+- **Tell us how it went.** Try FustatAI and share feedback in the [discussions](https://github.com/wtamimi/fustatai/discussions). What worked is as useful as what didn't.
 - **Share an agent, a team or a skill** in [Show and tell](https://github.com/wtamimi/fustatai/discussions/categories/show-and-tell), so that others can learn from it.
-- **Answer someone's question**, or ask one that others will have too.
-- **Fix the docs.** If a sentence confused you, it confuses others. You can edit a page right on GitHub.
+- **Fix the docs.** If documentation can be improved. You can edit a page right on GitHub.
 
 With code, small places to begin:
 
@@ -27,8 +26,8 @@ Be kind and patient. People come here to learn, so no question is too simple. Ta
 
 - **A small fix**: just send it.
 - **Something bigger**: [open an issue](https://github.com/wtamimi/fustatai/issues/new/choose) first, so that you don't build something that won't fit.
-- **A question or a loose idea**: use the [discussions](https://github.com/wtamimi/fustatai/discussions).
-- **A security problem**: report it privately, see [SECURITY.md](SECURITY.md).
+- **A question or an idea**: use the [discussions](https://github.com/wtamimi/fustatai/discussions).
+- **A security problem**: report it, see [SECURITY.md](SECURITY.md).
 
 ## Make a change
 

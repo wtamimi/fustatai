@@ -1,29 +1,22 @@
-<p align="center">
-  <img src="./docs/assets/readme/banner.svg" alt="FustatAI. Learn AI agents by building them." width="100%">
-</p>
+# FustatAI
 
-**FustatAI is an open source workshop for AI agents, on your own computer.** Describe an agent in a sentence, give it skills and tools, put it in a team, and see every step it takes.
-
-> [!NOTE]
-> 🎥 Watch our [YouTube channel](https://www.youtube.com/@fustatai-eg) · 📖 Read the [user guide](./docs/user-guide/README.md) · 🛠️ Look inside with the [developer documentation](./docs/developer/README.md)
-
-> [!IMPORTANT]
-> FustatAI is made to run on your own computer, and not on the internet. The [setup guide](./docs/install/SETUP.md#41-who-can-open-it) says who can open it.
+**FustatAI** is an open source journey into learning and experimenting with AI agents. A sandbox environment that runs on your own computer.
 
 <img src="./docs/assets/readme/look.webp" alt="The Home page, half in light and half in dark, with recent chats and agents. In front of it, a phone shows an agent that asks before it reads a page." width="100%">
 
+> [!NOTE]
+> 🎥 Watch our [YouTube channel](https://www.youtube.com/@fustatai-eg) · 📖 Read the [user guide](./docs/user-guide/README.md) · 🛠️ Learn with the [developer documentation](./docs/developer/README.md)
+
 ## What you can do
 
-- **Build agents** from a sentence, or from a blank page, and try them beside their settings.
-- **Stay in charge**: when a tool is set to ask first, nothing runs until you say so.
-- **Put agents in a team** by dragging them, their skills and their tools onto one canvas.
-- **Give long work to deep agents**, which plan, keep files and hand tasks to others.
-- **Get documents**, tables and web pages beside the chat, with every version kept.
-- **Use any model**: OpenAI, Anthropic, Google Gemini, Groq, or Ollama on your own computer. Tools connect through [MCP](https://modelcontextprotocol.io).
+- **Build** agents and deep agents, and puth them in a team with multi-agent orchestration.
+- **Use** agent skills, and tools connect through [MCP](https://modelcontextprotocol.io).
+- **Approve** agent tool calls with human-in-the-loop.
+- **Use any model**: OpenAI, Anthropic, Google Gemini, Groq, or Ollama on your own computer.
 
 ## Getting started
 
-On Mac or Linux (on Windows, inside WSL), with [uv](https://docs.astral.sh/uv/getting-started/installation/), [Node.js 22+](https://nodejs.org/en/download) and PostgreSQL 16+ or Docker:
+On Mac or Linux (on Windows, inside WSL):
 
 ```bash
 git clone https://github.com/wtamimi/fustatai.git
@@ -32,21 +25,21 @@ cd fustatai
 ./start.sh    # every time: opens http://localhost:3000, Ctrl+C stops it
 ```
 
-Sign in with username `demo` and password `demo`. You need no model key to look around: open **Note Taker** and send "Use a tool". More in the [setup guide](./docs/install/SETUP.md).
+Sign in with username `demo` and password `demo`. More in the [setup guide](./docs/install/SETUP.md).
 
 ## For developers
 
-- **[Learn agents](./docs/learn.md)**: seven ideas to try in the app, read in the code and change.
+- **[Learn agents](./docs/learn.md)**: ideas to try in the app, read in the code and change.
 - **[Developer guide](./docs/developer/README.md)**: architecture, code map, recipes and testing.
 - **[Contributing](./CONTRIBUTING.md)**, and [AGENTS.md](./AGENTS.md) for coding assistants.
 
-**Tech stack**: Next.js 16, React 19, TypeScript, Tailwind 4 and shadcn/ui for the web app. Python 3.13, FastAPI and PostgreSQL for the service. LangChain, LangGraph and deepagents for the agents.
+**Tech stack**: Next.js 16, React 19, TypeScript, Tailwind 4 and shadcn/ui for the web app. Python 3.13, FastAPI and PostgreSQL for the backend. LangChain, LangGraph and Deep Agents for the agents.
 
 ## The journey
 
-FustatAI is a journey into LLMs, agents, orchestration and vibe coding. It began on the OpenAI Agents SDK, moved to Google ADK, and runs on LangGraph today. [The journey so far](./docs/journey.md) tells what changed and why.
+FustatAI is a journey into LLMs, AI agents, and agentic coding. It began on the OpenAI Agents SDK, moved to Google ADK, and runs on LangChain, LangGraph and Deep Agents today. [The journey so far](./docs/journey.md) tells what changed and why.
 
-**Next steps**: it is still exploring, with plenty of room to grow. Try it with your own model, on a Mac, or in Firefox or Safari, and [tell us how it went](https://github.com/wtamimi/fustatai/discussions).
+**Next steps**: FustatAI is still in exploration stage. Try it, and [tell us how it went](https://github.com/wtamimi/fustatai/discussions).
 
 ### Join the journey
 
@@ -54,7 +47,8 @@ FustatAI is a journey into LLMs, agents, orchestration and vibe coding. It began
 
 ## Fun facts
 
-- The name comes from Fustat (الفسطاط), the first capital of Egypt under Muslim rule, and part of Cairo today.
-- Fustat was a major centre for ceramics, so every agent in the app gets its own glazed tile.
+FustatAI project name is inspired by Fustat, the first capital of Egypt and the foundational city for modern Cairo.
 
-Welcome to FustatAI.
+<p align="center">
+  <img src="./docs/assets/readme/banner.svg" alt="FustatAI. Learn AI agents by building them." width="100%">
+</p>
