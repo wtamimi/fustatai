@@ -11,6 +11,7 @@ import { EmptyState, Page, PageIntro } from "@/shared/ui/page";
 import { AsksFirst } from "@/studio/builder/capabilities";
 import { LibraryCard } from "@/studio/builder/library-card";
 import { LibraryList } from "@/studio/builder/library-list";
+import { ViewSwitch } from "@/studio/builder/view-switch";
 import { useList } from "@/studio/hooks/use-list";
 import { deleteMcpServer, fetchMcpServers, fetchToolOptions } from "@/studio/lib/api/mcp-servers";
 import type { McpServer } from "@/studio/lib/types/mcp-servers";
@@ -40,11 +41,12 @@ export default function ToolsPage() {
 
   return (
     <Page>
-      <PageIntro title="Tools" actions={create}>What agents can reach outside the chat, through MCP servers. You decide which ones ask you before each use.</PageIntro>
-      <LibraryList items={items} error={error} empty={<EmptyState icon={<Plug />} title="No tools yet" action={create}>Connect an MCP server, such as one that reads web pages or your files, and give it to an agent.</EmptyState>}>
-        {(tool) => (
+      <PageIntro title="Tools" actions={<><ViewSwitch page="tools" />{create}</>}>What agents can reach outside the chat, through MCP servers. You decide which ones ask you before each use.</PageIntro>
+      <LibraryList page="tools" items={items} error={error} empty={<EmptyState icon={<Plug />} title="No tools yet" action={create}>Connect an MCP server, such as one that reads web pages or your files, and give it to an agent.</EmptyState>}>
+        {(tool, view) => (
           <LibraryCard
             key={tool.id}
+            view={view}
             onOpen={() => setOpen({ dialog: "form", tool })}
             media={<ItemMedia variant="icon" className="size-11"><Plug /></ItemMedia>}
             title={tool.name}

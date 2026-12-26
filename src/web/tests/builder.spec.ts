@@ -85,10 +85,48 @@ test("a blank deep agent with a helper, and back to a plain agent", async ({ pag
   expect(all.find((agent) => agent.name === "Planner")).toMatchObject({ agent_type: "standard", sub_agents: [] });
 });
 
-test("an agent can be taken out of the Hub", async ({ page, account }) => {
+test("the chat beside the settings can be resized, hidden and shown again", async ({ page, account }) => {
+  const panel = page.getByRole("region", { name: "Try it", exact: true });
+  const edge = control(page, "Resize Try it", "separator");
+  const width = async () => Math.round((await panel.boundingBox())!.width);
+  await open(page, account.scribe);
+  await say(page, "Hello there");
+  await answers(page, "You said: Hello there");
+
+  const before = await width();
+  const box = (await edge.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, 400);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 150, 420, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(width).toBeGreaterThan(before + 120);
+  const dragged = await width();
+  await edge.press("ArrowRight");
+  await expect.poll(width).toBeLessThan(dragged - 20);
+  await edge.press("End");
+  await expect.poll(width).toBe(320);
+  await edge.press("Home"); // the settings keep room
+  expect((await page.locator("#who").boundingBox())!.width).toBeGreaterThan(250);
+
+  await press(page, "Hide Try it");
+  await expect(panel).toBeHidden();
+  await expect(control(page, "Show Try it")).toBeFocused();
+  await page.reload();
+  await see(page, "Who it is");
+  await expect(panel).toBeHidden();
+  await page.goto(`/studio/skills/${account.skill.id}`); // the same choice for skills
+  await see(page, "Supporting files");
+  await press(page, "Show Try it");
+  await expect(panel).toBeVisible();
+  const wide = await width();
+  await edge.dblclick();
+  await expect.poll(width).toBeLessThan(wide);
+});
+
+test("an agent can be unpublished", async ({ page, account }) => {
   await open(page, account.clerk);
   await press(page, "Published");
-  await press(page, "Take it out of the Hub");
+  await press(page, "Unpublish");
   await noDialog(page);
   await see(page, "Not published yet");
   await page.goto("/hub");

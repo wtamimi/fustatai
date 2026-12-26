@@ -92,8 +92,12 @@ test("a team is tried in place and deleted, and its agents stay", async ({ page,
   await see(page, "Try Launch Team");
   await say(page, "Hi team");
   await see(page, "Asked Budget Clerk");
+  await press(page, "Hide Try Launch Team");
+  await gone(page, "Asked Budget Clerk");
+  await press(page, "Try the team");
+  await see(page, "Asked Budget Clerk"); // the chat is still there
   await page.keyboard.press("Escape");
-  await noDialog(page);
+  await gone(page, "Asked Budget Clerk");
   await page.goto("/studio/teams");
   await press(page, "More for Launch Team");
   await press(page, "Delete", "menuitem");

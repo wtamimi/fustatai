@@ -71,7 +71,7 @@ async function check(page: Page, what: string) {
   }
 }
 
-async function visit(page: Page, address: string, shows: string) {
+async function visit(page: Page, address: string, shows: string | RegExp) {
   await page.goto(address);
   await see(page, shows);
   await check(page, address);
@@ -137,6 +137,20 @@ for (const [screen, use] of Object.entries(SCREENS)) {
       await press(page, "Connect a tool");
       await check(page, "the tool form");
       await visit(page, "/studio/models", "Test model");
+      await press(page, "Connect a model");
+      await press(page, "Provider", "combobox");
+      await press(page, "OpenAI", "option");
+      await check(page, "the model form");
+      await page.keyboard.press("Escape");
+      await noDialog(page);
+      for (const what of ["agents", "teams", "skills", "tools", "models"]) {
+        await page.goto(`/studio/${what}`);
+        await press(page, "List", "radio");
+        await visit(page, `/studio/${what}`, /Meeting Scribe|Launch Team|meeting-notes|Echo|Test model/);
+      }
+      await page.goto(`/studio/teams/${account.team.id}`);
+      await press(page, "Try the team");
+      await check(page, "trying a team");
     });
   });
 }

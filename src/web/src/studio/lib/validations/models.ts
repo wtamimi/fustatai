@@ -1,13 +1,40 @@
 import { z } from "zod";
 
-export const PROVIDERS = [
-  { value: "openai", label: "OpenAI", hint: "Also for servers that speak OpenAI's API: add their address below.", baseUrl: "" },
-  { value: "anthropic", label: "Anthropic", baseUrl: "" },
-  { value: "google", label: "Google Gemini", baseUrl: "" },
-  { value: "groq", label: "Groq", baseUrl: "" },
-  { value: "ollama", label: "Ollama", hint: "Runs on your own computer. It needs no key.", baseUrl: "http://localhost:11434" },
-  { value: "practice", label: "Practice, not a real model", hint: "It follows a script, so you can try FustatAI without a key. It costs nothing.", baseUrl: "" },
+interface Provider {
+  value: string;
+  label: string;
+  hint?: string;
+  /** Where it answers, in the form its library expects. The service keeps the same list, in llm_provider.py. */
+  endpoint: string;
+  /** Suggestions only: any other id can be typed. From each provider's own list of models, December 2026. */
+  models: string[];
+}
+
+export const PROVIDERS: Provider[] = [
+  {
+    value: "openai", label: "OpenAI", hint: "Also for servers that speak OpenAI's API: change the endpoint below.",
+    endpoint: "https://api.openai.com/v1", models: ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"],
+  },
+  {
+    value: "anthropic", label: "Anthropic",
+    endpoint: "https://api.anthropic.com", models: ["claude-fable-5-2", "claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"],
+  },
+  {
+    value: "google", label: "Google Gemini",
+    endpoint: "https://generativelanguage.googleapis.com", models: ["gemini-helium", "gemini-4-neon", "gemini-4-carbon", "gemini-3.5-flash-lite"],
+  },
+  {
+    value: "groq", label: "Groq",
+    endpoint: "https://api.groq.com", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"],
+  },
+  {
+    value: "ollama", label: "Ollama", hint: "Runs on your own computer, so it needs no API key. Pull the model there first.",
+    endpoint: "http://localhost:11434", models: ["qwen4", "qwen3.8", "mimo-v2.6", "lfm3"],
+  },
+  { value: "practice", label: "Practice, not a real model", hint: "It follows a script, so you can try FustatAI without an API key. It costs nothing.", endpoint: "", models: [] },
 ];
+
+export const findProvider = (value: string) => PROVIDERS.find((provider) => provider.value === value);
 
 /** Older connections were saved with display names such as "OpenAI". */
 export function normalizeProvider(value: string) {
@@ -16,7 +43,7 @@ export function normalizeProvider(value: string) {
   return key === "gemini" ? "google" : key;
 }
 
-/** The practice model has no id, key or address to fill in. */
+/** The practice model has no id, key or endpoint to fill in. */
 export const PRACTICE = "practice";
 
 export const needsNoKey = (provider: string) => provider === "ollama" || provider === PRACTICE;
@@ -24,6 +51,8 @@ export const needsNoKey = (provider: string) => provider === "ollama" || provide
 export const modelSchema = z.object({
   name: z.string().trim().min(1, "Give the connection a name").max(100, "Use at most 100 characters"),
   provider_name: z.string().min(1, "Pick a provider"),
-  model_name: z.string().trim().min(1, "Add the model's id").max(100, "Use at most 100 characters"),
-  base_url: z.string().trim().max(255, "Use at most 255 characters").regex(/^(https?:\/\/\S+)?$/, "Add an address that starts with http:// or https://, or leave it empty"),
+  model_name: z.string().trim().min(1, "Add the model's ID").max(100, "Use at most 100 characters"),
+  base_url: z.string().trim().max(255, "Use at most 255 characters").regex(/^https?:\/\/\S+$/, "Add an endpoint that starts with http:// or https://"),
 });
+
+export const practiceSchema = modelSchema.omit({ base_url: true });

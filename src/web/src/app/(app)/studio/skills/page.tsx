@@ -11,6 +11,7 @@ import { ItemMedia } from "@/shared/ui/item";
 import { EmptyState, Page, PageIntro } from "@/shared/ui/page";
 import { LibraryCard } from "@/studio/builder/library-card";
 import { LibraryList } from "@/studio/builder/library-list";
+import { ViewSwitch } from "@/studio/builder/view-switch";
 import { useList } from "@/studio/hooks/use-list";
 import { skillsApi } from "@/studio/lib/api/skills";
 import type { Skill } from "@/studio/lib/types/skills";
@@ -39,6 +40,7 @@ export default function SkillsPage() {
         title="Skills"
         actions={
           <>
+            <ViewSwitch page="skills" />
             <input ref={picker} type="file" accept=".md,.zip" hidden aria-label="Skill file" onChange={(e) => importFile(e.target.files?.[0])} />
             <Button variant="outline" onClick={() => picker.current?.click()} title="A SKILL.md file, or a .zip of a skill folder"><Upload /> Import a file</Button>
             {create}
@@ -48,13 +50,15 @@ export default function SkillsPage() {
         How to do one kind of job well. An agent reads a skill only when a task calls for it.
       </PageIntro>
       <LibraryList
+        page="skills"
         items={items}
         error={error}
         empty={<EmptyState icon={<BookOpenCheck />} title="No skills yet" action={create}>Write one for a job you explain again and again, such as how you like meeting notes written up.</EmptyState>}
       >
-        {(skill) => (
+        {(skill, view) => (
           <LibraryCard
             key={skill.id}
+            view={view}
             href={`/studio/skills/${skill.id}`}
             media={<ItemMedia variant="skill" className="size-11"><BookOpenCheck /></ItemMedia>}
             title={skill.name}

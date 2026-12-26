@@ -14,12 +14,12 @@ import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Field } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/shared/ui/sheet";
 import { Textarea } from "@/shared/ui/textarea";
 import { agentRequest } from "@/studio/agents/agent-builder";
 import { BuilderHeader } from "@/studio/builder/builder-header";
 import { AddButton, AddDialog, Capability, CapabilityCard, CapabilityIcon, CapabilityKind, fromHelper, fromSkill, fromTool } from "@/studio/builder/capabilities";
 import { ModelSelect } from "@/studio/builder/model-select";
+import { TryPanel } from "@/studio/builder/try-panel";
 import { UseFromCode } from "@/studio/builder/use-from-code";
 import type { Library } from "@/studio/hooks/use-library";
 import { agentsApi } from "@/studio/lib/api/agents";
@@ -80,6 +80,9 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
   const [selected, setSelected] = useState(LEAD);
   const [dragging, setDragging] = useState<DragItem | null>(null);
   const [search, setSearch] = useState("");
+  /** The chat is loaded when it is first opened. */
+  const [trying, setTrying] = useState<boolean | null>(null);
+  const tryButton = useRef<HTMLButtonElement>(null);
   const places = useRef<Positions>({});
   const keepPlaces = useCallback((positions: Positions) => { places.current = positions; }, []);
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
@@ -253,7 +256,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
   );
 
   return (
-    <div className="flex h-full min-h-0">
+    <div className="relative flex h-full min-h-0">
       <BuilderHeader
         tile={<TeamTile icon={draft.icon} memberIcons={memberIcons} className="size-9" />}
         name={name}
@@ -264,18 +267,9 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
         atRisk={dirty}
         saving={saving}
         onSave={() => save()}
-        onPublish={(publish_as_app, app_type) => save({ publish_as_app, app_type }, publish_as_app ? `${name} is in the Hub` : `${name} is out of the Hub`)}
+        onPublish={(publish_as_app, app_type) => save({ publish_as_app, app_type }, publish_as_app ? `${name} is published` : `${name} is no longer published`)}
         actions={team && (
-          <Sheet>
-            <SheetTrigger asChild><Button variant="outline" aria-label="Try the team"><Play /> <span className="max-md:hidden">Try the team</span></Button></SheetTrigger>
-            <SheetContent className="w-full gap-0 bg-muted sm:max-w-xl">
-              <SheetHeader className="border-b">
-                <SheetTitle>Try {saved.name}</SheetTitle>
-                <SheetDescription>{dirty ? "Runs the saved version. Save to try your changes." : "Runs the saved version"}</SheetDescription>
-              </SheetHeader>
-              <div className="min-h-0 flex-1"><HubChat assistantId={team.id} assistant={assistants?.find((a) => a.id === team.id)} compact /></div>
-            </SheetContent>
-          </Sheet>
+          <Button ref={tryButton} variant="outline" aria-label="Try the team" aria-expanded={!!trying} onClick={() => setTrying(!trying)}><Play /> <span className="max-md:hidden">Try the team</span></Button>
         )}
       />
 
@@ -346,6 +340,18 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
           {member ?? lead}
         </aside>
       </div>
+
+      {team && trying !== null && (
+        <TryPanel
+          overlay
+          title={`Try ${saved.name}`}
+          note={dirty ? "Runs the saved version. Save to try your changes." : "Runs the saved version"}
+          open={trying}
+          onHide={() => { setTrying(false); tryButton.current?.focus(); }}
+        >
+          <HubChat assistantId={team.id} assistant={assistants?.find((a) => a.id === team.id)} compact />
+        </TryPanel>
+      )}
     </div>
   );
 }
