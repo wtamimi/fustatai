@@ -61,6 +61,16 @@ async def test_moving_to_ollama_forgets_the_key(client, user, api_key):
     assert (await change(client, headers, moved, provider_name="openai", base_url=None)).status_code == 400
 
 
+async def test_ollama_may_have_a_key(client, user):
+    headers, _ = user
+    body = {"name": "Cloud", "provider_name": "ollama", "model_name": "m", "base_url": "https://ollama.com", "secret_key": "a-cloud-key"}
+    key = (await client.post("/api-keys/", headers=headers, json=body)).json()
+    assert key["key_state"] == "saved"
+    assert (await change(client, headers, key, name="Renamed")).json()["key_state"] == "saved"
+    # Another endpoint doesn't get it, and needs none.
+    assert (await change(client, headers, key, base_url="http://localhost:11434")).json()["key_state"] == "none"
+
+
 @pytest.mark.parametrize("provider", ["openai", "anthropic", "google", "groq"])
 def test_the_servers_own_keys_are_never_used(monkeypatch, provider):
     for name in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "GROQ_API_KEY"):

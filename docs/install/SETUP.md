@@ -160,7 +160,7 @@ The settings are in `.vscode/launch.json`. The ones in `src/orchestrator` and `s
 
 Just looking around? Sign in with username `demo` and password `demo`, open **Note Taker** and send "Use a tool". The samples run on a practice model that needs no key.
 
-1. **Models → Connect a model**: for example OpenAI with your API key, Ollama on your own computer, or the practice model.
+1. **Models → Connect a model**: for example OpenAI with your API key, Ollama on your own computer or in its cloud, or the practice model.
 2. **New agent**: describe the agent and get a draft, or start from a blank one. Add skills and tools under **What it can use**.
 3. Try it beside its settings, then choose **Publish** and chat with it from **Home** or **Chats**.
 4. **Teams → New team**: drag agents onto the canvas and tell the lead how to hand out the work.

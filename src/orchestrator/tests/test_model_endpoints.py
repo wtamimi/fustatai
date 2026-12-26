@@ -9,13 +9,14 @@ from src.orchestrator.core.llm_provider import ENDPOINTS, endpoint_for, get_llm
 
 @pytest.fixture
 def server():
-    """Notes which paths are called, and answers nothing useful."""
-    paths = []
+    """Notes which paths are called and with which key, and answers nothing useful."""
+    paths, keys = [], []
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             self.rfile.read(int(self.headers.get("Content-Length", 0)))
             paths.append(self.path.split("?")[0])
+            keys.append(self.headers.get("Authorization"))
             self.send_response(404)
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -25,7 +26,7 @@ def server():
 
     http = HTTPServer(("127.0.0.1", 0), Handler)
     Thread(target=http.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{http.server_port}", paths
+    yield f"http://127.0.0.1:{http.server_port}", paths, keys
     http.shutdown()
     http.server_close()
 
@@ -39,10 +40,28 @@ def server():
     ("ollama", "", "/api/chat"), ("ollama", "/v1", "/api/chat"), ("ollama", "/api", "/api/chat"),
 ])
 async def test_the_endpoint_is_called(server, provider, path, called):
-    address, paths = server
+    address, paths, _ = server
     with pytest.raises(Exception):
         await get_llm(provider, "a-key", "a-model", address + path).ainvoke("Hi")
     assert paths and all(p.startswith(called) for p in paths)
+
+
+@pytest.mark.parametrize("key, sent", [("a-cloud-key", "Bearer a-cloud-key"), ("", None), (None, None)])
+async def test_ollama_gets_the_models_own_key_or_none(server, monkeypatch, key, sent):
+    monkeypatch.setenv("OLLAMA_API_KEY", "from-the-server")
+    address, _, keys = server
+    llm = get_llm("ollama", key, "a-model", address)
+    assert "a-cloud-key" not in repr(llm)
+    with pytest.raises(Exception):
+        await llm.ainvoke("Hi")
+    with pytest.raises(Exception):
+        llm.invoke("Hi")
+    assert keys == [sent, sent]
+
+
+@pytest.mark.parametrize("path", ["", "/", "/api", "/v1"])
+def test_ollamas_cloud_by_any_of_its_addresses(path):
+    assert endpoint_for("ollama", f"https://ollama.com{path}") == "https://ollama.com"
 
 
 @pytest.mark.parametrize("provider", ENDPOINTS)

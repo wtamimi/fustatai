@@ -1,4 +1,6 @@
 """LLM-agnostic model factory: one LLM connection row becomes a LangChain chat model."""
+import os
+
 from langchain_core.language_models.chat_models import BaseChatModel
 
 from src.core.encryption import Lost
@@ -15,7 +17,7 @@ PROVIDER_ALIASES = {
     "ollama_chat": "ollama",
     "practice": "practice",
 }
-KEYLESS = ("ollama", "practice")
+KEYLESS = ("ollama", "practice")  # Ollama may have one, for its cloud
 
 # Where each provider answers, in the form its library expects. The web app fills in the same ones, from models.ts.
 ENDPOINTS = {
@@ -45,6 +47,18 @@ def endpoint_for(provider: str, base_url: str | None) -> str:
     return endpoint
 
 
+def _ollama_auth(api_key: str | None):
+    """Sends this model's key, or none. The library itself would send OLLAMA_API_KEY from the server's own environment.
+    A header among its settings would work too, but those can show up in a trace."""
+    def auth(request):
+        if api_key:
+            request.headers["Authorization"] = f"Bearer {api_key}"
+        elif request.headers.get("Authorization") == f"Bearer {os.getenv('OLLAMA_API_KEY')}":
+            del request.headers["Authorization"]
+        return request
+    return auth
+
+
 def get_llm(provider: str, api_key: str | None, model: str, base_url: str | None = None) -> BaseChatModel:
     """Return a chat model for the provider. base_url points at self-hosted or OpenAI-compatible endpoints."""
     provider = normalize_provider(provider)
@@ -72,9 +86,9 @@ def get_llm(provider: str, api_key: str | None, model: str, base_url: str | None
     if provider == "groq":
         from langchain_groq import ChatGroq
         return ChatGroq(api_key=api_key, model=model, base_url=base_url, streaming=True)
-    # ollama runs locally and needs no key
+    # A local Ollama needs no key, its cloud does.
     from langchain_ollama import ChatOllama
-    return ChatOllama(model=model, base_url=base_url)
+    return ChatOllama(model=model, base_url=base_url, client_kwargs={"auth": _ollama_auth(api_key)})
 
 
 def get_llm_for(api_key_row, connect: bool = True) -> BaseChatModel:

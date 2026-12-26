@@ -201,7 +201,7 @@ test("each provider fills in its endpoint and suggests models", async ({ page, a
   ] as const) {
     await pick(page, "Provider", provider);
     await expect(control(page, "Endpoint", "textbox")).toHaveValue(endpoint);
-    await expect(page.getByLabel("API key", { exact: true })).toHaveCount(needsKey ? 1 : 0);
+    await expect(page.getByLabel(needsKey ? "API key" : "API key (optional)", { exact: true })).toBeVisible();
     await expect(control(page, "Model ID", "textbox")).toHaveValue("");
     await suggested.last().click();
     await expect(control(page, "Model ID", "textbox")).toHaveValue(await suggested.last().innerText());
@@ -211,7 +211,48 @@ test("each provider fills in its endpoint and suggests models", async ({ page, a
   await press(page, "Connect");
   await noDialog(page);
   const saved = (await api<{ name: string }[]>(page, "GET", "/api-keys/")).find((model) => model.name === "At home");
-  expect(saved).toMatchObject({ provider_name: "ollama", model_name: "my-own:7b", base_url: "http://localhost:11434", key_state: "none" });
+  expect(saved).toMatchObject({ provider_name: "ollama", model_name: "my-own:7b", base_url: "http://localhost:11434", key_state: "saved" });
+});
+
+test("a new Ollama model starts with a key that can be replaced or left out", async ({ page, account }) => {
+  const key = page.getByLabel("API key (optional)", { exact: true });
+  const state = async (name: string) => (await api<{ name: string; key_state: string }[]>(page, "GET", "/api-keys/")).find((model) => model.name === name)?.key_state;
+  await page.goto("/studio/models");
+  await see(page, account.model.name);
+  const connect = async (name: string, change?: string) => {
+    await press(page, "Connect a model");
+    await pick(page, "Provider", "Ollama");
+    await expect(key).toHaveValue("ollama");
+    await fill(page, "Name", name);
+    await fill(page, "Model ID", "a-model");
+    if (change !== undefined) await key.fill(change);
+    await press(page, "Connect");
+    await noDialog(page);
+  };
+  await connect("At home");
+  expect(await state("At home")).toBe("saved");
+  await connect("Without a key", "");
+  expect(await state("Without a key")).toBe("none");
+
+  await press(page, "Connect a model");
+  await pick(page, "Provider", "Ollama");
+  await pick(page, "Provider", "OpenAI"); // it doesn't come along, and a key typed here doesn't go to Ollama
+  await expect(page.getByLabel("API key", { exact: true })).toHaveValue("");
+  await page.getByLabel("API key", { exact: true }).fill("for-openai");
+  await pick(page, "Provider", "Ollama");
+  await expect(key).toHaveValue("ollama");
+  await press(page, "Cancel");
+  await noDialog(page);
+
+  await press(page, "At home"); // a saved one keeps its key, but not for another endpoint
+  await expect(key).toHaveValue("");
+  await see(page, "Leave it empty to keep the saved one.");
+  await fill(page, "Endpoint", "https://ollama.com");
+  await see(page, "The saved one doesn't go to another endpoint.");
+  await key.fill("a-cloud-key");
+  await press(page, "Save");
+  await noDialog(page);
+  expect(await state("At home")).toBe("saved");
 });
 
 test("a model saved without an endpoint shows the provider's own and keeps its key", async ({ page, account }) => {

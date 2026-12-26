@@ -28,7 +28,7 @@ export const PROVIDERS: Provider[] = [
     endpoint: "https://api.groq.com", models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"],
   },
   {
-    value: "ollama", label: "Ollama", hint: "Runs on your own computer, so it needs no API key. Pull the model there first.",
+    value: "ollama", label: "Ollama", hint: "On your own computer, pull the model first. For Ollama's cloud, change the endpoint to https://ollama.com and enter your own API key.",
     endpoint: "http://localhost:11434", models: ["qwen4", "qwen3.8", "mimo-v2.6", "lfm3"],
   },
   { value: "practice", label: "Practice, not a real model", hint: "It follows a script, so you can try FustatAI without an API key. It costs nothing.", endpoint: "", models: [] },
@@ -46,6 +46,10 @@ export function normalizeProvider(value: string) {
 /** The practice model has no id, key or endpoint to fill in. */
 export const PRACTICE = "practice";
 
+/** Filled in for a new Ollama model. Ollama ignores it on people's own computers, and its cloud needs a real one. */
+export const OLLAMA_KEY = "ollama";
+
+/** Ollama may have a key, but works without one. */
 export const needsNoKey = (provider: string) => provider === "ollama" || provider === PRACTICE;
 
 export const modelSchema = z.object({

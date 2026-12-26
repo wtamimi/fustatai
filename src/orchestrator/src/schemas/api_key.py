@@ -8,6 +8,7 @@ SUPPORTED_PROVIDERS = ["openai", "anthropic", "google", "gemini", "groq", "ollam
 
 
 def needs_key(provider: str) -> bool:
+    """Ollama may have a key, for its cloud, but works without one."""
     return not provider.strip().lower().startswith(("ollama", "practice"))
 
 

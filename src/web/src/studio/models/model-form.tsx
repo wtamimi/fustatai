@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { apiKeysApi } from "@/studio/lib/api/api-keys-2";
 import type { ApiKey } from "@/studio/lib/types/api-keys-2";
 import { type Errors, validate } from "@/studio/lib/validate";
-import { findProvider, modelSchema, needsNoKey, normalizeProvider, PRACTICE, practiceSchema, PROVIDERS } from "@/studio/lib/validations/models";
+import { findProvider, modelSchema, needsNoKey, normalizeProvider, OLLAMA_KEY, PRACTICE, practiceSchema, PROVIDERS } from "@/studio/lib/validations/models";
 
 /** Where a saved model is called. Older ones were saved without an endpoint, which means the provider's own. */
 const savedEndpoint = (model: ApiKey) => model.base_url?.trim() || findProvider(normalizeProvider(model.provider_name))?.endpoint || "";
@@ -30,7 +30,8 @@ export function ModelForm({ model, onClose, onSaved }: { model?: ApiKey; onClose
 
   // A saved key is only ever sent where it was meant to go, so the service asks for it again.
   const moved = !!model && (draft.provider_name !== savedProvider || draft.base_url.trim() !== savedEndpoint(model));
-  const needsKey = (!model || moved) && !needsNoKey(draft.provider_name);
+  const optionalKey = needsNoKey(draft.provider_name);
+  const needsKey = (!model || moved) && !optionalKey;
   const hadKey = !!model && model.key_state !== "none";
 
   const set = (change: Partial<typeof draft>) => {
@@ -43,10 +44,10 @@ export function ModelForm({ model, onClose, onSaved }: { model?: ApiKey; onClose
     const back = model && value === savedProvider;
     set({
       provider_name: value,
+      secret_key: !model && value === "ollama" ? OLLAMA_KEY : "", // never the one typed for another provider
       base_url: back ? savedEndpoint(model) : findProvider(value)?.endpoint ?? "",
       model_name: back ? model.model_name : value === PRACTICE ? PRACTICE : "",
       ...(value === PRACTICE && { name: draft.name || "Practice model" }),
-      ...(needsNoKey(value) && { secret_key: "" }),
     });
   };
 
@@ -73,8 +74,11 @@ export function ModelForm({ model, onClose, onSaved }: { model?: ApiKey; onClose
   };
 
   const keyHint = needsKey && hadKey ? "Needed again, because you changed the provider or the endpoint."
+    : moved && hadKey ? "The saved one doesn't go to another endpoint. Enter one if this endpoint needs it."
     : model?.key_state === "lost" ? "The saved API key can't be read any more. Enter it again."
     : model?.key_state === "saved" ? "Leave it empty to keep the saved one."
+    : model && optionalKey ? "Ollama on your own computer needs none. Its cloud needs your own key."
+    : optionalKey ? <>Filled in with &ldquo;ollama&rdquo;, which is enough for Ollama on your own computer. Its cloud needs your own key.</>
     : "It is stored encrypted and never shown again.";
 
   return (
@@ -115,11 +119,9 @@ export function ModelForm({ model, onClose, onSaved }: { model?: ApiKey; onClose
               <Field label="Endpoint" error={errors.base_url} hint="Filled in with the provider's own. Change it for a proxy or your own server.">
                 {(control) => <Input {...control} type="url" value={draft.base_url} onChange={(e) => set({ base_url: e.target.value })} placeholder="https://api.example.com/v1" className="font-mono" />}
               </Field>
-              {!needsNoKey(draft.provider_name) && (
-                <Field label="API key" error={errors.secret_key} hint={keyHint}>
-                  {(control) => <Input {...control} type="password" autoComplete="off" value={draft.secret_key} onChange={(e) => set({ secret_key: e.target.value })} placeholder={model?.key_state === "saved" && !moved ? "Saved" : "The API key from your provider"} />}
-                </Field>
-              )}
+              <Field label={optionalKey ? "API key (optional)" : "API key"} error={errors.secret_key} hint={keyHint}>
+                {(control) => <Input {...control} type="password" autoComplete="off" value={draft.secret_key} onChange={(e) => set({ secret_key: e.target.value })} placeholder={model?.key_state === "saved" && !moved ? "Saved" : "The API key from your provider"} />}
+              </Field>
             </>
           )}
           <DialogFooter>

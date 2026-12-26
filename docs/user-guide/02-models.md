@@ -21,7 +21,9 @@ Each card shows how many agents and teams use the model. A model that is still i
 ![The Models page](images/06-models.png)
 
 > [!NOTE]
-> For Ollama, pull the model first, for example with `ollama pull qwen4`. The suggested models are the latest ones from December 2026. Providers add new ones all the time, and you can type those.
+> **Ollama on your own computer** needs no key of yours: the **API key** field starts with `ollama`, and you can leave it. Pull the model first, for example with `ollama pull qwen4`. **Ollama's cloud** needs your own: change the endpoint to `https://ollama.com`, enter a key from your Ollama account, and type a model ID from its cloud.
+>
+> The suggested models are the latest ones from December 2026. Providers add new ones all the time, and you can type those.
 
 ## The practice model
 
