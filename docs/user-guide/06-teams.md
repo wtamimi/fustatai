@@ -43,7 +43,7 @@ Without a choice of your own, a team's tile is made of its agents' tiles. Select
 
 ## Try it and publish it
 
-**Try the team** opens a chat with the saved version over the page. **Publish** shows the team on Home and in Chats, like an agent.
+**Try the team** opens a chat with the saved version over the canvas. Drag its left edge to resize it. The button at its top right hides it, and **Try the team** shows it again, with the same conversation. **Publish** shows the team on Home and in Chats, like an agent.
 
 In the chat, each hand-over has its own line. Open it to read the task the lead wrote and the agent's answer.
 

@@ -160,7 +160,7 @@ The settings are in `.vscode/launch.json`. The ones in `src/orchestrator` and `s
 
 Just looking around? Sign in with username `demo` and password `demo`, open **Note Taker** and send "Use a tool". The samples run on a practice model that needs no key.
 
-1. **Models → Connect a model**: for example OpenAI with your key, Ollama with base URL `http://localhost:11434`, or the practice model.
+1. **Models → Connect a model**: for example OpenAI with your API key, Ollama on your own computer, or the practice model.
 2. **New agent**: describe the agent and get a draft, or start from a blank one. Add skills and tools under **What it can use**.
 3. Try it beside its settings, then choose **Publish** and chat with it from **Home** or **Chats**.
 4. **Teams → New team**: drag agents onto the canvas and tell the lead how to hand out the work.
@@ -199,7 +199,7 @@ async for chunk in client.runs.stream(thread["thread_id"], "<agent id>", command
 - **You have to sign in again**: your session expired, or your password was changed on another device. If it happens after every restart, check that `AUTH_SECRET` didn't change, or that `~/.fustatai/auth_secret` was kept.
 - **The web app can't reach the service**: check `ORCHESTRATOR_API_URL` in `src/web/.env.local`.
 - **MCP server tools don't load**: open **Tools**, then the three dots on the tool and **See what it can do**, to see the error. A tool marked **Turned off** runs beside the service, which needs `ALLOW_LOCAL_TOOLS=true`.
-- **This model has no key yet**: open **Models** and add the key.
-- **Enter the key again**, or **Enter its settings again**, on a card under **Models** or **Tools**: the key that encrypts them changed. Put the old `SECRETS_KEY` or `~/.fustatai/secrets_key` back and restart, or enter them again.
+- **This model has no API key yet**: open **Models** and add the key.
+- **Enter the API key again**, or **Enter its settings again**, on a card under **Models** or **Tools**: the key that encrypts them changed. Put the old `SECRETS_KEY` or `~/.fustatai/secrets_key` back and restart, or enter them again.
 - **An agent "can't have two actions named ..."**: two of its tools have an action with the same name. Open the tool it names and fill in **Prefix**.
 - **Certificate errors from a model provider**: some providers' libraries use the system's certificates, so a small container image needs its `ca-certificates` package.

@@ -23,7 +23,7 @@ You can also bring one in: **Import a file** on the Skills page takes a `SKILL.m
 
 ## Try a skill
 
-Beside the skill, write a request it should handle, pick a model and choose **Run it**. A test agent that has only this skill answers, and the result says whether it read the skill. If it answered without reading it, try a request that fits the description better, or make the description clearer. Nothing the test writes is kept.
+Beside the skill, write a request it should handle, pick a model and choose **Run it**. A test agent that has only this skill answers, and the result says whether it read the skill. If it answered without reading it, try a request that fits the description better, or make the description clearer. Nothing the test writes is kept. You can [resize or hide](03-agents.md#try-it) this side of the page.
 
 ![The market-sizing skill, and a test run beside it](images/20-skill.png)
 
