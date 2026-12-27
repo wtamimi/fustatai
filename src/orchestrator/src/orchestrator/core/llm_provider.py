@@ -4,6 +4,7 @@ import os
 from langchain_core.language_models.chat_models import BaseChatModel
 
 from src.core.encryption import Lost
+from src.orchestrator.core.silence import ends_when_silent
 
 PROVIDER_ALIASES = {
     "openai": "openai",
@@ -72,23 +73,25 @@ def get_llm(provider: str, api_key: str | None, model: str, base_url: str | None
         return PracticeModel()
     # Always given, so that a key only goes where the form says, not to an address in the server's own environment.
     base_url = endpoint_for(provider, base_url)
+    # ends_when_silent takes the place of stream_chunk_timeout, a limit that only two of these libraries have.
     if provider == "openai":
         from langchain_openai import ChatOpenAI
         # With any address, the library stops counting tokens and noticing answers that were cut off. OpenAI's own can do both.
         own = True if base_url == ENDPOINTS["openai"] else None
-        return ChatOpenAI(api_key=api_key, model=model, base_url=base_url, streaming=True, stream_usage=own, require_finish_signal=own)
+        return ends_when_silent(ChatOpenAI)(api_key=api_key, model=model, base_url=base_url, streaming=True, stream_usage=own,
+                                            require_finish_signal=own, stream_chunk_timeout=None)
     if provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
-        return ChatAnthropic(api_key=api_key, model=model, base_url=base_url, streaming=True)
+        return ends_when_silent(ChatAnthropic)(api_key=api_key, model=model, base_url=base_url, streaming=True, stream_chunk_timeout=None)
     if provider == "google":
         from langchain_google_genai import ChatGoogleGenerativeAI
-        return ChatGoogleGenerativeAI(api_key=api_key, model=model, base_url=base_url, streaming=True)
+        return ends_when_silent(ChatGoogleGenerativeAI)(api_key=api_key, model=model, base_url=base_url, streaming=True)
     if provider == "groq":
         from langchain_groq import ChatGroq
-        return ChatGroq(api_key=api_key, model=model, base_url=base_url, streaming=True)
+        return ends_when_silent(ChatGroq)(api_key=api_key, model=model, base_url=base_url, streaming=True)
     # A local Ollama needs no key, its cloud does.
     from langchain_ollama import ChatOllama
-    return ChatOllama(model=model, base_url=base_url, client_kwargs={"auth": _ollama_auth(api_key)})
+    return ends_when_silent(ChatOllama)(model=model, base_url=base_url, client_kwargs={"auth": _ollama_auth(api_key)})
 
 
 def get_llm_for(api_key_row, connect: bool = True) -> BaseChatModel:

@@ -12,6 +12,8 @@ Inside a chat, the clock at the top right shows earlier chats with the same agen
 
 Enter sends, and Shift+Enter starts a new line. Add images and PDFs with the paper clip, by dropping them on the box or by pasting. While the agent is writing, the send button becomes **Stop**. A chat works on one request at a time, so if it is open twice, the second one asks you to wait.
 
+Some models think for minutes before their first word. If a model sends nothing at all for 4 minutes, the chat stops waiting and says so. Send your message again, or try another model.
+
 ## Follow the work
 
 Between your message and the answer, each thing the agent did has a line: a skill it read, a tool it used, a task it handed over, a file it wrote. Open a line for the details.
