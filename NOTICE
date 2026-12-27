@@ -21,7 +21,14 @@ This project includes code derived from:
 
   The original software was licensed under the MIT License.
   Substantial modifications have been made for integration into this project.
-  
+
+- shadcn/ui by shadcn, used under MIT License
+  Source: https://github.com/shadcn-ui/ui
+  Copyright (c) 2023 shadcn
+
+  The original software was licensed under the MIT License.
+  Its components in src/web/src/shared/ui have been modified for this project.
+
 --------------------------------------------------------------------
 
 If you believe a required attribution is missing, please open an issue at:
