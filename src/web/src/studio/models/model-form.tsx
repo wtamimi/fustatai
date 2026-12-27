@@ -120,7 +120,7 @@ export function ModelForm({ model, onClose, onSaved }: { model?: ApiKey; onClose
                 {(control) => <Input {...control} type="url" value={draft.base_url} onChange={(e) => set({ base_url: e.target.value })} placeholder="https://api.example.com/v1" className="font-mono" />}
               </Field>
               <Field label={optionalKey ? "API key (optional)" : "API key"} error={errors.secret_key} hint={keyHint}>
-                {(control) => <Input {...control} type="password" autoComplete="off" value={draft.secret_key} onChange={(e) => set({ secret_key: e.target.value })} placeholder={model?.key_state === "saved" && !moved ? "Saved" : "The API key from your provider"} />}
+                {(control) => <Input {...control} type="text" autoComplete="off" spellCheck={false} autoCapitalize="off" className="[-webkit-text-security:disc]" value={draft.secret_key} onChange={(e) => set({ secret_key: e.target.value })} placeholder={model?.key_state === "saved" && !moved ? "Saved" : "The API key from your provider"} />}
               </Field>
             </>
           )}
