@@ -58,6 +58,8 @@ src/
 | Tool servers | `src/orchestrator/src/orchestrator/core/mcp_service.py`, `src/web/src/studio/tools/` |
 | The team canvas | `src/web/src/studio/teams/` |
 | The menu | `src/web/src/shared/layout/navigation.ts` |
+| The top bar and its back button | `src/web/src/shared/layout/app-header.tsx` |
+| The question before unsaved changes are lost | `src/web/src/shared/lib/use-leave-guard.ts` |
 | Colors, light and dark | `src/web/src/app/globals.css` |
 | Icons for agents | `src/web/src/shared/brand/icon-presets.json` and its copy, `src/orchestrator/src/core/icon_presets.json`. Keep the two the same |
 | The default user and the samples | `src/orchestrator/scripts/seed.py` |

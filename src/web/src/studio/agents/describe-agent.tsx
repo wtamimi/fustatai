@@ -97,7 +97,7 @@ export function DescribeAgent({ library, onEdit }: DescribeAgentProps) {
     try {
       const agent = await agentsApi.create(draft);
       await refresh();
-      router.push(`/studio/agents/${agent.id}`);
+      router.replace(`/studio/agents/${agent.id}`); // Back goes to where they came from, not to an empty form
     } catch (error) {
       toast.error(apiErrorMessage(error, "Could not save the agent"));
       setBusy(null);

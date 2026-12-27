@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useState } from "react";
 import { Check, Loader2, Rocket, Save } from "lucide-react";
 import { HeaderTitle, PageHeader } from "@/shared/layout/app-header";
+import { useLeaveGuard } from "@/shared/lib/use-leave-guard";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/dialog";
@@ -33,25 +34,7 @@ export function BuilderHeader({ tile, name, id, published, category, dirty, atRi
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(category);
 
-  useEffect(() => {
-    if (!atRisk) return;
-    const onUnload = (event: BeforeUnloadEvent) => event.preventDefault();
-    // Links inside the app don't unload the page, so they need their own question.
-    const onLink = (event: MouseEvent) => {
-      const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
-      if (!link || link.target === "_blank" || event.ctrlKey || event.metaKey) return;
-      if (!window.confirm("Leave without saving your changes?")) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    };
-    window.addEventListener("beforeunload", onUnload);
-    document.addEventListener("click", onLink, true);
-    return () => {
-      window.removeEventListener("beforeunload", onUnload);
-      document.removeEventListener("click", onLink, true);
-    };
-  }, [atRisk]);
+  useLeaveGuard(atRisk);
 
   const publish = async (value: boolean) => {
     if (await onPublish(value, picked)) setOpen(false);
