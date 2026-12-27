@@ -1,0 +1,22 @@
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you build?
+      description: An agent, a team, a skill, a tool, or a change to FustatAI. A picture helps.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How can others try it?
+      description: The role, task and instructions, or the skill's text. Leave out keys and anything private.
+  - type: input
+    id: model
+    attributes:
+      label: Which model does it run on?
+  - type: textarea
+    id: learned
+    attributes:
+      label: What did you learn?
+      description: What surprised you, or what you would do differently.

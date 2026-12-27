@@ -1,25 +1,43 @@
-from pydantic import BaseModel
+from typing import Literal
 from uuid import UUID
-from typing import Optional
-#from src.schemas.model_definition import ModelDefinition
+from pydantic import BaseModel, Field, model_validator
+from src.core.encryption import Lost
+from src.schemas.common import OrmModel
+
+SUPPORTED_PROVIDERS = ["openai", "anthropic", "google", "gemini", "groq", "ollama", "practice"]
+
+
+def needs_key(provider: str) -> bool:
+    """Ollama may have a key, for its cloud, but works without one."""
+    return not provider.strip().lower().startswith(("ollama", "practice"))
+
 
 class ApiKeyBase(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=100)
     provider_name: str
     model_name: str
-    base_url: Optional[str] = None
-    secret_key: str
-    #model_definition_id: UUID
+    base_url: str | None = None
+
 
 class ApiKeyCreate(ApiKeyBase):
-    pass
+    secret_key: str = ""
+
 
 class ApiKeyUpdate(ApiKeyBase):
-    pass
+    # Leave empty to keep the stored secret. It is needed again when the provider or the address changes.
+    secret_key: str | None = None
 
-class ApiKey(ApiKeyBase):
+
+class ApiKey(ApiKeyBase, OrmModel):
+    """Never carries the key itself, only whether there is one."""
     id: UUID
-    #model_definition: ModelDefinition
+    # lost: there is one, but it can't be read any more and has to be entered again
+    key_state: Literal["saved", "none", "lost"]
 
-    class Config:
-        from_attributes = True
+    @model_validator(mode="before")
+    @classmethod
+    def _without_key(cls, row):
+        if isinstance(row, (dict, cls)):
+            return row
+        fields = {name: getattr(row, name) for name in ("id", "name", "provider_name", "model_name", "base_url")}
+        return fields | {"key_state": "lost" if isinstance(row.secret_key, Lost) else "saved" if row.secret_key else "none"}

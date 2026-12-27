@@ -1,0 +1,17 @@
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from src.core.security import hash_password
+from src.models.user import User
+
+
+async def get_user_by_username(db: AsyncSession, username: str) -> User | None:
+    result = await db.execute(select(User).where(func.lower(User.username) == username.strip().lower()))
+    return result.scalar_one_or_none()
+
+
+async def create_user(db: AsyncSession, username: str, password: str, display_name: str | None = None) -> User:
+    user = User(username=username, password_hash=hash_password(password), display_name=display_name or username)
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    return user

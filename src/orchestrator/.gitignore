@@ -2,6 +2,8 @@
 data/*.db*
 fileserver/*
 data/*.sqlite*
+logs/*
+!logs/.gitkeep
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -197,3 +199,5 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+# sample data written by scripts/seed.py
+data/fileserver/

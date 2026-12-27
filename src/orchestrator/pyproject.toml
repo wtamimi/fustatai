@@ -1,28 +1,47 @@
 [project]
 name = "Fustat-Orchestrator"
-version = "0.1.0"
+version = "2.0.0"
 description = "FustatAI - Orchestration Service"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "aiosqlite>=0.22.1",
-    "alembic>=1.18.5",
-    "asyncpg>=0.31.0",
-    "fastapi>=0.139.2",
-    "langchain>=1.3.14",
-    "langchain-anthropic>=1.5.0",
-    "langchain-core>=1.5.0",
-    "langchain-google-genai>=4.3.1",
-    "langchain-groq>=1.1.3",
-    "langchain-mcp-adapters>=0.3.0",
-    "langchain-ollama>=1.1.0",
-    "langchain-openai>=1.4.0",
-    "langgraph>=1.2.9",
-    "langgraph-checkpoint-sqlite>=3.1.0",
-    "langgraph-supervisor>=0.0.31",
-    "langsmith>=0.10.10",
-    "psycopg2-binary>=2.9.12",
-    "python-dotenv>=1.2.2",
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "cryptography>=51.0.1",
+    "deepagents>=0.7.56",
+    "fastapi>=0.168.4",
+    "langchain>=1.7.1",
+    "langchain-anthropic>=1.9.3",
+    "langchain-core>=1.9.6",
+    "langchain-google-genai>=4.6.1",
+    "langchain-groq>=1.2.1",
+    "langchain-mcp-adapters>=0.3.2",
+    "langchain-ollama>=1.2.0",
+    "langchain-openai>=1.8.11",
+    "langgraph>=1.3.6",
+    "langgraph-checkpoint-postgres>=3.3.0",
+    "langsmith>=0.18.3",
+    "mcp>=1.30.0",
+    "psycopg[binary,pool]>=3.3.11",
+    "pwdlib[argon2]>=0.4.2",
+    "pyjwt>=2.15.1",
+    "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.37",
+    "pyyaml>=6.0.5",
+    "sqlalchemy[asyncio]>=2.1.10",
     "uuid6>=2025.0.1",
-    "uvicorn>=0.51.0",
+    "uvicorn>=0.58.0",
 ]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
