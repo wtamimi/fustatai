@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Markdown } from "@/hub/chat/markdown";
 import { apiErrorMessage } from "@/shared/api/client";
 import { HeaderTitle, PageHeader } from "@/shared/layout/app-header";
+import { useLeaveGuard } from "@/shared/lib/use-leave-guard";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Field } from "@/shared/ui/field";
@@ -29,19 +30,27 @@ const STARTER = `# Skill title
 2. Second step.
 `;
 
+const BLANK: SkillInput = { name: "", description: "", content: STARTER, files: {} };
+
 function slugify(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
 }
 
 /** A skill in the Agent Skills format on the left, and a test run of the saved version on the right. */
 export function SkillEditor({ skill, onSaved }: { skill?: Skill; onSaved: (skill: Skill) => void }) {
-  const [draft, setDraft] = useState({ name: skill?.name ?? "", description: skill?.description ?? "", content: skill?.content ?? STARTER });
-  const [files, setFiles] = useState<[string, string][]>(Object.entries(skill?.files ?? {}));
+  const [draft, setDraft] = useState(() => {
+    const { name, description, content } = skill ?? BLANK;
+    return { name, description, content };
+  });
+  const [files, setFiles] = useState<[string, string][]>(Object.entries((skill ?? BLANK).files));
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
 
   const body: SkillInput = { ...draft, files: Object.fromEntries(files.filter(([path]) => path.trim()).map(([path, text]) => [path.trim(), text])) };
-  const dirty = !skill || JSON.stringify(body) !== JSON.stringify({ name: skill.name, description: skill.description, content: skill.content, files: skill.files });
+  const { name, description, content, files: savedFiles } = skill ?? BLANK;
+  const changed = JSON.stringify(body) !== JSON.stringify({ name, description, content, files: savedFiles });
+  const dirty = !skill || changed;
+  useLeaveGuard(changed);
 
   const set = (key: keyof typeof draft) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setDraft({ ...draft, [key]: event.target.value });

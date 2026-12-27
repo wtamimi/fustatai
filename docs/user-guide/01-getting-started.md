@@ -35,7 +35,9 @@ The menu on the left is the same on every page.
 
 ![Home once you have agents](images/04-home.png)
 
-The button at the top left of a page folds the menu to icons. **Change password** and **Sign out** are at the bottom of the menu.
+The button at the top left of a page folds the menu to icons. Hold the mouse over an icon to see its name. **Change password** and **Sign out** are at the bottom of the menu.
+
+Inside a chat, an agent, a team or a skill, the arrow beside the title takes you **back** to the page you came from. If you opened it from a link or in a new tab, the arrow goes to its list, such as **Agents**. If you have changes that aren't saved, FustatAI asks before you leave.
 
 Signing out ends your session on this device. Changing your password signs you out everywhere else. If other people can open your FustatAI, change the password of the default user too.
 
