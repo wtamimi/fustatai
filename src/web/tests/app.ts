@@ -63,6 +63,10 @@ export function newTeam(page: Page, model: Row, name: string, agents: Row[]) {
   });
 }
 
+/** An embedding model that matches words, so it needs no download. */
+export const newEmbeddings = (page: Page) =>
+  api(page, "POST", "/api-keys/", { name: "Test embeddings", kind: "embedding", provider_name: "practice", model_name: "practice" });
+
 async function newAccount(page: Page): Promise<Account> {
   const username = await signUp(page);
   const model = await api(page, "POST", "/api-keys/", { name: "Test model", provider_name: "practice", model_name: "practice" });

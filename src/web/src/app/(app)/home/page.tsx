@@ -90,7 +90,7 @@ export default function HomePage() {
   useEffect(() => {
     setPicked(localStorage.getItem(LAST_USED));
     createClient().threads.search({ limit: 12 }).then(setRecent).catch(() => setRecent([]));
-    apiKeysApi.getApiKeys().then((keys) => setHasModel(keys.length > 0)).catch(() => {});
+    apiKeysApi.getChatModels().then((keys) => setHasModel(keys.length > 0)).catch(() => {});
   }, []);
 
   const published = assistants?.filter((a) => a.published) ?? [];

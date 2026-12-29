@@ -1,4 +1,4 @@
-import { BookOpenCheck, Bot, Cpu, Home, type LucideIcon, MessagesSquare, Network, Plug } from "lucide-react";
+import { BookOpenCheck, Bot, Cpu, Home, LibraryBig, type LucideIcon, MessagesSquare, Network, Plug } from "lucide-react";
 
 export interface NavItem {
   title: string;
@@ -15,6 +15,7 @@ export const NAVIGATION: { title?: string; items: NavItem[] }[] = [
       { title: "Agents", url: "/studio/agents", icon: Bot },
       { title: "Teams", url: "/studio/teams", icon: Network },
       { title: "Skills", url: "/studio/skills", icon: BookOpenCheck },
+      { title: "Knowledge", url: "/studio/knowledge", icon: LibraryBig },
       { title: "Tools", url: "/studio/tools", icon: Plug },
       { title: "Models", url: "/studio/models", icon: Cpu },
     ],

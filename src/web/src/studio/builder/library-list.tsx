@@ -22,7 +22,7 @@ interface LibraryListProps<T> {
   children: (item: T, view: View) => ReactNode;
 }
 
-/** What the Skills, Tools and Models pages list, with its loading, error and empty states. */
+/** What the Skills, Knowledge, Tools and Models pages list, with its loading, error and empty states. */
 export function LibraryList<T>({ page, items, error, empty, children }: LibraryListProps<T>) {
   const [view] = useView(page);
   if (error) return <p className="text-destructive">{error}</p>;

@@ -195,7 +195,7 @@ export function Chat({ assistant, compact = false, disabledReason }: ChatProps) 
               {blocks.map((block) => {
                 if (block.type === "human") return <HumanMessage key={block.key} message={block.message} />;
                 if (block.type === "steps") return <Steps key={block.key} steps={block.steps} onOpenDocument={setOpenPath} />;
-                return <Answer key={block.key} message={block.message} text={block.text} canRepeat={block === lastAnswer && !isWaiting} />;
+                return <Answer key={block.key} message={block.message} text={block.text} sources={block.sources} canRepeat={block === lastAnswer && !isWaiting} />;
               })}
               {thinking && <Thinking />}
               {requests.map((request, i) => {

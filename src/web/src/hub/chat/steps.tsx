@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, BookOpenCheck, FileText, FolderSearch, Hand, ListTodo, type LucideIcon, Wrench } from "lucide-react";
+import { Bot, BookOpenCheck, FileText, FolderSearch, Hand, LibraryBig, ListTodo, type LucideIcon, Wrench } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
 import {
   Trace, TraceCollapsible, TraceCollapsibleContent, TraceCollapsibleTrigger, TraceDescription, TraceIcon, TraceLine, TraceTitle,
@@ -9,7 +9,7 @@ import { Markdown } from "./markdown";
 import { Decision, describeStep, Step } from "./transcript";
 
 const ICONS: Record<ReturnType<typeof describeStep>["kind"], LucideIcon> = {
-  plan: ListTodo, skill: BookOpenCheck, file: FileText, look: FolderSearch, agent: Bot, document: FileText, tool: Wrench,
+  plan: ListTodo, skill: BookOpenCheck, file: FileText, look: FolderSearch, search: LibraryBig, agent: Bot, document: FileText, tool: Wrench,
 };
 const DECIDED: Record<Decision["decision"], string> = { accept: "You allowed it", edit: "You edited it", response: "You replied instead", ignore: "You skipped it" };
 

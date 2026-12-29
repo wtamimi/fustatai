@@ -1,4 +1,5 @@
 import { ApiKey } from './api-keys-2';
+import { KnowledgeBaseSummary } from './knowledge';
 import { McpServer } from './mcp-servers';
 import { SkillSummary } from './skills';
 
@@ -12,6 +13,11 @@ export interface AgentMcpServer {
 export interface AgentSkill {
   skill_id: string;
   skill: SkillSummary;
+}
+
+export interface AgentKnowledgeBase {
+  knowledge_base_id: string;
+  knowledge_base: KnowledgeBaseSummary;
 }
 
 export interface AgentSubAgent {
@@ -36,6 +42,7 @@ export interface Agent {
   api_key: ApiKey;
   mcp_servers: AgentMcpServer[];
   skills: AgentSkill[];
+  knowledge_bases: AgentKnowledgeBase[];
   sub_agents: AgentSubAgent[];
 }
 
@@ -53,6 +60,7 @@ export interface AgentRequest {
   api_key_id: string;
   mcp_servers: { mcp_server_id: string }[];
   skills: { skill_id: string }[];
+  knowledge_bases: { knowledge_base_id: string }[];
   sub_agents: { sub_agent_id: string }[];
 }
 
@@ -69,5 +77,6 @@ export interface AgentDraft {
   agent_type: AgentType;
   mcp_server_ids: string[];
   skill_ids: string[];
+  knowledge_base_ids: string[];
   sub_agent_ids: string[];
 }

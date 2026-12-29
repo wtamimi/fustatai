@@ -12,7 +12,8 @@ import { FileBlock } from "./composer";
 import { CopyButton } from "./copy-button";
 import { Markdown } from "./markdown";
 import { STREAM_MODE, useChat } from "./stream";
-import { contentText } from "./transcript";
+import { Sources } from "./sources";
+import { contentText, type Source } from "./transcript";
 
 const ON_HOVER = "opacity-0 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100 max-md:opacity-100";
 
@@ -75,7 +76,7 @@ export function HumanMessage({ message }: { message: ChatMessage }) {
   );
 }
 
-export function Answer({ message, text, canRepeat }: { message: ChatMessage; text: string; canRepeat: boolean }) {
+export function Answer({ message, text, sources, canRepeat }: { message: ChatMessage; text: string; sources?: Source[]; canRepeat: boolean }) {
   const { stream } = useChat();
   const again = () => stream.submit(undefined, {
     checkpoint: stream.getMessagesMetadata(message)?.firstSeenState?.parent_checkpoint,
@@ -85,6 +86,7 @@ export function Answer({ message, text, canRepeat }: { message: ChatMessage; tex
     <Message>
       <MessageContent>
         <Markdown>{text}</Markdown>
+        {sources && <Sources sources={sources} />}
         <MessageFooter className={cn(ON_HOVER, "-ml-2")}>
           <CopyButton text={text} label="Copy the answer" />
           {canRepeat && <Button variant="ghost" size="icon-sm" aria-label="Write it again" title="Write it again" disabled={stream.isLoading} onClick={again}><RefreshCw /></Button>}

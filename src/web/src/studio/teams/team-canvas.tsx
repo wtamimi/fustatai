@@ -5,7 +5,7 @@ import { createContext, DragEvent, useContext, useEffect, useMemo, useState } fr
 import {
   Background, BackgroundVariant, Controls, Edge, Handle, Node, NodeProps, Position, ReactFlow, ReactFlowProvider, useNodesState, useReactFlow,
 } from "@xyflow/react";
-import { BookOpenCheck, Plug } from "lucide-react";
+import { BookOpenCheck, LibraryBig, Plug } from "lucide-react";
 import { AgentTile, TeamTile } from "@/shared/brand/tiles";
 import { cn } from "@/shared/lib/utils";
 import type { CapabilityKind } from "@/studio/builder/capabilities";
@@ -24,6 +24,7 @@ export interface CanvasCard {
   memberIcons?: string[];
   skills: string[];
   tools: string[];
+  knowledge: string[];
 }
 
 export const DRAG_TYPE = "application/x-fustat-item";
@@ -49,10 +50,11 @@ function CardNode({ id }: NodeProps) {
         </div>
       </div>
       <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{card.description}</p>
-      {(card.skills.length > 0 || card.tools.length > 0) && (
+      {card.skills.length + card.tools.length + card.knowledge.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5 border-t pt-3">
           {card.skills.map((s) => <span key={s} className="inline-flex max-w-full items-center gap-1 rounded-full bg-skill-soft px-2 py-0.5 text-xs text-skill"><BookOpenCheck className="size-3 shrink-0" /><span className="truncate">{s}</span></span>)}
           {card.tools.map((t) => <span key={t} className="inline-flex max-w-full items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground"><Plug className="size-3 shrink-0" /><span className="truncate">{t}</span></span>)}
+          {card.knowledge.map((k) => <span key={k} className="inline-flex max-w-full items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground"><LibraryBig className="size-3 shrink-0" /><span className="truncate">{k}</span></span>)}
         </div>
       )}
       {isLead && <Handle type="source" position={Position.Bottom} className={HANDLE} isConnectable={false} />}
@@ -155,7 +157,7 @@ function Canvas({ cards, positions, onPlaces, selected, dragging, onSelect, onMo
         </ReactFlow>
         {(dragging || cards.length === 1) && (
           <div className="pointer-events-none absolute inset-x-6 bottom-16 mx-auto max-w-sm rounded-xl border-2 border-dashed border-primary/60 bg-accent/95 px-4 py-5 text-center font-medium text-accent-foreground">
-            {!dragging ? "Add the agents this team needs" : dragging.kind === "agent" ? "Drop it anywhere to add it to the team" : dragging.kind === "tool" ? "Drop it on the agent that should use it" : "Drop it on the lead or an agent"}
+            {!dragging ? "Add the agents this team needs" : dragging.kind === "agent" ? "Drop it anywhere to add it to the team" : dragging.kind === "skill" ? "Drop it on the lead or an agent" : "Drop it on the agent that should use it"}
           </div>
         )}
       </div>

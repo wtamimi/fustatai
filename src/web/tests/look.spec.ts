@@ -3,7 +3,7 @@
  * and nothing is wider than the screen, also with long names and Arabic text.
  */
 import type { Page } from "@playwright/test";
-import { type Account, answers, api, control, expect, newAgent, newTeam, noDialog, press, say, see, test } from "./app";
+import { type Account, answers, api, control, expect, fill, newAgent, newEmbeddings, newTeam, noDialog, press, say, see, test } from "./app";
 
 const SCREENS = {
   computer: { viewport: { width: 1440, height: 900 } },
@@ -151,6 +151,47 @@ for (const [screen, use] of Object.entries(SCREENS)) {
       await page.goto(`/studio/teams/${account.team.id}`);
       await press(page, "Try the team");
       await check(page, "trying a team");
+    });
+
+    test("knowledge and its sources", async ({ page, account, expectErrors }) => {
+      expectErrors(/400/); // a spreadsheet is refused
+      const model = await newEmbeddings(page);
+      const word = "averylongword".repeat(12);
+      const knowledge = await api(page, "POST", "/knowledge-bases/", { name: `Company policies ${word}`.slice(0, 100), description: `${word} سياسة الإجازات`, api_key_id: model.id });
+      const agent = await newAgent(page, account.model, "Policy Clerk", { knowledge_bases: [{ knowledge_base_id: knowledge.id }] });
+      await page.goto(`/studio/knowledge/${knowledge.id}`);
+      await check(page, "an empty knowledge base");
+      await page.getByLabel("Files to add").setInputFiles([
+        { name: `${word}.md`, mimeType: "text/markdown", buffer: Buffer.from(`# Leave\n\nThirty days of leave a year. ${word}`) },
+        { name: "سياسة الإجازات.txt", mimeType: "text/plain", buffer: Buffer.from("يحق للموظف إجازة سنوية مدتها ثلاثون يوما. leave") },
+        { name: `${word}.xlsx`, mimeType: "text/plain", buffer: Buffer.from("x") },
+      ]);
+      await api(page, "POST", `/knowledge-bases/${knowledge.id}/pages`, { url: `http://127.0.0.1:9/${word}` });
+      await see(page, "wasn't added");
+      await see(page, "Try again");
+      await expect(page.getByRole("list", { name: "Documents" })).not.toContainText(/Waiting|Reading/);
+      await check(page, "documents");
+      if (screen === "phone") await press(page, "Try a search", "radio");
+      await fill(page, "A question your documents answer", "leave");
+      await press(page, "Search");
+      await see(page, "The closest passages");
+      await check(page, "a search");
+      await visit(page, "/studio/knowledge", "Company policies");
+      await press(page, "List", "radio");
+      await visit(page, "/studio/knowledge", "1 failed");
+      await press(page, "New knowledge base");
+      await check(page, "the knowledge form");
+      await press(page, "Connect another");
+      await check(page, "the embedding model form");
+      await page.goto(`/studio/agents/${agent.id}`);
+      await press(page, "Add a skill, tool or knowledge");
+      await check(page, "what an agent can use");
+      await page.goto(`/hub/c/${agent.id}`);
+      await say(page, "Search for leave");
+      await expect(page.getByRole("region", { name: "Sources" })).toBeVisible();
+      await check(page, "sources");
+      await page.getByRole("region", { name: "Sources" }).getByRole("button").first().click();
+      await check(page, "a source");
     });
   });
 }

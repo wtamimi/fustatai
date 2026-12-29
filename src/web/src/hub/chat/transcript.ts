@@ -19,11 +19,25 @@ export interface Step {
   agent?: string;
   decision?: Decision;
   documents: string[];
+  /** The knowledge base it searched, when the result says so. */
+  searched?: string;
+}
+
+/** A passage that a search returned. */
+export interface Source {
+  knowledge_base: string;
+  document_id: string;
+  document: string;
+  /** Of a web page. */
+  url?: string | null;
+  read_at?: string | null;
+  page?: number | null;
+  text: string;
 }
 
 export type Block =
   | { type: "human"; key: string; message: Message }
-  | { type: "answer"; key: string; message: Message; text: string }
+  | { type: "answer"; key: string; message: Message; text: string; sources?: Source[] }
   | { type: "steps"; key: string; steps: Step[] };
 
 /** Results we send for calls that never got one; the chat shows those calls as stopped. */
@@ -50,7 +64,7 @@ interface DocumentVersion {
   content: string;
 }
 
-function artifactOf(message: Message): { documents?: DocumentVersion[]; agent?: string } & Partial<Decision> {
+function artifactOf(message: Message): { documents?: DocumentVersion[]; sources?: Source[]; agent?: string } & Partial<Decision> {
   const artifact = message.type === "tool" ? (message as ToolMessage).artifact : null;
   return artifact && typeof artifact === "object" ? artifact : {};
 }
@@ -103,9 +117,20 @@ export function buildBlocks(messages: Message[], { isLoading, waiting, members }
     if (!waiting.length) return isLoading ? "running" : "stopped";
     return allPlaced && !waiting.some((request) => waitsOn(call, request, members)) ? "answered" : "waiting";
   };
+  // What the searches of one turn returned goes under the answer that ends it.
+  let sources: Source[] = [];
+  const endTurn = () => {
+    const last = blocks[blocks.length - 1];
+    if (last?.type === "answer" && sources.length) last.sources = sources;
+    sources = [];
+  };
   messages.forEach((message, index) => {
     const key = message.id ?? `${message.type}-${index}`;
-    if (message.type === "human") blocks.push({ type: "human", key, message });
+    if (message.type === "human") {
+      endTurn();
+      blocks.push({ type: "human", key, message });
+    }
+    if (message.type === "tool") sources = [...sources, ...(artifactOf(message).sources ?? [])];
     if (message.type !== "ai") return;
     const text = contentText(message.content);
     if (text.trim()) blocks.push({ type: "answer", key, message, text });
@@ -120,6 +145,7 @@ export function buildBlocks(messages: Message[], { isLoading, waiting, members }
         agent: agentOf(call, members, artifact.agent) ?? undefined,
         decision: artifact.decision ? { decision: artifact.decision, args: artifact.args } : undefined,
         documents: (artifact.documents ?? []).map((d) => d.path),
+        searched: [...new Set(artifact.sources?.map((s) => s.knowledge_base))].join(" and ") || undefined,
       };
     });
     if (!steps.length) return;
@@ -127,7 +153,34 @@ export function buildBlocks(messages: Message[], { isLoading, waiting, members }
     if (last?.type === "steps") last.steps.push(...steps);
     else blocks.push({ type: "steps", key: `${key}-steps`, steps });
   });
+  endTurn();
   return blocks;
+}
+
+export interface SourceDocument {
+  id: string;
+  name: string;
+  knowledge: string;
+  url: string | null;
+  readAt: string | null;
+  pages: number[];
+  passages: Source[];
+}
+
+/** The passages by document, each one once, in the order the searches returned them. */
+export function groupSources(sources: Source[]): SourceDocument[] {
+  const documents = new Map<string, SourceDocument>();
+  for (const source of sources) {
+    const doc = documents.get(source.document_id) ?? {
+      id: source.document_id, name: source.document, knowledge: source.knowledge_base, readAt: source.read_at ?? null, pages: [], passages: [],
+      url: /^https?:\/\//i.test(source.url ?? "") ? source.url! : null,
+    };
+    if (doc.passages.some((p) => p.text === source.text && p.page === source.page)) continue;
+    doc.passages.push(source);
+    if (source.page && !doc.pages.includes(source.page)) doc.pages = [...doc.pages, source.page].sort((a, b) => a - b);
+    documents.set(doc.id, doc);
+  }
+  return [...documents.values()];
 }
 
 export interface ChatDocument {
@@ -169,7 +222,7 @@ const str = (value: unknown) => (typeof value === "string" ? value : "");
 const firstLine = (value: unknown) => str(value).split("\n")[0].trim();
 
 /** One line per tool call, in words: what the agent does or did. */
-export function describeStep({ name, args, state, agent, decision }: Pick<Step, "name" | "args" | "state" | "agent" | "decision">): { kind: "plan" | "skill" | "file" | "look" | "agent" | "document" | "tool"; title: string; detail?: string } {
+export function describeStep({ name, args, state, agent, decision, searched }: Pick<Step, "name" | "args" | "state" | "agent" | "decision" | "searched">): { kind: "plan" | "skill" | "file" | "look" | "search" | "agent" | "document" | "tool"; title: string; detail?: string } {
   const open = state !== "done" && state !== "error";
   const say = (doing: string, done: string) => (open ? doing : done);
   const path = str(args.file_path ?? args.path).replace(/^\//, "");
@@ -192,6 +245,10 @@ export function describeStep({ name, args, state, agent, decision }: Pick<Step, 
       return { kind: "file", title: say(`Editing ${path}`, `Edited ${path}`) };
     case "ls": case "glob": case "grep":
       return { kind: "look", title: say("Looking through its files", "Looked through its files") };
+    case "search_knowledge": {
+      const where = searched ?? (str(args.knowledge_base) || "its knowledge");
+      return { kind: "search", title: say(`Searching ${where}`, `Searched ${where}`), detail: firstLine(args.question) };
+    }
     case "write_document":
       return { kind: "document", title: say(`Writing ${str(args.filename) || "a document"}`, `Wrote ${str(args.filename)}`) };
     case "task": {

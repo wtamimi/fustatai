@@ -16,7 +16,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Textarea } from "@/shared/ui/textarea";
-import { AsksFirst, CapabilityIcon, fromHelper, fromSkill, fromTool } from "@/studio/builder/capabilities";
+import { AsksFirst, CapabilityIcon, fromHelper, fromKnowledge, fromSkill, fromTool } from "@/studio/builder/capabilities";
 import { ModelSelect } from "@/studio/builder/model-select";
 import type { Library } from "@/studio/hooks/use-library";
 import { agentsApi } from "@/studio/lib/api/agents";
@@ -74,12 +74,13 @@ export function DescribeAgent({ library, onEdit }: DescribeAgentProps) {
     // On a phone the draft appears below the form.
     requestAnimationFrame(() => card.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
     try {
-      const { mcp_server_ids, skill_ids, sub_agent_ids, ...fields } = await agentsApi.aiGenerate(text.trim(), model);
+      const { mcp_server_ids, skill_ids, knowledge_base_ids, sub_agent_ids, ...fields } = await agentsApi.aiGenerate(text.trim(), model);
       setDraft({
         ...blankAgent(fields.agent_type, draft?.icon ?? suggestIcon((assistants ?? []).flatMap((a) => a.icon ?? [])), model),
         ...fields,
         mcp_servers: mcp_server_ids.map((mcp_server_id) => ({ mcp_server_id })),
         skills: skill_ids.map((skill_id) => ({ skill_id })),
+        knowledge_bases: knowledge_base_ids.map((knowledge_base_id) => ({ knowledge_base_id })),
         sub_agents: sub_agent_ids.map((sub_agent_id) => ({ sub_agent_id })),
       });
     } catch (error) {
@@ -107,6 +108,7 @@ export function DescribeAgent({ library, onEdit }: DescribeAgentProps) {
   const uses = draft && [
     ...library.tools.filter((t) => draft.mcp_servers.some((m) => m.mcp_server_id === t.id)).map(fromTool),
     ...library.skills.filter((s) => draft.skills.some((x) => x.skill_id === s.id)).map(fromSkill),
+    ...library.knowledge.filter((k) => draft.knowledge_bases.some((x) => x.knowledge_base_id === k.id)).map(fromKnowledge),
     ...agents.filter((a) => draft.sub_agents.some((x) => x.sub_agent_id === a.id)).map(fromHelper),
   ];
   const part = (title: string, children: React.ReactNode) => (

@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
 import { BuilderHeader } from "@/studio/builder/builder-header";
-import { AddButton, AddDialog, CapabilityCard, CapabilityKind, fromHelper, fromSkill, fromTool } from "@/studio/builder/capabilities";
+import { AddButton, AddDialog, CapabilityCard, CapabilityKind, fromHelper, fromKnowledge, fromSkill, fromTool } from "@/studio/builder/capabilities";
 import { ModelSelect } from "@/studio/builder/model-select";
 import { SplitView } from "@/studio/builder/split-view";
 import { UseFromCode } from "@/studio/builder/use-from-code";
@@ -33,6 +33,7 @@ export function agentRequest(agent: Agent): AgentRequest {
     icon: agent.icon, api_key_id: agent.api_key_id,
     mcp_servers: agent.mcp_servers.map((m) => ({ mcp_server_id: m.mcp_server_id })),
     skills: agent.skills.map((s) => ({ skill_id: s.skill_id })),
+    knowledge_bases: agent.knowledge_bases.map((k) => ({ knowledge_base_id: k.knowledge_base_id })),
     sub_agents: agent.sub_agents.map((s) => ({ sub_agent_id: s.sub_agent_id })),
   };
 }
@@ -41,7 +42,7 @@ export function agentRequest(agent: Agent): AgentRequest {
 export function blankAgent(type: AgentType, icon: string, modelId: string): AgentRequest {
   return {
     name: "", description: "", role: "", task: "", instructions: "", publish_as_app: false, app_type: "Productivity", agent_type: type,
-    settings: { documents: true }, icon, api_key_id: modelId, mcp_servers: [], skills: [], sub_agents: [],
+    settings: { documents: true }, icon, api_key_id: modelId, mcp_servers: [], skills: [], knowledge_bases: [], sub_agents: [],
   };
 }
 
@@ -72,6 +73,7 @@ export function AgentBuilder({ agent, initial, library }: AgentBuilderProps) {
   const isDeep = draft.agent_type === "deep";
   const skillIds = draft.skills.map((s) => s.skill_id);
   const toolIds = draft.mcp_servers.map((m) => m.mcp_server_id);
+  const knowledgeIds = draft.knowledge_bases.map((k) => k.knowledge_base_id);
   const helperIds = draft.sub_agents.map((s) => s.sub_agent_id);
   const helpers = agents.filter((a) => a.agent_type !== "deep" && a.id !== agent?.id);
 
@@ -79,12 +81,14 @@ export function AgentBuilder({ agent, initial, library }: AgentBuilderProps) {
     const next = (ids: string[]) => (on ? [...ids.filter((x) => x !== id), id] : ids.filter((x) => x !== id));
     if (kind === "skill") set({ skills: next(skillIds).map((skill_id) => ({ skill_id })) });
     else if (kind === "tool") set({ mcp_servers: next(toolIds).map((mcp_server_id) => ({ mcp_server_id })) });
+    else if (kind === "knowledge") set({ knowledge_bases: next(knowledgeIds).map((knowledge_base_id) => ({ knowledge_base_id })) });
     else set({ sub_agents: next(helperIds).map((sub_agent_id) => ({ sub_agent_id })) });
   };
 
   const using = [
     ...library.skills.filter((s) => skillIds.includes(s.id)).map(fromSkill),
     ...library.tools.filter((t) => toolIds.includes(t.id)).map(fromTool),
+    ...library.knowledge.filter((k) => knowledgeIds.includes(k.id)).map(fromKnowledge),
     ...(isDeep ? helpers.filter((h) => helperIds.includes(h.id)).map(fromHelper) : []),
   ];
 
@@ -160,14 +164,15 @@ export function AgentBuilder({ agent, initial, library }: AgentBuilderProps) {
           <h2 id="uses" className="text-lg font-medium">What it can use</h2>
           <AddDialog
             title="What it can use"
-            description={isDeep ? "Skills, tools, and other agents it can hand tasks to." : "Skills it reads when needed, and tools it can call."}
+            description={isDeep ? "Skills, tools, knowledge to search, and other agents it can hand tasks to." : "Skills it reads when needed, tools it can call and knowledge it can search."}
             onToggle={toggle}
             groups={[
               { kind: "skill", items: library.skills.map(fromSkill), selected: skillIds },
               { kind: "tool", items: library.tools.map(fromTool), selected: toolIds },
+              { kind: "knowledge", items: library.knowledge.map(fromKnowledge), selected: knowledgeIds },
               ...(isDeep ? [{ kind: "agent" as const, items: helpers.map(fromHelper), selected: helperIds }] : []),
             ]}
-            trigger={<AddButton>{isDeep ? "Add a skill, tool or agent" : "Add a skill or tool"}</AddButton>}
+            trigger={<AddButton aria-label={isDeep ? "Add a skill, tool, knowledge or agent" : "Add a skill, tool or knowledge"}>Add</AddButton>}
           />
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

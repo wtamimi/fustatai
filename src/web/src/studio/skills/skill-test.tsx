@@ -24,7 +24,7 @@ export function SkillTest({ skill }: { skill?: Skill }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    apiKeysApi.getApiKeys().then((keys) => {
+    apiKeysApi.getChatModels().then((keys) => {
       setModels(keys);
       setModel(keys[0]?.id ?? "");
     }).catch(() => setModels([]));

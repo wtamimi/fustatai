@@ -10,16 +10,17 @@ interface ModelSelectProps {
   value: string;
   onChange: (id: string) => void;
   className?: string;
+  disabled?: boolean;
   id?: string;
   "aria-invalid"?: boolean;
   "aria-label"?: string;
   "aria-describedby"?: string;
 }
 
-export function ModelSelect({ models, value, onChange, className, ...props }: ModelSelectProps) {
+export function ModelSelect({ models, value, onChange, className, disabled, ...props }: ModelSelectProps) {
   if (!models.length) return <Button asChild variant="outline" className={className}><Link href="/studio/models"><Cpu /> Connect a model first</Link></Button>;
   return (
-    <Select value={value} onValueChange={onChange}>
+    <Select value={value} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger className={cn("min-w-0 max-w-full", className)} {...props}>
         <span className="flex min-w-0 items-center gap-2"><Cpu className="text-primary" /><span className="truncate"><SelectValue placeholder="Pick a model" /></span></span>
       </SelectTrigger>

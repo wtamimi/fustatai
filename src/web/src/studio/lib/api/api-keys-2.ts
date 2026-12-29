@@ -16,6 +16,9 @@ export const apiKeysApi = {
     return response.data;
   },
 
+  // The ones that agents and teams can run on
+  getChatModels: async (): Promise<ApiKey[]> => (await apiKeysApi.getApiKeys()).filter((model) => model.kind === "chat"),
+
   // Create a new api key
   createApiKey: async (
     data: CreateApiKeyRequest

@@ -8,12 +8,15 @@ interface Provider {
   endpoint: string;
   /** Suggestions only: any other id can be typed. From each provider's own list of models, December 2026. */
   models: string[];
+  /** Embedding models, for knowledge bases. Left out where the provider has none. */
+  embeddings?: string[];
 }
 
 export const PROVIDERS: Provider[] = [
   {
     value: "openai", label: "OpenAI", hint: "Also for servers that speak OpenAI's API: change the endpoint below.",
     endpoint: "https://api.openai.com/v1", models: ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"],
+    embeddings: ["text-embedding-3-small", "text-embedding-3-large"],
   },
   {
     value: "anthropic", label: "Anthropic",
@@ -22,6 +25,7 @@ export const PROVIDERS: Provider[] = [
   {
     value: "google", label: "Google Gemini",
     endpoint: "https://generativelanguage.googleapis.com", models: ["gemini-helium", "gemini-4-neon", "gemini-4-carbon", "gemini-3.5-flash-lite"],
+    embeddings: ["gemini-embedding-2", "gemini-embedding-001"],
   },
   {
     value: "groq", label: "Groq",
@@ -30,8 +34,9 @@ export const PROVIDERS: Provider[] = [
   {
     value: "ollama", label: "Ollama", hint: "On your own computer, pull the model first. For Ollama's cloud, change the endpoint to https://ollama.com and enter your own API key.",
     endpoint: "http://localhost:11434", models: ["qwen4", "qwen3.8", "mimo-v2.6", "lfm3"],
+    embeddings: ["embeddinggemma", "qwen3-embedding", "bge-m3"],
   },
-  { value: "practice", label: "Practice, not a real model", hint: "It follows a script, so you can try FustatAI without an API key. It costs nothing.", endpoint: "", models: [] },
+  { value: "practice", label: "Practice, not a real model", hint: "It follows a script, so you can try FustatAI without an API key. It costs nothing.", endpoint: "", models: [], embeddings: [] },
 ];
 
 export const findProvider = (value: string) => PROVIDERS.find((provider) => provider.value === value);

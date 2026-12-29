@@ -4,7 +4,7 @@ import { LayoutGrid, List } from "lucide-react";
 import { usePreference } from "@/shared/lib/use-preference";
 import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/toggle-group";
 
-export type StudioPage = "agents" | "teams" | "skills" | "tools" | "models";
+export type StudioPage = "agents" | "teams" | "skills" | "knowledge" | "tools" | "models";
 export type View = "tiles" | "list";
 
 /** Tiles or a list. Each page of the Studio remembers its own. */

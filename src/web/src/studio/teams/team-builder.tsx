@@ -17,7 +17,7 @@ import { Input } from "@/shared/ui/input";
 import { Textarea } from "@/shared/ui/textarea";
 import { agentRequest } from "@/studio/agents/agent-builder";
 import { BuilderHeader } from "@/studio/builder/builder-header";
-import { AddButton, AddDialog, Capability, CapabilityCard, CapabilityIcon, CapabilityKind, fromHelper, fromSkill, fromTool } from "@/studio/builder/capabilities";
+import { AddButton, AddDialog, Capability, CapabilityCard, CapabilityIcon, CapabilityKind, fromHelper, fromKnowledge, fromSkill, fromTool } from "@/studio/builder/capabilities";
 import { ModelSelect } from "@/studio/builder/model-select";
 import { TryPanel } from "@/studio/builder/try-panel";
 import { UseFromCode } from "@/studio/builder/use-from-code";
@@ -40,8 +40,8 @@ export interface TeamDraft {
   app_type: string;
   agents: string[];
   skills: string[];
-  /** Skills and tools of agents that were changed here; they are saved on the agent itself. */
-  changed: Record<string, { skills: string[]; tools: string[] }>;
+  /** Skills, tools and knowledge of agents that were changed here; they are saved on the agent itself. */
+  changed: Record<string, { skills: string[]; tools: string[]; knowledge: string[] }>;
   positions: Positions;
 }
 
@@ -91,13 +91,13 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
     setDraft((before) => ({ ...before, ...change }));
     setErrors((before) => ({ ...before, ...Object.fromEntries(Object.keys(change).map((key) => [key, undefined])) }));
   };
-  const linksOf = (agent: Agent) => draft.changed[agent.id] ?? { skills: agent.skills.map((s) => s.skill_id), tools: agent.mcp_servers.map((m) => m.mcp_server_id) };
+  const linksOf = (agent: Agent) => draft.changed[agent.id] ?? { skills: agent.skills.map((s) => s.skill_id), tools: agent.mcp_servers.map((m) => m.mcp_server_id), knowledge: agent.knowledge_bases.map((k) => k.knowledge_base_id) };
   const members = draft.agents.map((id) => agents.find((a) => a.id === id)).filter((a) => a !== undefined);
   const current = members.find((a) => agentNodeId(a.id) === selected);
   const name = draft.name || "New team";
   const memberIcons = members.map((m) => m.icon);
 
-  /** Gives a skill, tool or agent to the lead or to one of its agents, or takes it back. */
+  /** Gives a skill, tool, knowledge base or agent to the lead or to one of its agents, or takes it back. */
   const assign = (target: string, kind: CapabilityKind, id: string, on: boolean) => {
     if (kind === "agent") {
       set({ agents: flip(draft.agents, id, on) });
@@ -107,11 +107,13 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
     const agent = members.find((a) => agentNodeId(a.id) === target);
     if (!agent) {
       if (kind === "tool") toast.info("Tools go on an agent", { description: "The lead hands work over instead of calling tools." });
+      else if (kind === "knowledge") toast.info("Knowledge goes on an agent", { description: "The lead hands work over instead of searching." });
       else set({ skills: flip(draft.skills, id, on) });
       return;
     }
     const links = linksOf(agent);
-    const next = kind === "skill" ? { ...links, skills: flip(links.skills, id, on) } : { ...links, tools: flip(links.tools, id, on) };
+    const part = kind === "skill" ? "skills" : kind === "tool" ? "tools" : "knowledge";
+    const next = { ...links, [part]: flip(links[part], id, on) };
     set({ changed: { ...draft.changed, [agent.id]: next } });
   };
 
@@ -125,7 +127,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
       assign(target, item.kind, item.id, true);
       if (item.kind === "skill" || target !== LEAD) setSelected(target);
     } else {
-      toast.info(item.kind === "tool" ? "Drop it on the agent that should use it" : "Drop it on the lead or an agent");
+      toast.info(item.kind === "skill" ? "Drop it on the lead or an agent" : "Drop it on the agent that should use it");
     }
   };
 
@@ -147,6 +149,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
           ...agentRequest(agent),
           skills: links.skills.map((skill_id) => ({ skill_id })),
           mcp_servers: links.tools.map((mcp_server_id) => ({ mcp_server_id })),
+          knowledge_bases: links.knowledge.map((knowledge_base_id) => ({ knowledge_base_id })),
         });
       }
       const { agents: agentIds, skills, positions, changed, ...fields } = next;
@@ -177,12 +180,12 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
   const nameOf = (list: { id: string; name: string }[], ids: string[]) => list.filter((x) => ids.includes(x.id)).map((x) => x.name);
   const cards: CanvasCard[] = [
     {
-      id: LEAD, name, kind: "Lead", icon: draft.icon, memberIcons, tools: [], skills: nameOf(library.skills, draft.skills),
+      id: LEAD, name, kind: "Lead", icon: draft.icon, memberIcons, tools: [], knowledge: [], skills: nameOf(library.skills, draft.skills),
       description: draft.description || "Reads the request, hands out the work and puts the answers together",
     },
     ...members.map((a) => ({
       id: agentNodeId(a.id), name: a.name, kind: KIND_LABEL[a.agent_type], icon: a.icon, description: a.description,
-      skills: nameOf(library.skills, linksOf(a).skills), tools: nameOf(library.tools, linksOf(a).tools),
+      skills: nameOf(library.skills, linksOf(a).skills), tools: nameOf(library.tools, linksOf(a).tools), knowledge: nameOf(library.knowledge, linksOf(a).knowledge),
     })),
   ];
 
@@ -191,6 +194,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
     { title: "Agents", items: agents.map(fromHelper) },
     { title: "Skills", items: library.skills.map(fromSkill) },
     { title: "Tools", items: library.tools.map(fromTool) },
+    { title: "Knowledge", items: library.knowledge.map(fromKnowledge) },
   ].map((g) => ({ ...g, items: g.items.filter((i) => i.name.toLowerCase().includes(term)) }));
 
   const list = (title: string, kind: CapabilityKind, all: Capability[], ids: string[], target: string, empty: string, add: string): ReactNode => (
@@ -244,6 +248,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
       </div>
       {list("Skills", "skill", library.skills.map(fromSkill), linksOf(current).skills, selected, "None yet. Drop one on the card, or add it here.", "Add skills")}
       {list("Tools", "tool", library.tools.map(fromTool), linksOf(current).tools, selected, "None yet. Drop one on the card, or add it here.", "Add tools")}
+      {list("Knowledge", "knowledge", library.knowledge.map(fromKnowledge), linksOf(current).knowledge, selected, "None yet. Drop one on the card, or add it here.", "Add knowledge")}
       <div>
         <h3 className="mb-1 font-medium">Model</h3>
         <p className="text-sm text-muted-foreground">{current.api_key?.name}, {current.api_key?.model_name}</p>
@@ -276,7 +281,7 @@ export function TeamBuilder({ team, initial, library }: TeamBuilderProps) {
       <aside aria-label="Things to add" className="flex w-60 shrink-0 flex-col border-r max-lg:hidden">
         <div className="space-y-3 border-b p-4">
           <h2 className="font-medium">Drag onto the canvas</h2>
-          <Input aria-label="Find an agent, skill or tool" placeholder="Find" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input aria-label="Find an agent, skill, tool or knowledge" placeholder="Find" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
           {palette.map((group) => (

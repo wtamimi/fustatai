@@ -106,7 +106,7 @@ test("two actions with one name are refused, and a prefix solves it", async ({ p
   await api(page, "POST", "/mcp-servers/", { name: "Second echo", transport: "stdio", mode: "supervised", config_json: ECHO });
   const add = async () => {
     await page.goto(`/studio/agents/${account.clerk.id}`);
-    await press(page, "Add a skill or tool");
+    await press(page, "Add a skill, tool or knowledge");
     await press(page, "Second echo", "checkbox");
     await press(page, "Done");
     await noDialog(page);

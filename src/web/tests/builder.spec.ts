@@ -46,7 +46,7 @@ test("an empty field stops the save and says what is missing", async ({ page, ac
 
 test("skills, tools and documents can be added and taken off", async ({ page, account }) => {
   await open(page, account.scribe);
-  await press(page, "Add a skill or tool");
+  await press(page, "Add a skill, tool or knowledge");
   await press(page, "meeting-notes", "checkbox");
   await press(page, "Done");
   await noDialog(page);
@@ -66,7 +66,7 @@ test("a blank deep agent with a helper, and back to a plain agent", async ({ pag
   await fill(page, "Your role is…", "a planner");
   await fill(page, "Your task is…", "to plan");
   await fill(page, "How it works", "Plan first.");
-  await press(page, "Add a skill, tool or agent");
+  await press(page, "Add a skill, tool, knowledge or agent");
   await press(page, account.clerk.name, "checkbox");
   await expect(control(page, account.deep.name, "checkbox")).toHaveCount(0); // a deep agent can't be a helper
   await press(page, "Done");

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ReactNode, useState } from "react";
-import { BookOpenCheck, FileText, Hand, Plug, Plus, Search, X } from "lucide-react";
+import { BookOpenCheck, FileText, Hand, LibraryBig, Plug, Plus, Search, X } from "lucide-react";
 import { AgentTile } from "@/shared/brand/tiles";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
@@ -11,10 +11,11 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Input } from "@/shared/ui/input";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/shared/ui/item";
 import type { Agent } from "@/studio/lib/types/agents";
+import type { KnowledgeBaseSummary } from "@/studio/lib/types/knowledge";
 import type { McpServer } from "@/studio/lib/types/mcp-servers";
 import type { Skill } from "@/studio/lib/types/skills";
 
-export type CapabilityKind = "skill" | "tool" | "agent" | "documents";
+export type CapabilityKind = "skill" | "tool" | "knowledge" | "agent" | "documents";
 
 export interface Capability {
   kind: CapabilityKind;
@@ -33,12 +34,16 @@ export const fromTool = (tool: McpServer): Capability => ({
   kind: "tool", id: tool.id, name: tool.name, description: tool.description, asksFirst: tool.mode === "supervised",
   note: tool.mode === "supervised" ? "Tool, asks you first" : "Tool, runs on its own",
 });
+export const fromKnowledge = (knowledge: KnowledgeBaseSummary): Capability =>
+  ({ kind: "knowledge", id: knowledge.id, name: knowledge.name, description: knowledge.description, note: "Knowledge, searched when needed" });
 export const fromHelper = (agent: Pick<Agent, "id" | "name" | "icon"> & { description?: string | null }): Capability =>
   ({ kind: "agent", id: agent.id, name: agent.name, description: agent.description, note: "Agent, gets handed tasks", icon: agent.icon });
 
+const ICONS = { skill: BookOpenCheck, tool: Plug, knowledge: LibraryBig, documents: FileText };
+
 export function CapabilityIcon({ item, small }: { item: Pick<Capability, "kind" | "icon">; small?: boolean }) {
   if (item.kind === "agent") return <AgentTile icon={item.icon ?? "teal-star"} className={small ? "size-7" : "size-9"} />;
-  const Icon = item.kind === "skill" ? BookOpenCheck : item.kind === "tool" ? Plug : FileText;
+  const Icon = ICONS[item.kind];
   return <ItemMedia variant={item.kind === "skill" ? "skill" : "icon"} className={small ? "size-7" : undefined}><Icon /></ItemMedia>;
 }
 
@@ -66,6 +71,7 @@ export function CapabilityCard({ item, onRemove, action }: { item: Capability; o
 const SECTION: Record<CapabilityKind, { title: string; empty: string; href: string; create: string }> = {
   skill: { title: "Skills", empty: "You have no skills yet.", href: "/studio/skills/new", create: "Write a skill" },
   tool: { title: "Tools", empty: "You have no tools yet.", href: "/studio/tools", create: "Connect a tool" },
+  knowledge: { title: "Knowledge", empty: "You have no knowledge bases yet.", href: "/studio/knowledge", create: "New knowledge base" },
   agent: { title: "Agents", empty: "You have no other agents yet.", href: "/studio/agents/new", create: "New agent" },
   documents: { title: "", empty: "", href: "", create: "" },
 };
@@ -78,7 +84,7 @@ interface AddDialogProps {
   trigger: ReactNode;
 }
 
-/** Ticks skills, tools or agents on and off. Changes show at once behind it and are kept on Save. */
+/** Ticks skills, tools, knowledge or agents on and off. Changes show at once behind it and are kept on Save. */
 export function AddDialog({ title, description, groups, onToggle, trigger }: AddDialogProps) {
   const [search, setSearch] = useState("");
   const term = search.trim().toLowerCase();
