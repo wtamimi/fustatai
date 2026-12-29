@@ -19,6 +19,7 @@ class AgentSpec(BaseModel):
     )
     mcp_server_names: list[str] = Field(default_factory=list, description="Names of useful MCP servers from the catalog, if any")
     skill_names: list[str] = Field(default_factory=list, description="Names of useful skills from the catalog, if any")
+    knowledge_base_names: list[str] = Field(default_factory=list, description="Names of knowledge bases from the catalog that it should search, if any")
     sub_agent_names: list[str] = Field(default_factory=list, description="For deep agents only: names of existing agents to use as sub-agents")
 
 
@@ -32,11 +33,11 @@ def _pick(names: list[str], catalog: list) -> list[UUID]:
     return picked
 
 
-async def generate_agent(api_key, user_prompt: str, mcp_servers: list, skills: list, agents: list) -> dict:
+async def generate_agent(api_key, user_prompt: str, mcp_servers: list, skills: list, knowledge_bases: list, agents: list) -> dict:
     """Return a draft (dict for schemas.agent.AgentDraft). Nothing is saved."""
     model = get_llm_for(api_key)
     structured = model.with_structured_output(AgentSpec)
-    spec: AgentSpec = await structured.ainvoke(build_prompt(user_prompt, mcp_servers, skills, agents))
+    spec: AgentSpec = await structured.ainvoke(build_prompt(user_prompt, mcp_servers, skills, knowledge_bases, agents))
     standard_agents = [a for a in agents if a.agent_type != "deep"]
     instructions = "\n".join(f"{i}. {step.strip()}" for i, step in enumerate(spec.instructions, start=1))
     return {
@@ -48,5 +49,6 @@ async def generate_agent(api_key, user_prompt: str, mcp_servers: list, skills: l
         "agent_type": spec.agent_type,
         "mcp_server_ids": _pick(spec.mcp_server_names, mcp_servers),
         "skill_ids": _pick(spec.skill_names, skills),
+        "knowledge_base_ids": _pick(spec.knowledge_base_names, knowledge_bases),
         "sub_agent_ids": _pick(spec.sub_agent_names, standard_agents) if spec.agent_type == "deep" else [],
     }

@@ -3,6 +3,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 from src.schemas.api_key import ApiKey
 from src.schemas.common import Icon, OrmModel
+from src.schemas.knowledge import KnowledgeBaseSummary
 from src.schemas.mcp_server import McpServer
 from src.schemas.skill import SkillSummary
 
@@ -23,6 +24,14 @@ class AgentSkillBase(BaseModel):
 
 class AgentSkill(AgentSkillBase, OrmModel):
     skill: SkillSummary
+
+
+class AgentKnowledgeBaseBase(BaseModel):
+    knowledge_base_id: UUID
+
+
+class AgentKnowledgeBase(AgentKnowledgeBaseBase, OrmModel):
+    knowledge_base: KnowledgeBaseSummary
 
 
 class AgentSubAgentBase(BaseModel):
@@ -56,6 +65,7 @@ class AgentBase(BaseModel):
     api_key_id: UUID
     mcp_servers: List[AgentMcpServerBase] = []
     skills: List[AgentSkillBase] = []
+    knowledge_bases: List[AgentKnowledgeBaseBase] = []
     sub_agents: List[AgentSubAgentBase] = []
 
 
@@ -72,6 +82,7 @@ class Agent(AgentBase, OrmModel):
     api_key: ApiKey
     mcp_servers: List[AgentMcpServer] = []
     skills: List[AgentSkill] = []
+    knowledge_bases: List[AgentKnowledgeBase] = []
     sub_agents: List[AgentSubAgent] = []
 
 
@@ -90,4 +101,5 @@ class AgentDraft(BaseModel):
     agent_type: AgentType = "standard"
     mcp_server_ids: List[UUID] = []
     skill_ids: List[UUID] = []
+    knowledge_base_ids: List[UUID] = []
     sub_agent_ids: List[UUID] = []

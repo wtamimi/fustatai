@@ -5,7 +5,7 @@ from sqlalchemy.orm import selectinload
 from src.crud.agent import agent_load_options
 from src.crud.common import ensure_owned, library_changed
 from src.models.agent import Agent
-from src.models.api_key import ApiKey
+from src.models.api_key import CHAT, ApiKey
 from src.models.orchestrator import Orchestrator, OrchestratorSubAgent
 from src.models.skill import OrchestratorSkill, Skill
 
@@ -21,7 +21,7 @@ def orchestrator_load_options():
 
 
 async def _validate_links(db: AsyncSession, data: dict, owner_id: UUID):
-    await ensure_owned(db, ApiKey, [data.get("api_key_id")], owner_id, "LLM connection")
+    await ensure_owned(db, ApiKey, [data.get("api_key_id")], owner_id, "LLM connection", ApiKey.kind == CHAT)
     await ensure_owned(db, Agent, [a["agent_id"] for a in data.get("agents", [])], owner_id, "agent")
     await ensure_owned(db, Skill, [s["skill_id"] for s in data.get("skills", [])], owner_id, "skill")
 

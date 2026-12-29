@@ -9,6 +9,7 @@ from deepagents.middleware.subagents import SubAgent
 
 from src.models.agent import Agent as DbAgent
 from src.orchestrator.core.agent_ids import agent_key
+from src.orchestrator.core.knowledge import knowledge_tools
 from src.orchestrator.core.llm_provider import get_llm_for
 from src.orchestrator.core.mcp_service import get_mcp_servers_tools
 from src.orchestrator.core.skills_service import (
@@ -25,7 +26,7 @@ async def _sub_agent_spec(db_agent: DbAgent, connect: bool) -> SubAgent:
         "name": agent_key(db_agent),
         "description": f"{db_agent.name}. {(db_agent.description or db_agent.role).strip()}",
         "system_prompt": sub_agent_prompt(db_agent),
-        "tools": tools,
+        "tools": [*tools, *knowledge_tools(db_agent)],
         "model": get_llm_for(db_agent.api_key, connect),
     }
     if db_agent.skills:
@@ -51,7 +52,7 @@ async def get_deep_agent(db_agent: DbAgent, checkpointer=None, connect: bool = T
 
     return create_deep_agent(
         model=model,
-        tools=tools,
+        tools=[*tools, *knowledge_tools(db_agent)],
         system_prompt=system_prompt,
         # deepagents no longer plans by default; the todo list shows the plan in the Hub.
         middleware=[TodoListMiddleware()],

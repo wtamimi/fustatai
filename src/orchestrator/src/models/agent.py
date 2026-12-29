@@ -30,6 +30,7 @@ class Agent(OwnedModel):
 
     mcp_servers = relationship("AgentMcpServer", cascade="all, delete-orphan")
     skills = relationship("AgentSkill", cascade="all, delete-orphan")
+    knowledge_bases = relationship("AgentKnowledgeBase", cascade="all, delete-orphan")
     # Sub-agents used by a deep agent through its task tool
     sub_agents = relationship(
         "AgentSubAgent",

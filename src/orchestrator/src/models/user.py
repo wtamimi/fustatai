@@ -14,7 +14,7 @@ class User(Base):
     display_name = Column(String(100))
     # "!" is no password at all: nobody can sign in until scripts/seed.py or scripts/set_password.py sets one.
     password_hash = Column(String(255), nullable=False)
-    # Goes up with every change to the user's agents, teams, skills, tools or models
+    # Goes up with every change to the user's agents, teams, skills, knowledge bases, tools or models
     library_version = Column(Integer, nullable=False, default=0, server_default='0')
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     last_login_at = Column(DateTime(timezone=True))

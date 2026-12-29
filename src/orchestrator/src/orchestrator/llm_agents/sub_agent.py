@@ -1,9 +1,10 @@
-"""Standard agents: a LangChain tool-calling agent with MCP tools and skills."""
+"""Standard agents: a LangChain tool-calling agent with MCP tools, skills and knowledge."""
 from langchain.agents import create_agent
 
 from src.models.agent import Agent as DbAgent
 from src.orchestrator.core.agent_ids import agent_key
 from src.orchestrator.core.documents import write_document, writes_documents
+from src.orchestrator.core.knowledge import knowledge_tools
 from src.orchestrator.core.llm_provider import get_llm_for
 from src.orchestrator.core.mcp_service import get_mcp_servers_tools
 from src.orchestrator.core.skills_service import skills_middleware_for_standard_agent
@@ -24,7 +25,7 @@ async def get_sub_agent(db_agent: DbAgent, checkpointer=None, connect: bool = Tr
         model=model,
         name=agent_key(db_agent),
         system_prompt=get_system_prompt(db_agent),
-        tools=[*tools, *skill_tools],
+        tools=[*tools, *knowledge_tools(db_agent), *skill_tools],
         middleware=middleware,
         checkpointer=checkpointer,
     )

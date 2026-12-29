@@ -5,7 +5,8 @@ from sqlalchemy.orm import selectinload
 from src.core.icons import pick_icon
 from src.crud.common import OwnershipError, ensure_owned, join_names, library_changed
 from src.models.agent import AGENT_TYPE_DEEP, Agent, AgentMcpServer, AgentSubAgent
-from src.models.api_key import ApiKey
+from src.models.api_key import CHAT, ApiKey
+from src.models.knowledge import AgentKnowledgeBase, KnowledgeBase
 from src.models.mcp_server import McpServer
 from src.models.orchestrator import Orchestrator, OrchestratorSubAgent
 from src.models.skill import AgentSkill, Skill
@@ -17,6 +18,7 @@ def agent_load_options(depth: int = 1):
         selectinload(Agent.api_key),
         selectinload(Agent.mcp_servers).selectinload(AgentMcpServer.mcp_server),
         selectinload(Agent.skills).selectinload(AgentSkill.skill),
+        selectinload(Agent.knowledge_bases).selectinload(AgentKnowledgeBase.knowledge_base).selectinload(KnowledgeBase.api_key),
     ]
     sub = selectinload(Agent.sub_agents).selectinload(AgentSubAgent.sub_agent)
     if depth > 0:
@@ -27,9 +29,10 @@ def agent_load_options(depth: int = 1):
 
 
 async def _validate_links(db: AsyncSession, data: dict, owner_id: UUID, agent_id: UUID | None = None):
-    await ensure_owned(db, ApiKey, [data.get("api_key_id")], owner_id, "LLM connection")
+    await ensure_owned(db, ApiKey, [data.get("api_key_id")], owner_id, "LLM connection", ApiKey.kind == CHAT)
     await ensure_owned(db, McpServer, [m["mcp_server_id"] for m in data.get("mcp_servers", [])], owner_id, "MCP server")
     await ensure_owned(db, Skill, [s["skill_id"] for s in data.get("skills", [])], owner_id, "skill")
+    await ensure_owned(db, KnowledgeBase, [k["knowledge_base_id"] for k in data.get("knowledge_bases", [])], owner_id, "knowledge base")
     sub_ids = [s["sub_agent_id"] for s in data.get("sub_agents", [])]
     await ensure_owned(db, Agent, sub_ids, owner_id, "sub-agent")
     if agent_id is not None and agent_id in {UUID(str(s)) for s in sub_ids}:
@@ -46,13 +49,14 @@ def _set_links(agent_id: UUID, data: dict) -> list:
     links = []
     links += [AgentMcpServer(agent_id=agent_id, mcp_server_id=m["mcp_server_id"]) for m in data.get("mcp_servers", [])]
     links += [AgentSkill(agent_id=agent_id, skill_id=s["skill_id"]) for s in data.get("skills", [])]
+    links += [AgentKnowledgeBase(agent_id=agent_id, knowledge_base_id=k["knowledge_base_id"]) for k in data.get("knowledge_bases", [])]
     if data.get("agent_type") == AGENT_TYPE_DEEP:
         links += [AgentSubAgent(agent_id=agent_id, sub_agent_id=s["sub_agent_id"]) for s in data.get("sub_agents", [])]
     return links
 
 
 def _columns(data: dict) -> dict:
-    return {k: v for k, v in data.items() if k not in ("mcp_servers", "skills", "sub_agents")}
+    return {k: v for k, v in data.items() if k not in ("mcp_servers", "skills", "knowledge_bases", "sub_agents")}
 
 
 async def create_agent(db: AsyncSession, data: dict, owner_id: UUID, actor: str):
@@ -93,7 +97,7 @@ async def update_agent(db: AsyncSession, agent_id: UUID | str, data: dict, owner
     for field, value in _columns(data).items():
         setattr(db_agent, field, value)
     db_agent.modified_by = actor
-    for model in (AgentMcpServer, AgentSkill, AgentSubAgent):
+    for model in (AgentMcpServer, AgentSkill, AgentKnowledgeBase, AgentSubAgent):
         await db.execute(delete(model).where(model.agent_id == agent_uuid))
     await db.flush()
     db.add_all(_set_links(agent_uuid, data))

@@ -10,6 +10,7 @@ from src.api.deps import CurrentUser, actor
 from src.core.database import get_db
 from src.crud.api_key import get_api_key
 from src.crud.skill import create_skill, delete_skill, get_all_skills, get_skill, get_skill_by_name, update_skill
+from src.models.api_key import CHAT
 from src.models.user import User
 from src.orchestrator.core.skills_service import build_skill_md, parse_skill_upload
 from src.orchestrator.helpers.utils import reason
@@ -97,7 +98,7 @@ async def test(skill_id: UUID, body: SkillTestRequest, db: AsyncSession = Depend
     if not skill:
         raise HTTPException(status_code=404, detail="Skill not found")
     api_key = await get_api_key(db, body.api_key_id, user.id)
-    if not api_key:
+    if not api_key or api_key.kind != CHAT:
         raise HTTPException(status_code=400, detail="Unknown model")
     await db.close()  # the model can take a while
     try:

@@ -4,7 +4,7 @@ write a complete, practical specification for it.
 - Keep the name short and specific.
 - Write instructions as clear, actionable steps the agent follows every time.
 - Choose 'deep' only for long, multi-step work that benefits from planning, notes and sub-agents.
-- Only pick MCP servers, skills and sub-agents that appear in the catalog below and clearly help.
+- Only pick MCP servers, skills, knowledge bases and sub-agents that appear in the catalog below and clearly help.
   Pick none if nothing fits."""
 
 
@@ -15,11 +15,12 @@ def _catalog(title: str, items: list) -> str:
     return f"{title}:\n" + "\n".join(lines)
 
 
-def build_prompt(user_prompt: str, mcp_servers: list, skills: list, agents: list) -> list[dict]:
+def build_prompt(user_prompt: str, mcp_servers: list, skills: list, knowledge_bases: list, agents: list) -> list[dict]:
     standard_agents = [a for a in agents if getattr(a, "agent_type", "standard") != "deep"]
     catalog = "\n\n".join([
         _catalog("MCP servers", mcp_servers),
         _catalog("Skills", skills),
+        _catalog("Knowledge bases (the user's own documents)", knowledge_bases),
         _catalog("Existing agents (possible sub-agents for a deep agent)", standard_agents),
     ])
     return [

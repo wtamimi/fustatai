@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from src.models.orchestrator import Orchestrator as DbOrchestrator
 from src.orchestrator.core.agent_ids import agent_key, ask_tool_name
 from src.orchestrator.core.documents import collect_documents
+from src.orchestrator.core.knowledge import collect_sources
 from src.orchestrator.core.llm_provider import get_llm_for
 from src.orchestrator.core.skills_service import skills_middleware_for_standard_agent
 from src.orchestrator.llm_agents.deep_agent import get_deep_agent
@@ -38,7 +39,7 @@ def sub_agent_tool(db_agent, graph) -> StructuredTool:
         text = final_text(result.get("messages"))
         if documents:
             text += "\n\n(Documents the user can now read beside the chat: " + ", ".join(d["path"] for d in documents) + ")"
-        return text, {"documents": documents, "agent": db_agent.name}
+        return text, {"documents": documents, "sources": collect_sources(result.get("messages")), "agent": db_agent.name}
 
     description = (db_agent.description or db_agent.role or db_agent.name).strip()
     return StructuredTool.from_function(

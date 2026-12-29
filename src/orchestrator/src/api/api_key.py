@@ -6,7 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.api.deps import CurrentUser, actor
 from src.core.database import get_db
-from src.crud.api_key import KeyNeeded, create_api_key, delete_api_key, get_api_key, get_api_keys, update_api_key
+from src.crud.api_key import (
+    KeyNeeded, ModelInUse, NoEmbeddings, create_api_key, delete_api_key, get_api_key, get_api_keys, update_api_key,
+)
 from src.models.user import User
 from src.schemas.api_key import SUPPORTED_PROVIDERS, ApiKey, ApiKeyCreate, ApiKeyUpdate
 
@@ -36,7 +38,7 @@ async def read_api_key(key_id: UUID, db: AsyncSession = Depends(get_db), user: U
 async def create(key: ApiKeyCreate, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     try:
         created = await create_api_key(db, key, user.id, actor(user))
-    except KeyNeeded as error:
+    except (KeyNeeded, NoEmbeddings) as error:
         raise HTTPException(status_code=400, detail=str(error))
     except IntegrityError:
         raise HTTPException(status_code=409, detail="You already have a model connection with that name")
@@ -48,8 +50,10 @@ async def create(key: ApiKeyCreate, db: AsyncSession = Depends(get_db), user: Us
 async def update(key_id: UUID, key: ApiKeyUpdate, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     try:
         updated = await update_api_key(db, key_id, key, user.id, actor(user))
-    except KeyNeeded as error:
+    except (KeyNeeded, NoEmbeddings) as error:
         raise HTTPException(status_code=400, detail=str(error))
+    except ModelInUse as error:
+        raise HTTPException(status_code=409, detail=str(error))
     except IntegrityError:
         raise HTTPException(status_code=409, detail="You already have a model connection with that name")
     if not updated:
@@ -63,7 +67,7 @@ async def delete(key_id: UUID, db: AsyncSession = Depends(get_db), user: User = 
     try:
         deleted = await delete_api_key(db, key_id, user.id)
     except IntegrityError:
-        raise HTTPException(status_code=409, detail="An agent or team still runs on this model. Give it another model first.")
+        raise HTTPException(status_code=409, detail="An agent, team or knowledge base still uses this model. Give it another one first.")
     if not deleted:
         raise HTTPException(status_code=404, detail="API Key not found")
     logger.info("%s deleted model %r (%s)", user.username, deleted.name, key_id)

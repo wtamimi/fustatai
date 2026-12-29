@@ -9,8 +9,10 @@ from src.core.database import get_db
 from src.crud.agent import AgentInUse, create_agent, delete_agent, get_agent, get_all_agents, update_agent
 from src.crud.api_key import get_api_key
 from src.crud.common import OwnershipError
+from src.crud.knowledge import get_all_knowledge_bases
 from src.crud.mcp_server import get_all_mcp_servers
 from src.crud.skill import get_all_skills
+from src.models.api_key import CHAT
 from src.models.user import User
 from src.orchestrator.core.tool_names import ToolNameClash
 from src.orchestrator.helpers.utils import reason
@@ -31,14 +33,15 @@ async def read_all_agents(db: AsyncSession = Depends(get_db), user: User = Curre
 async def ai_generate_agent(body: AgentGenerate, db: AsyncSession = Depends(get_db), user: User = CurrentUser):
     """Draft an agent from a description with the chosen LLM connection. The draft is not saved."""
     api_key = await get_api_key(db, body.api_key_id, user.id)
-    if not api_key:
+    if not api_key or api_key.kind != CHAT:
         raise HTTPException(status_code=400, detail="Unknown model")
     mcp_servers = await get_all_mcp_servers(db, user.id)
     skills = await get_all_skills(db, user.id)
+    knowledge_bases = await get_all_knowledge_bases(db, user.id)
     agents = await get_all_agents(db, user.id)
     await db.close()  # the model can take a while
     try:
-        return await generate_agent(api_key, body.user_prompt, mcp_servers, skills, agents)
+        return await generate_agent(api_key, body.user_prompt, mcp_servers, skills, knowledge_bases, agents)
     except Exception as error:
         logger.exception("Could not write a draft of an agent with model %r", api_key.name)
         raise HTTPException(status_code=502, detail=f"Agent generation failed: {reason(error)}")

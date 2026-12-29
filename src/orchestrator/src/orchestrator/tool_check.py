@@ -27,7 +27,7 @@ WAIT_SECONDS = 10
 def _tools_of(agent) -> tuple:
     """Everything that decides which tools an agent has. For a saved agent or one about to be saved."""
     servers, helpers = {m.mcp_server_id for m in agent.mcp_servers}, {s.sub_agent_id for s in agent.sub_agents}
-    return agent.agent_type, bool(agent.skills), writes_documents(agent), servers, helpers
+    return agent.agent_type, bool(agent.skills), bool(agent.knowledge_bases), writes_documents(agent), servers, helpers
 
 
 async def _names(server: McpServer) -> list[str] | None:
@@ -50,7 +50,7 @@ async def check_agent_tools(db: AsyncSession, body: AgentBase, owner_id: UUID, a
         built_in |= built_in_tools(body, is_helper=True)
     agents = [(body.name, built_in, server_ids)]
     if body.agent_type == AGENT_TYPE_DEEP:
-        helpers = await db.scalars(select(Agent).options(selectinload(Agent.mcp_servers)).where(
+        helpers = await db.scalars(select(Agent).options(selectinload(Agent.mcp_servers), selectinload(Agent.knowledge_bases)).where(
             Agent.id.in_([s.sub_agent_id for s in body.sub_agents]), Agent.owner_id == owner_id))
         agents += [(h.name, built_in_tools(h, is_helper=True), [m.mcp_server_id for m in h.mcp_servers]) for h in helpers]
     wanted = {server_id for _, _, ids in agents for server_id in ids}

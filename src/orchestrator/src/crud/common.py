@@ -14,11 +14,12 @@ def join_names(names: list[str]) -> str:
     return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
 
 
-async def ensure_owned(db: AsyncSession, model, ids: Iterable, owner_id: UUID, label: str) -> None:
+async def ensure_owned(db: AsyncSession, model, ids: Iterable, owner_id: UUID, label: str, *more) -> None:
+    """more are further conditions, such as the kind of model."""
     wanted = {UUID(str(i)) for i in ids if i is not None}
     if not wanted:
         return
-    result = await db.execute(select(model.id).where(model.id.in_(wanted), model.owner_id == owner_id))
+    result = await db.execute(select(model.id).where(model.id.in_(wanted), model.owner_id == owner_id, *more))
     found = set(result.scalars().all())
     missing = wanted - found
     if missing:
@@ -26,7 +27,7 @@ async def ensure_owned(db: AsyncSession, model, ids: Iterable, owner_id: UUID, l
 
 
 async def library_changed(db: AsyncSession, owner_id: UUID) -> None:
-    """Call before committing a change to an agent, team, skill, tool or model. Agents built from the
+    """Call before committing a change to an agent, team, skill, knowledge base, tool or model. Agents built from the
     earlier version are then rebuilt, in every process of the service."""
     await db.execute(
         update(User).where(User.id == owner_id).values(library_version=User.library_version + 1)

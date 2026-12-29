@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field, model_validator
 from src.core.encryption import Lost
 from src.schemas.common import OrmModel
 
+Kind = Literal["chat", "embedding"]
 SUPPORTED_PROVIDERS = ["openai", "anthropic", "google", "gemini", "groq", "ollama", "practice"]
 
 
@@ -21,6 +22,8 @@ class ApiKeyBase(BaseModel):
 
 class ApiKeyCreate(ApiKeyBase):
     secret_key: str = ""
+    # chat: agents run on it; embedding: it reads documents for knowledge bases. It never changes afterwards.
+    kind: Kind = "chat"
 
 
 class ApiKeyUpdate(ApiKeyBase):
@@ -31,6 +34,7 @@ class ApiKeyUpdate(ApiKeyBase):
 class ApiKey(ApiKeyBase, OrmModel):
     """Never carries the key itself, only whether there is one."""
     id: UUID
+    kind: Kind = "chat"
     # lost: there is one, but it can't be read any more and has to be entered again
     key_state: Literal["saved", "none", "lost"]
 
@@ -39,5 +43,5 @@ class ApiKey(ApiKeyBase, OrmModel):
     def _without_key(cls, row):
         if isinstance(row, (dict, cls)):
             return row
-        fields = {name: getattr(row, name) for name in ("id", "name", "provider_name", "model_name", "base_url")}
+        fields = {name: getattr(row, name) for name in ("id", "kind", "name", "provider_name", "model_name", "base_url")}
         return fields | {"key_state": "lost" if isinstance(row.secret_key, Lost) else "saved" if row.secret_key else "none"}

@@ -18,7 +18,7 @@ from langchain_core.runnables import Runnable, RunnableLambda
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from pydantic import Field
 
-from src.orchestrator.core.tool_names import DEEP_TOOLS
+from src.orchestrator.core.tool_names import DEEP_TOOLS, SEARCH_TOOL
 
 LABEL = "*Practice model, not a real one: it follows a script.*"
 # What OpenAI, Anthropic, Groq and Gemini all accept as the name of a tool.
@@ -87,6 +87,12 @@ def _sample_call(tool: dict, number: int = 0) -> dict:
     return _call(tool["name"], {name: _sample(fields.get(name) or {}, number) for name in parameters.get("required") or []})
 
 
+def _said(result: ToolMessage) -> str:
+    if result.name == SEARCH_TOOL and "[1] " in result.text:  # the best passage, without what the tool says to a model
+        return " ".join(result.text.split("[1] ", 1)[1].split("\n\n[2] ")[0].split())[:400]
+    return result.text.replace(LABEL, "").strip()[:160]
+
+
 def _draft(prompt: Any) -> dict:
     """For "Write a draft" in the Studio: the fields of AgentSpec."""
     return {
@@ -126,7 +132,7 @@ class PracticeModel(BaseChatModel):
         if any(tool["name"] == "write_todos" for tool in self.tools):
             return self._deep_answer(words, text, sum(isinstance(m, AIMessage) for m in since))
         if results := [m for m in since if isinstance(m, ToolMessage)]:
-            said = " / ".join(m.text.replace(LABEL, "").strip()[:160] for m in results)
+            said = " / ".join(_said(m) for m in results)
             return AIMessage(f"Done. I got back: {said}\n\n{LABEL}")
         if calls := self._calls(words, text, messages):
             return AIMessage("", tool_calls=calls)
@@ -138,6 +144,8 @@ class PracticeModel(BaseChatModel):
         if team := [tool for tool in self.tools if tool["name"].startswith("ask_agent_")]:
             named = [tool for tool in team if self._agent_name(tool).lower() in text.lower()]
             return [_call(tool["name"], {"task": text}) for tool in named or team]
+        if "search" in words and SEARCH_TOOL in {tool["name"] for tool in self.tools}:
+            return [_call(SEARCH_TOOL, {"question": text})]
         if own := self._asked_tool(words, text):
             return [_sample_call(own, number) for number in range(2 if "twice" in words else 1)]
         names = {tool["name"] for tool in self.tools}
@@ -159,7 +167,7 @@ class PracticeModel(BaseChatModel):
 
     def _own_tools(self) -> list[dict]:
         """Those from the agent's tool servers."""
-        return [tool for tool in self.tools if tool["name"] not in DEEP_TOOLS and tool["name"] != "write_document"]
+        return [tool for tool in self.tools if tool["name"] not in DEEP_TOOLS and tool["name"] not in ("write_document", SEARCH_TOOL)]
 
     def _asked_tool(self, words: set[str], text: str) -> dict | None:
         own = self._own_tools()
@@ -173,6 +181,8 @@ class PracticeModel(BaseChatModel):
 
         done, doing, todo = "completed", "in_progress", "pending"
         script = [[plan(doing, todo, todo)], [plan(done, doing, todo)]]
+        if "search" in words and SEARCH_TOOL in {tool["name"] for tool in self.tools}:
+            script.append([_call(SEARCH_TOOL, {"question": text})])
         if own := self._asked_tool(words, text):
             script.append([_sample_call(own)])
         task = next((tool for tool in self.tools if tool["name"] == "task"), None)
@@ -187,6 +197,7 @@ class PracticeModel(BaseChatModel):
     def _hint(self) -> str:
         names = {tool["name"] for tool in self.tools}
         tries = ["use a tool"] if self._own_tools() else []
+        tries += ["search for a word from your documents"] if SEARCH_TOOL in names else []
         tries += ["read a skill"] if "read_file" in names else []
         tries += ["write a report", "make a table", "build a page"] if "write_document" in names else []
         return "Try: " + ", ".join(f"“{text}”" for text in [*tries, "answer slowly", "fail"]) + "."
