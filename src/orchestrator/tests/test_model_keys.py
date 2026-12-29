@@ -6,7 +6,7 @@ from sqlalchemy import update
 
 from src.core.database import async_session
 from src.models.api_key import ApiKey
-from src.orchestrator.core.llm_provider import get_llm
+from src.orchestrator.core.llm_provider import EMBEDDERS, get_embeddings, get_llm
 from tests.helpers import make_agent, run
 
 
@@ -77,6 +77,9 @@ def test_the_servers_own_keys_are_never_used(monkeypatch, provider):
         monkeypatch.setenv(name, "from-the-server")
     with pytest.raises(ValueError, match="no API key yet"):
         get_llm(provider, "", "a-model", "https://elsewhere.example")
+    if provider in EMBEDDERS:
+        with pytest.raises(ValueError, match="no API key yet"):
+            get_embeddings(provider, "", "a-model", "https://elsewhere.example")
 
 
 async def test_a_chat_opens_after_its_model_lost_its_key(client, user):

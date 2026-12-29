@@ -1,10 +1,13 @@
 """Every provider is called at the endpoint that the model form shows."""
+import json
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
 
 import pytest
 
-from src.orchestrator.core.llm_provider import ENDPOINTS, endpoint_for, get_llm
+from src.models.api_key import ApiKey
+from src.orchestrator.core.knowledge import explain
+from src.orchestrator.core.llm_provider import ENDPOINTS, endpoint_for, get_embeddings, get_llm
 
 
 @pytest.fixture
@@ -79,3 +82,53 @@ def test_openai_itself_counts_tokens_and_other_servers_need_not():
     own, other = get_llm("openai", "a-key", "a-model", ENDPOINTS["openai"]), get_llm("openai", "a-key", "a-model", "https://elsewhere.example/v1")
     assert own.stream_usage and own.require_finish_signal
     assert not other.stream_usage and not other.require_finish_signal
+
+
+# What each provider sends back for the texts it got.
+ANSWERS = {
+    "/v1/embeddings": lambda sent: {"object": "list", "model": "m", "usage": {"prompt_tokens": 1, "total_tokens": 1},
+                                    "data": [{"object": "embedding", "index": i, "embedding": [len(t), 1.0]} for i, t in enumerate(sent["input"])]},
+    "/v1beta/models/a-model:batchEmbedContents": lambda sent: {"embeddings": [{"values": [len(r["content"]["parts"][0]["text"]), 1.0]} for r in sent["requests"]]},
+    "/api/embed": lambda sent: {"model": "m", "embeddings": [[len(t), 1.0] for t in ([sent["input"]] if isinstance(sent["input"], str) else sent["input"])]},
+}
+
+
+@pytest.fixture
+def embedding_server():
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            sent = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            answer = ANSWERS.get(self.path.split("?")[0])
+            body = json.dumps(answer(sent) if answer else {"error": "not here"}).encode()
+            self.send_response(200 if answer else 404)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    http = HTTPServer(("127.0.0.1", 0), Handler)
+    Thread(target=http.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{http.server_port}"
+    http.shutdown()
+    http.server_close()
+
+
+@pytest.mark.parametrize("provider, path", [("openai", "/v1"), ("google", ""), ("ollama", "")])
+async def test_embeddings_come_back_in_order(embedding_server, provider, path):
+    model = get_embeddings(provider, "a-key", "a-model", embedding_server + path)
+    assert await model.aembed_documents(["one", "three", "seven"]) == [[3, 1], [5, 1], [5, 1]]
+    assert await model.aembed_query("four") == [4, 1]
+
+
+async def test_a_model_that_ollama_does_not_have(server):
+    address, _, _ = server
+    with pytest.raises(Exception) as caught:
+        await get_embeddings("ollama", "", "embeddinggemma", address).aembed_query("Hi")
+    row = ApiKey(name="Local", provider_name="ollama", model_name="embeddinggemma", base_url=address)
+    assert "ollama pull embeddinggemma" in explain(caught.value, row)
+    with pytest.raises(Exception) as caught:
+        await get_embeddings("ollama", "", "embeddinggemma", "http://127.0.0.1:1").aembed_query("Hi")
+    assert "Start it, then try again" in explain(caught.value, row)
