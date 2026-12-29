@@ -30,7 +30,8 @@ from src.core.database import async_session  # noqa: E402
 from src.core.security import hash_password  # noqa: E402
 from src.crud.thread import delete_leftover_messages  # noqa: E402
 from src.models.agent import Agent, AgentMcpServer, AgentSubAgent  # noqa: E402
-from src.models.api_key import ApiKey  # noqa: E402
+from src.models.api_key import EMBEDDING, ApiKey  # noqa: E402
+from src.models.knowledge import AgentKnowledgeBase, KnowledgeBase, KnowledgeDocument  # noqa: E402
 from src.models.mcp_server import McpServer  # noqa: E402
 from src.models.orchestrator import Orchestrator, OrchestratorSubAgent  # noqa: E402
 from src.models.skill import AgentSkill, OrchestratorSkill, Skill  # noqa: E402
@@ -80,6 +81,58 @@ SKILLS = [
         "files": {},
     },
 ]
+
+# What the sample knowledge base holds. The service reads it on its next start.
+DOCUMENTS = {
+    "The city of Fustat.md": """# The city of Fustat
+
+Fustat was the first capital of Egypt under Muslim rule. Amr ibn al-As founded it in 641, beside the Roman fortress of
+Babylon on the east bank of the Nile. Today it is part of Old Cairo.
+
+## The name
+
+Fustat is usually explained as the Arabic word for a large tent. In the well-known story, a dove had nested on Amr's tent
+when his army was ready to leave for Alexandria. He left the tent standing for her, and the city grew around it.
+
+## The mosque of Amr
+
+Amr built a mosque in the middle of the new city. It was the first one in Egypt and in Africa. It was enlarged and rebuilt
+many times, so hardly anything of the first building is left.
+
+## Newer capitals beside it
+
+Later rulers built their own quarters to the north: al-Askar in 750, al-Qatai under Ibn Tulun around 870, and al-Qahira,
+the city we call Cairo, in 969. The court moved, but Fustat stayed the place where people lived, worked and traded.
+
+## The fire of 1168
+
+In 1168 the army of Amalric, king of Jerusalem, came close. The vizier Shawar had Fustat set on fire so that it couldn't be
+used against Cairo. Parts of it were lived in again later, but it never got its old size back.
+""",
+    "Crafts and trade in Fustat.md": """# Crafts and trade in Fustat
+
+## Pottery and glass
+
+Fustat was known for its pottery, above all lustreware: a glaze with metal in it that shines like gold or copper. Its
+workshops made glass too. Digs have also found pieces of Chinese porcelain, which shows how far its trade reached.
+
+## Tall houses
+
+Travelers wrote about its tall houses. The Persian poet Nasir Khusraw came in the 1040s and described some with up to
+fourteen floors, and covered markets where lamps burned all day.
+
+## The letters in the Geniza
+
+A storeroom of the Ben Ezra Synagogue, the Cairo Geniza, kept hundreds of thousands of pieces of writing: letters,
+contracts, shopping lists and school exercises. Many are from merchants of Fustat who traded from Spain to India. Solomon
+Schechter brought most of them to Cambridge in the 1890s, where they are still studied.
+
+## Measuring the Nile
+
+On Roda Island, across from Fustat, stands the Nilometer of 861. A column in a well showed how high the river rose. The
+harvest depended on that, and so did the taxes.
+""",
+}
 
 
 async def seed(first_time: bool = False):
@@ -140,6 +193,7 @@ async def reset(session):
     await session.execute(delete(Agent).where(Agent.owner_id == DEFAULT_USER_ID))
     await session.execute(delete(Skill).where(Skill.owner_id == DEFAULT_USER_ID))
     await session.execute(delete(McpServer).where(McpServer.owner_id == DEFAULT_USER_ID))
+    await session.execute(delete(KnowledgeBase).where(KnowledgeBase.owner_id == DEFAULT_USER_ID))
     await session.execute(delete(ApiKey).where(ApiKey.owner_id == DEFAULT_USER_ID))
     await session.flush()
 
@@ -188,6 +242,7 @@ async def add_samples(session):
         AgentSkill(agent_id=researcher.id, skill_id=skills[1].id),
         AgentSubAgent(agent_id=researcher.id, sub_agent_id=briefer.id),
     ])
+    await seed_knowledge(session, practice)
     team = [note_taker, briefer]
     work = "Send meeting notes to the Note Taker and long documents to the Briefing Writer."
     if settings.allow_local_tools:
@@ -203,6 +258,26 @@ async def add_samples(session):
     await session.flush()
     session.add_all([OrchestratorSubAgent(orchestrator_id=office.id, agent_id=agent.id) for agent in team])
     session.add(OrchestratorSkill(orchestrator_id=office.id, skill_id=skills[1].id))
+
+
+async def seed_knowledge(session, model):
+    """A knowledge base with an agent that searches it, on embeddings that need no download."""
+    embeddings = owned(ApiKey, name="Practice embeddings", kind=EMBEDDING, provider_name="practice", model_name="practice",
+                       base_url=None, secret_key="")
+    session.add(embeddings)
+    await session.flush()
+    history = owned(KnowledgeBase, name="History of Fustat", api_key_id=embeddings.id,
+                    description="The old city of Fustat: how it began, its buildings, crafts and trade, and how it ended")
+    guide = owned(Agent, name="Fustat Guide", description="Answers questions about the old city of Fustat, with sources",
+                  role="a museum guide in Old Cairo", task="to answer questions about Fustat", agent_type="standard",
+                  instructions="Search your documents before you answer, and name the one you used. "
+                               "If they don't have the answer, say so.",
+                  icon="sand-compass", publish_as_app=True, app_type="Education", api_key_id=model.id)
+    session.add_all([history, guide])
+    await session.flush()
+    session.add(AgentKnowledgeBase(agent_id=guide.id, knowledge_base_id=history.id))
+    session.add_all([owned(KnowledgeDocument, knowledge_base_id=history.id, name=name, kind="md", size=len(text.encode()),
+                           unread=[[None, text]]) for name, text in DOCUMENTS.items()])
 
 
 async def seed_file_clerk(session, model):

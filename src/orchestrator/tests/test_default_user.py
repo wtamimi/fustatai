@@ -3,6 +3,7 @@ from sqlalchemy import text
 
 from scripts.seed import DEFAULT_USER_ID, reset, seed
 from src.core.database import async_session
+from src.orchestrator.core import knowledge_reader
 from tests.helpers import make_agent
 from tests.test_sessions import sign_in
 
@@ -33,6 +34,13 @@ async def test_the_seed_makes_the_user(client):
     me = (await client.get("/auth/me", headers=headers)).json()
     assert (me["username"], me["display_name"]) == ("demo", "FustatAI")
     assert "Note Taker" in await names(client, headers)
+    # The sample documents are read when the service starts.
+    await knowledge_reader.start_waiting()
+    await knowledge_reader.finish_reading()
+    [history] = (await client.get("/knowledge-bases/", headers=headers)).json()
+    found = await client.post(f"/knowledge-bases/{history['id']}/search", headers=headers, json={"question": "Which dove nested on a tent?"})
+    assert found.json()[0]["document"] == "The city of Fustat.md" and "dove" in found.json()[0]["text"]
+    await seed()  # and a second time, as a reset
 
 
 async def test_an_older_copy_keeps_its_agents(client):
