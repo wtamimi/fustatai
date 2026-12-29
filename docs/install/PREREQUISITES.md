@@ -109,8 +109,8 @@ uv --version
 Install the packages:
 
 ```bash
-# Install PostgreSQL
-sudo apt install postgresql-16 postgresql-client-16 libpq-dev -y
+# Install PostgreSQL, and pgvector for knowledge bases
+sudo apt install postgresql-16 postgresql-client-16 postgresql-16-pgvector libpq-dev -y
 ```
 
 Start the service:

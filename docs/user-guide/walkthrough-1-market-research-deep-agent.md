@@ -114,7 +114,7 @@ A deep agent can hand focused tasks to agents you pick. A competitor analyst wit
      5. Reply with one markdown table (Competitor, Offer, Price, Channels, Positioning, Sources) followed by at most five bullets on notable gaps or patterns.
      ```
 
-3. Under **What it can use**, choose **Add a skill or tool** and tick **Web Fetch**.
+3. Under **What it can use**, choose **Add** and tick **Web Fetch**.
 4. Pick your **Model**, then choose **Save**. Don't publish it: it doesn't need to be in the Hub to help another agent.
 
 ## Step 4: create the Market Research Analyst
@@ -140,7 +140,7 @@ A deep agent can hand focused tasks to agents you pick. A competitor analyst wit
 
 ![The deep agent's settings](images/w1-05-builder.png)
 
-3. Under **What it can use**, choose **Add a skill, tool or agent** and tick **market-sizing**, **Web Fetch** and **Competitor Analyst**. Inside the agent, a helper's name is written in lowercase with underscores, `competitor_analyst`, which is why the instructions use that name.
+3. Under **What it can use**, choose **Add** and tick **market-sizing**, **Web Fetch** and **Competitor Analyst**. Inside the agent, a helper's name is written in lowercase with underscores, `competitor_analyst`, which is why the instructions use that name.
 
 ![What the deep agent can use](images/w1-06-uses.png)
 

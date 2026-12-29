@@ -14,9 +14,11 @@ A model connection is one provider and one model, with its API key. Every agent 
 
 ![Connecting an OpenAI model](images/05-connect-model.png)
 
+Models for [knowledge bases](08-knowledge.md#which-embedding-model) are of another kind, which finds passages instead of writing answers. Choose **For knowledge** at the top to connect one. The two kinds stay apart: an agent's list shows only models that can chat.
+
 Your key is stored encrypted and never shown again. When you edit a connection, the **API key** field only says **Saved**. Leave it empty to keep that key. If you change the provider or the endpoint, enter the key again, because a saved key only goes to the service it was entered for.
 
-Each card shows how many agents and teams use the model. A model that is still in use can't be deleted: give those agents another model first.
+Each card shows how many agents, teams and knowledge bases use the model. A model that is still in use can't be deleted: give those agents another model first.
 
 ![The Models page](images/06-models.png)
 
@@ -32,6 +34,7 @@ Each card shows how many agents and teams use the model. A model that is still i
 Try one of these with an agent that runs on it:
 
 - "Use a tool", to see an agent ask before it acts
+- "Search for …", with a word from its documents, to see an agent use its [knowledge](08-knowledge.md)
 - "Write a report", "Make a table" or "Build a page", to see documents beside the chat
 - "Answer slowly", to see Stop
 

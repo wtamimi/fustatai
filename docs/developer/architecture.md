@@ -8,6 +8,7 @@ flowchart LR
   service --> db[(PostgreSQL)]
   service --> models[Model providers]
   service --> tools[MCP servers]
+  service --> pages[Web pages for knowledge]
 ```
 
 - The **browser** only talks to the web app. The session token sits in an httpOnly cookie, and `/api/proxy/*` adds it to each call to the service.
@@ -35,7 +36,7 @@ PostgreSQL holds everything. The models are in `src/orchestrator/src/models/`.
 |---|---|
 | `auth` | `user`, `session` (one row for each sign-in) |
 | `config` | `api_key`, `mcp_server` |
-| `agents` | `agent`, `orchestrator`, `skill`, and the tables that link them |
+| `agents` | `agent`, `orchestrator`, `skill`, `knowledge_base`, `knowledge_document`, `knowledge_chunk` (passages with their vectors), and the tables that link them |
 | `runtime` | `thread`: a chat's owner, title and status |
 | `public` | `version`, and LangGraph's `checkpoint*` tables, which hold the messages |
 
@@ -43,7 +44,13 @@ PostgreSQL holds everything. The models are in `src/orchestrator/src/models/`.
 
 **Everything belongs to one user.** Each table has an `owner_id`, and every query filters by it. Someone else's id gets a 404. There are no roles.
 
-**An edit works from the next message on.** Each change raises `library_version` on the user, in the same transaction. A kept graph is only used while its version is still the current one, also when several copies of the service run. That's why a change to an agent, team, skill, tool or model has to call `library_changed()`.
+**An edit works from the next message on.** Each change raises `library_version` on the user, in the same transaction. A kept graph is only used while its version is still the current one, also when several copies of the service run. That's why a change to an agent, team, skill, tool, model or knowledge base has to call `library_changed()`. Documents don't: agents look them up at each search.
+
+**Knowledge is searched in one place.** `find()` in `core/knowledge.py` is the only search, and it always stays inside one owner, one knowledge base and the current reading of each document. That matters twice: it keeps people apart, and it keeps vectors apart, because one column holds those of every embedding model and they have different sizes. LangChain's `PGVectorStore` does the work, on a table that Alembic makes, and only this file knows it.
+
+**A document switches in one step.** Each time it is read, its passages get a new `reading_id`, and only the one named on the document counts. So a half-read file is never found, and a refresh that fails changes nothing. Reading runs in the background, one document at a time (`core/knowledge_reader.py`). A document that waits is a row, so a restart goes on where it stopped.
+
+**Sources come from the search.** The passages travel in the tool message's `artifact`, which the model never sees. A team hands them up to the lead's message. A deep agent's helper can't, because the library keeps only its answer.
 
 **People decide.** A tool in `supervised` mode is wrapped in `helpers/hitl.py`, which pauses the graph with `interrupt()` before the tool runs. The decision is kept in the tool message's `artifact`, so the chat can still show it later.
 

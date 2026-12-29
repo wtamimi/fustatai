@@ -67,7 +67,7 @@ async def delete(key_id: UUID, db: AsyncSession = Depends(get_db), user: User = 
     try:
         deleted = await delete_api_key(db, key_id, user.id)
     except IntegrityError:
-        raise HTTPException(status_code=409, detail="An agent, team or knowledge base still uses this model. Give it another one first.")
+        raise HTTPException(status_code=409, detail="An agent, team or knowledge base still runs on this model. Give it another one first.")
     if not deleted:
         raise HTTPException(status_code=404, detail="API Key not found")
     logger.info("%s deleted model %r (%s)", user.username, deleted.name, key_id)

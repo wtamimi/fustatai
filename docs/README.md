@@ -4,7 +4,7 @@
 |---|---|
 | Install it | The [setup guide](install/SETUP.md), and the [environment guide](install/PREREQUISITES.md) for a fresh Windows or Ubuntu computer |
 | Use it | The [user guide](user-guide/README.md), with two walkthroughs from start to finish |
-| Learn how agents work | [Learn agents with FustatAI](learn.md): seven ideas to try, read and change |
+| Learn how agents work | [Learn agents with FustatAI](learn.md): eight ideas to try, read and change |
 | Change the code | The [developer guide](developer/README.md), and [how to contribute](../CONTRIBUTING.md) |
 | Know how it got here | [The journey so far](journey.md) |
 | See what it can do | The [README](../README.md) |

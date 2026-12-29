@@ -19,7 +19,8 @@ Read first: [the code map](docs/developer/code-map.md). For the kind of change y
 ## Always
 
 - Filter every query by `owner_id`, and answer 404 for someone else's id.
-- Call `library_changed()` before each commit that changes an agent, team, skill, tool or model.
+- Call `library_changed()` before each commit that changes an agent, team, skill, tool, model or knowledge base.
+- Search knowledge only through `find()` in `core/knowledge.py`, which keeps to one owner and one knowledge base.
 - Make every tool connection through `mcp_service.server_connection()`.
 - Keep the wrapper for supervised tools: nothing runs before the person answers.
 - Never return, log or put in an error message a model key or a tool's settings.

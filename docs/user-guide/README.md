@@ -10,7 +10,7 @@ FustatAI is one web app with one menu:
 
 - **Home**: ask an agent something, answer requests that wait for you, and go back to recent chats.
 - **Hub**: **Chats** holds every conversation, and starts new ones.
-- **Studio**: where you build things: **Agents**, **Teams**, **Skills**, **Tools** and **Models**.
+- **Studio**: where you build things: **Agents**, **Teams**, **Skills**, **Knowledge**, **Tools** and **Models**.
 
 Everything you create belongs to your account. Nobody else sees it.
 
@@ -22,6 +22,7 @@ Everything you create belongs to your account. Nobody else sees it.
 | Deep agent | An agent that plans long work, keeps files and hands tasks to other agents |
 | Team | An orchestrator: a lead that hands work to its agents |
 | Skill | Instructions an agent reads only when a task needs them |
+| Knowledge base | Documents and web pages that agents can search |
 | Tool | An MCP server: what agents can reach outside the chat |
 | Model | One provider and one model, with your key |
 
@@ -34,6 +35,7 @@ Everything you create belongs to your account. Nobody else sees it.
 5. [Tools and approvals](05-tools.md): give agents tools, and decide on each use before it runs.
 6. [Teams](06-teams.md): put agents together on a canvas.
 7. [Chats and documents](07-chats.md): the chat, documents beside it, plans and earlier versions.
+8. [Knowledge](08-knowledge.md): documents and web pages that agents search, with sources in the chat.
 
 ## Walkthroughs
 
@@ -50,4 +52,4 @@ Curious how it works inside? [Learn agents with FustatAI](../learn.md) goes from
 - You need a key for a model provider, such as OpenAI, Anthropic, Google Gemini or Groq, or a local Ollama server. To look around first, the [practice model](02-models.md#the-practice-model) needs neither.
 
 > [!NOTE]
-> **About the screenshots.** They were taken on a local copy of FustatAI connected to a stand-in model, not a real provider, so no paid API was called and no real key appears. Every model answer you see in them is sample text that shows the shape of a real answer, and figures appear as placeholders such as "SAR X". With a real provider key, your agents write real answers. Some were taken before **Change password** was added to the menu, or before the Studio got its list view and the button that hides the chat.
+> **About the screenshots.** They were taken on a local copy of FustatAI connected to a stand-in model, not a real provider, so no paid API was called and no real key appears. Every model answer you see in them is sample text that shows the shape of a real answer, and figures appear as placeholders such as "SAR X". With a real provider key, your agents write real answers. Some were taken before **Change password** or **Knowledge** was added to the menu, or before the Studio got its list view and the button that hides the chat.

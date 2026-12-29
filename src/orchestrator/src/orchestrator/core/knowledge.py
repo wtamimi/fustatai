@@ -66,7 +66,8 @@ async def find(knowledge_base: KnowledgeBase, question: str, limit: int = PASSAG
     """The passages closest to the question, best first, with the document each comes from."""
     async with async_session() as db:
         rows = (await db.execute(select(
-            KnowledgeDocument.id, KnowledgeDocument.reading_id, KnowledgeDocument.name, KnowledgeDocument.url, KnowledgeDocument.read_at,
+            KnowledgeDocument.id, KnowledgeDocument.reading_id, KnowledgeDocument.name, KnowledgeDocument.kind,
+            KnowledgeDocument.url, KnowledgeDocument.read_at,
         ).where(KnowledgeDocument.knowledge_base_id == knowledge_base.id, KnowledgeDocument.owner_id == knowledge_base.owner_id,
                 KnowledgeDocument.reading_id.is_not(None)))).all()
     if not rows:
@@ -83,11 +84,10 @@ async def find(knowledge_base: KnowledgeBase, question: str, limit: int = PASSAG
         logger.warning("Could not search knowledge base %s: %s", knowledge_base.id, error_kind(error))
         raise SearchFailed(explain(error, knowledge_base.api_key)) from error
     return [{
-        "knowledge_base": knowledge_base.name, "document_id": str(passage.metadata["document_id"]),
-        "document": documents[passage.metadata["document_id"]].name, "url": documents[passage.metadata["document_id"]].url,
-        "read_at": documents[passage.metadata["document_id"]].read_at, "page": passage.metadata["page"],
+        "knowledge_base": knowledge_base.name, "document_id": str(document.id), "document": document.name, "kind": document.kind,
+        "url": document.url, "read_at": document.read_at, "page": passage.metadata["page"],
         "text": passage.page_content, "closeness": round(1 - float(distance), 3),
-    } for passage, distance in found if passage.metadata["document_id"] in documents]
+    } for passage, distance in found if (document := documents.get(passage.metadata["document_id"]))]
 
 
 def explain(error: BaseException, api_key) -> str:

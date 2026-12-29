@@ -1,6 +1,6 @@
 # Learn agents with FustatAI
 
-Seven ideas behind AI agents. For each one you try it in the app, read the code that makes it work, and change something to see what happens.
+Eight ideas behind AI agents. For each one you try it in the app, read the code that makes it work, and change something to see what happens.
 
 You need a [running FustatAI](../README.md#getting-started) and no model key. Sign in as `demo`: its sample agents run on the [practice model](user-guide/02-models.md#the-practice-model), a script that behaves like a model. It says what it got back from each step, which makes it good to learn with. The service restarts by itself when you save a Python file.
 
@@ -65,6 +65,14 @@ Agents, skills, tools and approvals stay the same, whichever model answers. That
 - **Try it**: under **Models**, open **Practice model**, choose a provider and enter your key, or use [Ollama](https://ollama.com) without one. All the samples move over. Ask the same things again.
 - **Read it**: [`orchestrator/core/llm_provider.py`](../src/orchestrator/src/orchestrator/core/llm_provider.py). One function returns the chat model for every provider.
 - **Change it**: [add a provider](developer/recipes.md#add-a-model-provider) that is missing.
+
+## 8. Search before you answer
+
+A model knows what it was trained on, not what is in your documents, and they are often too long to send along. So the documents are split into passages, an embedding model turns each one into a list of numbers that stands for its meaning, and a question finds the passages with the closest numbers. Only those go to the chat model. This is called retrieval-augmented generation, or RAG.
+
+- **Try it**: send **Fustat Guide** "Search for the pottery of Fustat", and open a document under **Sources**. Then open **History of Fustat** under **Knowledge** and try other questions beside its documents. The practice embeddings only match words: with [a real embedding model](user-guide/08-knowledge.md#which-embedding-model), a question in other words finds the same passage.
+- **Read it**: [`orchestrator/core/knowledge.py`](../src/orchestrator/src/orchestrator/core/knowledge.py). `find` is the search, and `search_tool` gives it to an agent. The sources come from the search and not from the model.
+- **Change it**: `PASSAGES_FOUND` in the same file is how many passages a search returns, and `PASSAGE_CHARS` in [`orchestrator/core/knowledge_files.py`](../src/orchestrator/src/orchestrator/core/knowledge_files.py) how long they are. Set it to 300, add a document of your own and compare what a search finds.
 
 ## Go on from here
 

@@ -2,10 +2,10 @@
 
 | What | Where to run it | Command | Needs |
 |---|---|---|---|
-| Service tests | `src/orchestrator` | `uv run pytest` | PostgreSQL |
+| Service tests | `src/orchestrator` | `uv run pytest` | PostgreSQL with pgvector |
 | Lint and types | `src/web` | `npm run lint` and `npm run typecheck` | |
 | Build | `src/web` | `npm run build` | |
-| Browser tests | `src/web` | `npm run test:browser` | PostgreSQL, `uv sync` done, a browser |
+| Browser tests | `src/web` | `npm run test:browser` | PostgreSQL with pgvector, `uv sync` done, a browser |
 
 No test calls a real model. GitHub runs all of these on every pull request: `.github/workflows/checks.yml`.
 
@@ -21,6 +21,7 @@ It looks for a few words in your last message:
 | use a tool twice | Calls it twice at once, for two approvals |
 | write a report, make a table, build a page | Writes a document, if the agent may |
 | revise it | Writes the report again, as version 2 |
+| search | Searches the agent's knowledge with your message |
 | read a skill | Reads the agent's first skill |
 | answer slowly | Takes its time, so you can press Stop |
 | fail | Fails, as a provider would |
@@ -29,6 +30,8 @@ It looks for a few words in your last message:
 - **A team** hands your message to every member, or only to those you name.
 - **A deep agent** makes a plan and writes a file. "Let your helper use a tool" hands the task to its helper.
 - **Write a draft** in the Studio always returns the same draft.
+
+For knowledge bases there are practice embeddings, in `practice_embeddings.py` beside it: they match words, not meaning.
 
 It lives in `src/orchestrator/src/orchestrator/core/practice_model.py`. When a new feature needs the model to do something, teach it there, with one more word.
 

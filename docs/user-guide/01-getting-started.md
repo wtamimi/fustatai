@@ -31,7 +31,7 @@ The menu on the left is the same on every page.
 
 - **Home** has a message box for any agent you published. Pick who to ask on its left. Under it are requests that **wait for you**, your recent chats and your agents and teams.
 - **Chats** lists every conversation. A number beside it shows how many wait for your answer.
-- **Agents**, **Teams**, **Skills**, **Tools** and **Models** are the Studio, where you build.
+- **Agents**, **Teams**, **Skills**, **Knowledge**, **Tools** and **Models** are the Studio, where you build.
 
 ![Home once you have agents](images/04-home.png)
 

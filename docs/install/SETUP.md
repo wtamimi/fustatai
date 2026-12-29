@@ -15,7 +15,7 @@ See the [environment guide](PREREQUISITES.md), or make sure you have:
 
 - [`uv`](https://docs.astral.sh/uv/getting-started/installation/), which can also download Python 3.13 for you
 - Node.js 22+
-- PostgreSQL 16+, or Docker to run it in
+- PostgreSQL 16+ with [pgvector](https://github.com/pgvector/pgvector#installation), or Docker to run both in
 - Optional: `npx` (Node) for the sample File System MCP server, only where local tools are allowed (see 3.2)
 
 ## 2. Quick start (Mac and Linux)
@@ -33,7 +33,7 @@ On Windows, do this inside WSL.
 
 1. Checks for uv, Node.js and Python. It tells you what is missing and where to get it, and installs none of them without asking.
 2. Installs the service's libraries.
-3. Asks for your PostgreSQL login, or starts a PostgreSQL in Docker if you choose that, and creates the database. The login goes into `src/orchestrator/.env`.
+3. Asks for your PostgreSQL login, or starts a PostgreSQL in Docker if you choose that, creates the database and checks for pgvector. The login goes into `src/orchestrator/.env`.
 4. Creates the tables, the default user and, the first time, the sample agents.
 5. Installs the web app's libraries.
 
@@ -43,7 +43,7 @@ You can run it again at any time. It keeps your settings, secrets and data, and 
 
 **After an update**: stop FustatAI, `git pull`, then `./setup.sh`. If the database needs an update too, setup asks first. Coming from the first version? Read [what to look out for](#upgrading-from-the-first-version).
 
-**PostgreSQL in Docker**: the container and the volume with its data are both named `fustatai-db`. It only answers on this computer, and starts again with Docker. To remove it with all its data: `docker rm -f fustatai-db && docker volume rm fustatai-db`.
+**PostgreSQL in Docker**: the container and the volume with its data are both named `fustatai-db`. It only answers on this computer, and starts again with Docker. It runs the official PostgreSQL 16 with pgvector. To remove it with all its data: `docker rm -f fustatai-db && docker volume rm fustatai-db`.
 
 The next two parts do the same by hand. The code is in:
 
@@ -53,6 +53,24 @@ src/
 └── web/            # Web app – Hub (src/hub) and Studio (src/studio)
 ```
 
+### Updating a copy from before knowledge bases
+
+Knowledge bases need [pgvector](https://github.com/pgvector/pgvector) in your PostgreSQL. `./setup.sh` tells you if it is missing, before it changes anything in the database.
+
+| Your PostgreSQL | What to do |
+|---|---|
+| In Docker, started by setup | Nothing. Setup asks, then moves it to an image that has pgvector. Your data stays |
+| On Ubuntu or WSL | `sudo apt install postgresql-16-pgvector`, with your version of PostgreSQL, then `./setup.sh` again |
+| On a Mac, from Homebrew | `brew install pgvector`, restart PostgreSQL, then `./setup.sh` again. Homebrew has it for PostgreSQL 18 and 19 only |
+
+Make a backup first. For PostgreSQL in Docker:
+
+```bash
+docker exec fustatai-db pg_dump -U postgres fustat > fustatai-backup.sql
+```
+
+For another one: `pg_dump -h localhost -U postgres fustat > fustatai-backup.sql`.
+
 ## 3. Orchestration Service, by hand
 
 ### 3.1 Create the database
@@ -60,6 +78,8 @@ src/
 ```bash
 sudo -u postgres psql -c "CREATE DATABASE fustat;"
 ```
+
+It also needs pgvector: on Ubuntu, `sudo apt install postgresql-16-pgvector`. The next steps turn it on, which takes a user with superuser rights, such as `postgres`. For another user, run `CREATE EXTENSION vector;` in that database as a superuser first.
 
 ### 3.2 Configure
 
@@ -82,7 +102,7 @@ Edit `.env`:
 ```bash
 uv sync
 uv run alembic upgrade head     # creates the tables
-uv run scripts/seed.py          # creates the default user, with sample agents and skills
+uv run scripts/seed.py          # creates the default user, with sample agents, skills and knowledge
 ```
 
 The default user has username `demo`, password `demo` and the name FustatAI. It is an account like any other, so you can change its password in the menu.
@@ -143,6 +163,8 @@ COOKIE_SECURE=false npm start -- -H 0.0.0.0
 1. Change the password of the default user: sign in as `demo` and choose **Change password** in the menu, or run `uv run scripts/set_password.py demo`. Everyone can read the first one in this guide.
 2. Set `ALLOW_SIGNUP=false`, once you have your own account.
 
+Also know that the service opens the web pages people add under **Knowledge** from this computer. Anyone who can sign in could add a page of your own network, such as your router's, and read its text.
+
 Leave the orchestration service on `127.0.0.1`: only the web app calls it. Don't put FustatAI on the internet.
 
 ## 5. Debug both in VS Code
@@ -161,7 +183,7 @@ The settings are in `.vscode/launch.json`. The ones in `src/orchestrator` and `s
 Just looking around? Sign in with username `demo` and password `demo`, open **Note Taker** and send "Use a tool". The samples run on a practice model that needs no key.
 
 1. **Models → Connect a model**: for example OpenAI with your API key, Ollama on your own computer or in its cloud, or the practice model.
-2. **New agent**: describe the agent and get a draft, or start from a blank one. Add skills and tools under **What it can use**.
+2. **New agent**: describe the agent and get a draft, or start from a blank one. Add skills, tools and knowledge under **What it can use**.
 3. Try it beside its settings, then choose **Publish** and chat with it from **Home** or **Chats**.
 4. **Teams → New team**: drag agents onto the canvas and tell the lead how to hand out the work.
 
@@ -194,6 +216,8 @@ async for chunk in client.runs.stream(thread["thread_id"], "<agent id>", command
 
 ## 8. Troubleshooting
 
+- **Setup says that pgvector is missing**: [install it](#updating-a-copy-from-before-knowledge-bases), then run `./setup.sh` again.
+- **A document failed with "Ollama doesn't have embeddinggemma yet"**: run `ollama pull embeddinggemma`, then **Try again**.
 - **Database connection failures**: check `.env` and that PostgreSQL is running. If the login changed, `./setup.sh` asks for the new one.
 - **Port 8000 or 3000 is in use**: something else, or another FustatAI, uses it. `lsof -i :3000` shows what.
 - **You have to sign in again**: your session expired, or your password was changed on another device. If it happens after every restart, check that `AUTH_SECRET` didn't change, or that `~/.fustatai/auth_secret` was kept.

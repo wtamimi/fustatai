@@ -23,15 +23,15 @@ FustatAI adds the list of agents to the lead's prompt, with each agent's descrip
 
 ## Work on the canvas
 
-- **Give a card a skill or a tool**: drag it from the left onto the card, or select the card first and then the skill or tool. The lead can have skills, but not tools: it hands work over instead.
-- **See one agent's settings**: select its card. The panel shows what it gets from the lead, its skills, tools and model. **Edit this agent** opens its own page.
+- **Give a card a skill, a tool or knowledge**: drag it from the left onto the card, or select the card first and then the thing to add. The lead can have skills, but not tools or knowledge: it hands work over instead.
+- **See one agent's settings**: select its card. The panel shows what it gets from the lead, its skills, tools, knowledge and model. **Edit this agent** opens its own page.
 - **Remove an agent**: choose **Remove from team**, or select its card and press Delete. The agent itself stays.
 - **Move cards** by dragging them. Their places are saved with the team.
 
 ![An agent selected on the canvas](images/w2-04-member.png)
 
 > [!NOTE]
-> Skills and tools belong to the agent, wherever it is used. If you change them here, saving the team changes that agent everywhere, and FustatAI tells you when it did.
+> Skills, tools and knowledge belong to the agent, wherever it is used. If you change them here, saving the team changes that agent everywhere, and FustatAI tells you when it did.
 
 On a phone, use **Add** in the panel under the canvas instead of dragging.
 

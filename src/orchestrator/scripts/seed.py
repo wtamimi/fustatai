@@ -108,6 +108,13 @@ the city we call Cairo, in 969. The court moved, but Fustat stayed the place whe
 
 In 1168 the army of Amalric, king of Jerusalem, came close. The vizier Shawar had Fustat set on fire so that it couldn't be
 used against Cairo. Parts of it were lived in again later, but it never got its old size back.
+
+## What is left
+
+For centuries Fustat was a field of mounds where Cairo left its rubbish. Archaeologists have dug there since the early
+1900s: Ali Bahgat from 1912, and George Scanlon from 1964. They found streets, houses, wells and drains. Much of the
+ground around the digs is built over today. Still standing in Old Cairo are the mosque of Amr, towers of the Babylon
+fortress, the Hanging Church and the Ben Ezra Synagogue.
 """,
     "Crafts and trade in Fustat.md": """# Crafts and trade in Fustat
 
@@ -119,12 +126,14 @@ workshops made glass too. Digs have also found pieces of Chinese porcelain, whic
 ## Tall houses
 
 Travelers wrote about its tall houses. The Persian poet Nasir Khusraw came in the 1040s and described some with up to
-fourteen floors, and covered markets where lamps burned all day.
+fourteen floors, and covered markets where lamps burned all day. The digs show how people lived in them: around a
+courtyard, often with a small pool, and with wells, water tanks and drains under the floor.
 
 ## The letters in the Geniza
 
 A storeroom of the Ben Ezra Synagogue, the Cairo Geniza, kept hundreds of thousands of pieces of writing: letters,
-contracts, shopping lists and school exercises. Many are from merchants of Fustat who traded from Spain to India. Solomon
+contracts, shopping lists and school exercises. Many are from merchants of Fustat who traded from Spain to India. They
+write about flax, silk, spices and sugar, about prices, late ships and lost goods, and about their families. Solomon
 Schechter brought most of them to Cambridge in the 1890s, where they are still studied.
 
 ## Measuring the Nile

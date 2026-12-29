@@ -1,6 +1,6 @@
 # Agents
 
-An agent is a model with a job description, and optionally skills, tools and, for deep agents, other agents to hand tasks to.
+An agent is a model with a job description, and optionally skills, tools, knowledge and, for deep agents, other agents to hand tasks to.
 
 ## Agent, deep agent or team
 
@@ -10,7 +10,7 @@ An agent is a model with a job description, and optionally skills, tools and, fo
 | Plans its work | No | Yes, with a plan you can follow | The lead follows the order you give it |
 | Writes documents | Yes, if you leave **Documents** on | Yes, as its own files | Yes, through its agents |
 | Hands work to others | No | Yes, to agents you pick and a general helper | Yes, to its agents |
-| Skills and tools | Yes | Yes | Skills on the lead, both on its agents |
+| Skills, tools and knowledge | Yes | Yes | Skills on the lead, all of them on its agents |
 | Can run code or a shell | No | No | No |
 
 Deep agents are built with LangChain's [deepagents](https://github.com/langchain-ai/deepagents) library. Their files live inside the conversation, so nothing is written to the server's disk.
@@ -23,7 +23,7 @@ Deep agents are built with LangChain's [deepagents](https://github.com/langchain
 
 ![A description and the draft AI wrote from it](images/10-describe.png)
 
-The draft appears beside your description, with a name, a role, a task, instructions and the skills and tools it would use. It isn't saved yet:
+The draft appears beside your description, with a name, a role, a task, instructions and the skills, tools and knowledge it would use. It isn't saved yet:
 
 - **Draft again** writes a new one, for example after you change the description.
 - **Change something** opens it in the builder, still unsaved.
@@ -40,7 +40,7 @@ An agent's settings are on the left, and a chat with it is on the right.
 - **Name** and **Description**: shown on its card. A team's lead or a deep agent also reads the description to decide what to hand over, so make it specific.
 - **Your role is…** and **Your task is…**: who it is and what it has to do. Each completes a sentence.
 - **How it works**: the steps, limits and style it follows every time. Markdown works.
-- **What it can use**: skills, tools and, for a deep agent, other agents. **Add a skill or tool** opens the list to tick from.
+- **What it can use**: skills, tools, [knowledge](08-knowledge.md) and, for a deep agent, other agents. **Add** opens the list to tick from.
 - **Documents**: lets the agent write reports, tables and web pages that [open beside the chat](07-chats.md#documents). Turn it off if the model can't use tools.
 - **Model** and **Kind of agent**: what it runs on, and whether it works in one go or plans long work.
 - **Use it from code**: the id to call this agent through the API. The [setup guide](../install/SETUP.md#7-calling-agents-from-code) shows how.
@@ -101,7 +101,7 @@ Once it is published, the same button changes its category, opens it in the Hub 
 
 Each card says whether the agent is **Published**. Select a card to open the agent. The three dots on it open a menu to edit, chat or delete. An agent that a team or a deep agent still uses can't be deleted. FustatAI names the ones that use it, so you can take it off there first.
 
-Prefer a list? The two buttons beside **New agent** switch between tiles and a list. **Teams**, **Skills**, **Tools** and **Models** have them too, and each page remembers your choice in this browser.
+Prefer a list? The two buttons beside **New agent** switch between tiles and a list. **Teams**, **Skills**, **Knowledge**, **Tools** and **Models** have them too, and each page remembers your choice in this browser.
 
 ![The same agents as a list](images/15-agents-list.png)
 

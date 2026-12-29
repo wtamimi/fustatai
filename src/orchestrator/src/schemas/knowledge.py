@@ -6,6 +6,9 @@ from src.schemas.api_key import ApiKey
 from src.schemas.common import OrmModel
 
 
+Kind = Literal["pdf", "docx", "md", "txt", "web"]
+
+
 class KnowledgeBaseIn(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     description: str = Field(default="", max_length=1024)
@@ -37,7 +40,7 @@ class KnowledgeBase(KnowledgeBaseIn, OrmModel):
 class KnowledgeDocument(OrmModel):
     id: UUID
     name: str
-    kind: Literal["pdf", "docx", "md", "txt", "web"]
+    kind: Kind
     url: Optional[str] = None
     size: int
     status: Literal["waiting", "reading", "ready", "failed"]
@@ -59,6 +62,7 @@ class KnowledgeQuestion(BaseModel):
 class FoundPassage(BaseModel):
     document_id: UUID
     document: str
+    kind: Kind
     url: Optional[str] = None
     read_at: Optional[datetime] = None
     page: Optional[int] = None

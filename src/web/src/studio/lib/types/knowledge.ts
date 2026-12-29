@@ -41,6 +41,7 @@ export interface KnowledgeDocument {
 export interface FoundPassage {
   document_id: string;
   document: string;
+  kind: KnowledgeDocument["kind"];
   url: string | null;
   read_at: string | null;
   page: number | null;

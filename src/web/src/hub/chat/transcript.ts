@@ -28,6 +28,7 @@ export interface Source {
   knowledge_base: string;
   document_id: string;
   document: string;
+  kind: "pdf" | "docx" | "md" | "txt" | "web";
   /** Of a web page. */
   url?: string | null;
   read_at?: string | null;

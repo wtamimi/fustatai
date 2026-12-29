@@ -18,6 +18,13 @@ import { findProvider, modelSchema, needsNoKey, normalizeProvider, OLLAMA_KEY, P
 /** Where a saved model is called. Older ones were saved without an endpoint, which means the provider's own. */
 const savedEndpoint = (model: ApiKey) => model.base_url?.trim() || findProvider(normalizeProvider(model.provider_name))?.endpoint || "";
 
+/** Where the text of the documents goes. */
+function embeddingHint(provider: string, endpoint: string) {
+  if (provider === PRACTICE) return "It only matches words, so you can try knowledge bases without a download or a key.";
+  if (provider === "ollama" && /\/\/(localhost|127\.0\.0\.1)\b/.test(endpoint)) return "It runs on your own computer, so the text of your documents stays there.";
+  return "The text of your documents, and each question, is sent to this provider.";
+}
+
 /** What a new model starts with. For knowledge that is a small one on their own computer, so documents stay there. */
 function startFor(kind: ModelKind) {
   if (kind === "chat") return { kind, name: "", provider_name: "", model_name: "", base_url: "", secret_key: "" };
@@ -112,7 +119,7 @@ export function ModelForm({ model, only, onClose, onSaved }: ModelFormProps) {
               <ToggleGroupItem value="embedding">For knowledge</ToggleGroupItem>
             </ToggleGroup>
           )}
-          <Field label="Provider" error={errors.provider_name} hint={embeds && !isPractice && draft.provider_name !== "ollama" ? "The text of your documents, and each question, is sent to this provider." : embeds && isPractice ? "It only matches words, so you can try knowledge bases without a download or a key." : provider?.hint}>
+          <Field label="Provider" error={errors.provider_name} hint={embeds ? embeddingHint(draft.provider_name, draft.base_url) : provider?.hint}>
             {(control) => (
               <Select value={draft.provider_name} onValueChange={setProvider}>
                 <SelectTrigger className="w-full" {...control}><SelectValue placeholder="Pick a provider" /></SelectTrigger>
@@ -120,7 +127,7 @@ export function ModelForm({ model, only, onClose, onSaved }: ModelFormProps) {
               </Select>
             )}
           </Field>
-          <Field label="Name" error={errors.name} hint="How you'll recognize it when you build an agent.">
+          <Field label="Name" error={errors.name} hint={`How you'll recognize it when you ${embeds ? "make a knowledge base" : "build an agent"}.`}>
             {(control) => <Input {...control} value={draft.name} onChange={(e) => set({ name: e.target.value })} placeholder={embeds ? "Local embeddings" : "Production model"} />}
           </Field>
           {!isPractice && (

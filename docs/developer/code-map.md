@@ -18,7 +18,7 @@ src/
   orchestrator/         running agents
     runtime_service.py  finds or builds the graph for an id
     llm_agents/         builders and prompts: agent, deep agent, team, draft writer, skill tester
-    core/               models, MCP tools, skills, documents, the chat store
+    core/               models, MCP tools, skills, knowledge, documents, the chat store
     helpers/            approvals, what a run writes to the log, and turning messages into JSON
 ```
 
@@ -55,6 +55,9 @@ src/
 | What the chat shows for a tool call | `describeStep` in `src/web/src/hub/chat/transcript.ts` |
 | Documents beside the chat | service: `src/orchestrator/src/orchestrator/core/documents.py`, web: `src/web/src/hub/chat/document-view.tsx` |
 | Skills | `src/orchestrator/src/orchestrator/core/skills_service.py`, `src/web/src/studio/skills/` |
+| Knowledge: storing and searching | `src/orchestrator/src/orchestrator/core/knowledge.py` |
+| Knowledge: reading files and web pages | `knowledge_files.py`, `knowledge_pages.py` and `knowledge_reader.py` in the same folder |
+| Knowledge on screen | `src/web/src/studio/knowledge/`, and the sources in `src/web/src/hub/chat/sources.tsx` |
 | Tool servers | `src/orchestrator/src/orchestrator/core/mcp_service.py`, `src/web/src/studio/tools/` |
 | The team canvas | `src/web/src/studio/teams/` |
 | The menu | `src/web/src/shared/layout/navigation.ts` |

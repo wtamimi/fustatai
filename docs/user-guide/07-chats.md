@@ -16,7 +16,7 @@ Some models think for minutes before their first word. If a model sends nothing 
 
 ## Follow the work
 
-Between your message and the answer, each thing the agent did has a line: a skill it read, a tool it used, a task it handed over, a file it wrote. Open a line for the details.
+Between your message and the answer, each thing the agent did has a line: a skill it read, a tool it used, documents it searched, a task it handed over, a file it wrote. Open a line for the details.
 
 ![The steps, the answer and the plan beside them](images/w1-09-result.png)
 
@@ -27,6 +27,8 @@ The panel on the right shows what belongs to this chat:
 - **Working with**: the agents it can hand work to.
 
 The button at the top, such as "Plan 5/5 · 1 document", hides and shows the panel. On a phone it opens it.
+
+When an agent searched its [knowledge](08-knowledge.md), **Sources** under the answer lists the documents. Select one to read the passages it was given.
 
 If an agent asks before it uses a tool, answer on its card. [Tools and approvals](05-tools.md#you-decide) explains the choices. The message box waits until you have answered.
 

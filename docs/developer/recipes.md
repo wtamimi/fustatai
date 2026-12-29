@@ -10,6 +10,8 @@ Commands for the service run in `src/orchestrator`, those for the web app in `sr
 4. In the web app, add it to `PROVIDERS` in `src/studio/lib/validations/models.ts`, with the same address and a few of its latest models as suggestions. If it needs no key, also to `needsNoKey`.
 5. Add it to the list in `test_the_servers_own_keys_are_never_used` in `tests/test_model_keys.py`, and the path it calls to `tests/test_model_endpoints.py`.
 
+If it has embedding models too, add it to `EMBEDDERS` and a branch to `get_embeddings` in the same file, and `embeddings` to its entry in `models.ts`.
+
 Models change often: refresh the suggestions in `PROVIDERS` from each provider's own list now and then.
 
 A server that speaks OpenAI's API needs no code: choose **OpenAI** and change the endpoint.
@@ -50,6 +52,13 @@ A server that a command starts (stdio) needs `ALLOW_LOCAL_TOOLS=true` in `src/or
 2. Add it in `src/orchestrator/llm_agents/sub_agent.py`.
 3. Add its name to `built_in_tools` in `src/orchestrator/core/tool_names.py`, so that a tool server can't have an action with the same name.
 4. Say how the chat shows it, in `describeStep` in the web app's `src/hub/chat/transcript.ts`.
+
+## Read another kind of file into knowledge bases
+
+1. In `src/orchestrator/core/knowledge_files.py`, add the ending to `KINDS` and a function that returns the text as `(page, text)` pairs. Raise `CantRead` with a sentence for people when it can't.
+2. Add the kind to `Kind` in `src/schemas/knowledge.py`.
+3. In the web app, add the ending to `FILE_TYPES` in `src/studio/knowledge/add-documents.tsx`, and the kind to `src/studio/lib/types/knowledge.ts` and `Source` in `src/hub/chat/transcript.ts`.
+4. Add a file to `tests/test_knowledge.py`, and a damaged one.
 
 ## Add a setting
 

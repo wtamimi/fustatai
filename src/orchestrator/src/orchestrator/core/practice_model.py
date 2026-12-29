@@ -8,6 +8,7 @@ import json
 import re
 import uuid
 from collections.abc import AsyncIterator, Iterator
+from textwrap import shorten
 from typing import Any
 
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -89,7 +90,7 @@ def _sample_call(tool: dict, number: int = 0) -> dict:
 
 def _said(result: ToolMessage) -> str:
     if result.name == SEARCH_TOOL and "[1] " in result.text:  # the best passage, without what the tool says to a model
-        return " ".join(result.text.split("[1] ", 1)[1].split("\n\n[2] ")[0].split())[:400]
+        return shorten(result.text.split("[1] ", 1)[1].split("\n\n[2] ")[0], 300, placeholder="…")
     return result.text.replace(LABEL, "").strip()[:160]
 
 
